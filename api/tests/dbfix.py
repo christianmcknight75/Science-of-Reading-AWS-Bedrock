@@ -59,7 +59,7 @@ class Session:
 @pytest.fixture
 def session(db: psycopg.Connection[Any]) -> Iterator[Session]:
     who = {"u": "teacher-a@school.example"}
-    s = Settings(auth_mode="dev", qa_enabled=True)
+    s = Settings(auth_mode="dev", qa_enabled=True, rate_limit_per_minute=1000)
     app.dependency_overrides[get_settings] = lambda: s
     app.dependency_overrides[qa.conn_dep] = lambda: NoCommit(db)
     app.dependency_overrides[qa.get_redact] = lambda: NameRedactor()

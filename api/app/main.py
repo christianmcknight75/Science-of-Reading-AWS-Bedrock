@@ -10,6 +10,7 @@ from .admin import router as admin_router
 from .config import get_settings
 from .features_api import router as features_router
 from .groups import router as groups_router
+from .plans import router as plans_router
 from .qa import router as qa_router
 
 app = FastAPI(title="Reading Helper API", version="0.1.0")
@@ -24,6 +25,7 @@ app.include_router(accounts_router)
 app.include_router(qa_router)
 app.include_router(features_router)
 app.include_router(groups_router)
+app.include_router(plans_router)
 
 
 @app.get("/health")

@@ -12,6 +12,7 @@ from .auth import require_user
 from .config import Settings, get_settings
 from .embedding import QueryEmbedder
 from .engine import Engine
+from .groups import _own, add_group_item, save_item, sounds_for_group
 from .llm import LLM
 from .qa import conn_dep, get_embedder, get_llm, get_redact, guard
 from .redact import Redactor
@@ -53,10 +54,22 @@ def group_plan(req: f.GroupPlanRequest, user: User, s: Cfg, engine: Eng) -> f.Gr
 @router.post("/story", response_model=f.Story)
 def story(req: f.StoryRequest, user: User, s: Cfg, engine: Eng) -> f.Story:
     guard(user, s)
+    conn = engine.conn
+    if req.group_id is not None:  # a teacher's own group only (404 otherwise)
+        _own(conn, req.group_id, user)
+        if not req.sounds:
+            req = req.model_copy(update={"sounds": sounds_for_group(conn, req.group_id)})
     try:
-        return f.make_story(engine, req)
+        result = f.make_story(engine, req)
     except (f.BadInput, f.FeatureUnavailable) as exc:
         _fail(exc)
+    if req.group_id is not None:
+        sid = save_item(conn, user, "story", result.title, result.model_dump())
+        add_group_item(conn, req.group_id, "story", sid)
+        conn.execute("UPDATE groups SET updated_at = now() WHERE id = %s", (req.group_id,))
+        conn.commit()
+        result.saved_item_id = sid
+    return result
 
 
 @router.post("/decodable/check")

@@ -1,0 +1,693 @@
+"""Lesson plan drafts (docs/API_CONTRACT.md).
+
+Pipeline: redact -> route -> retrieve passages for the skill -> the model writes each template
+section and picks which verified claims support which step -> the same verifier as Q&A answers
+checks every research claim. A step is `kind: "research"` only when it carries a verified, cited
+claim; everything else is `kind: "suggestion"` (our idea, never presented as research).
+
+Standards text is never written by the model: a standard section holds only the code the teacher
+typed (plus the official wording once the standards file is loaded).
+"""
+
+from __future__ import annotations
+
+import json
+import re
+from collections.abc import Sequence
+from dataclasses import dataclass
+from datetime import date
+from typing import Any, Literal
+
+import psycopg
+from fastapi import APIRouter, HTTPException, Response
+from pydantic import BaseModel, Field
+
+from . import features as f
+from . import lesson_templates as lt
+from .engine import Engine
+from .features_api import Cfg, Eng
+from .groups import (
+    Conn,
+    Grade,
+    Red,
+    User,
+    _iso,
+    _own,
+    add_group_item,
+    grade_topics,
+    items_of,
+    skills_of,
+    suggest_next,
+)
+from .plan_check import CheckResult, check_plan
+from .plan_export import DOCX_TYPE, build_docx
+from .privacy import clean_list, clean_text
+from .qa import guard
+from .router import route
+from .schemas import DISCLAIMER, ResearchClaim, SourceOut
+
+router = APIRouter(prefix="/api")
+
+Profile = Literal["whole_class", "tier2", "tier3", "iep", "english_learners", "advanced"]
+PROFILE_LABEL: dict[str, str] = {
+    "whole_class": "Whole class",
+    "tier2": "Tier 2 group",
+    "tier3": "Tier 3 group",
+    "iep": "Students with IEPs",
+    "english_learners": "English learners",
+    "advanced": "Advanced readers",
+}
+IEP_NOTE = "Check with the IEP team."
+SAME_STANDARD = "Same grade-level standard, adapted instruction. Follow each student's own plan."
+_CODE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._\- ]{0,29}$")
+_NO_RESEARCH = "No research found"
+
+# Starting points used when the model gives none for a profile. Ideas, not research.
+DEFAULT_CHANGES: dict[str, list[tuple[str, str]]] = {
+    "tier2": [
+        ("accommodation", "Teach in a small group with many chances for every student to respond."),
+        ("accommodation", "Preview the new words or sounds just before the lesson."),
+    ],
+    "tier3": [
+        ("accommodation", "Use one skill at a time and more modeling before students try."),
+        ("accommodation", "Give feedback right away and re-teach the step students missed."),
+    ],
+    "iep": [
+        (
+            "accommodation",
+            "Allow extra time, a quiet spot or oral answers where writing is not the skill.",
+        ),
+        ("modification", "Reduce the number of practice words or steps."),
+    ],
+    "english_learners": [
+        (
+            "accommodation",
+            "Pair new words with pictures or gestures and let students answer aloud.",
+        ),
+        ("accommodation", "Use sentence frames and let partners rehearse before sharing."),
+    ],
+    "advanced": [
+        ("accommodation", "Add longer or less common words with the same pattern."),
+        ("accommodation", "Have students write their own sentence with the target words."),
+    ],
+}
+
+
+# ------------------------------------------------------------------ models
+class PlanRequest(BaseModel):
+    template_id: str = Field(max_length=40)
+    grade: Grade | None = None
+    skill: str | None = Field(default=None, max_length=80)
+    standard_code: str | None = Field(default=None, max_length=30)
+    minutes: int = Field(default=20, ge=5, le=90)
+    materials: list[str] = Field(default=[], max_length=10)
+    profiles: list[Profile] = Field(default=["whole_class"], max_length=6)
+    group_id: int | None = None
+
+
+class PlanSection(BaseModel):
+    id: str
+    section_id: str | None  # the template section this belongs to (None: whole-lesson research)
+    heading: str
+    kind: Literal["research", "suggestion"]
+    type: str
+    text: str
+    minutes: int | None = None
+    citations: list[int] = []
+
+
+class Change(BaseModel):
+    type: Literal["accommodation", "modification"]
+    text: str
+    note: str | None = None
+
+
+class Adaptation(BaseModel):
+    profile: Profile
+    label: str
+    note: str
+    changes: list[Change]
+
+
+class LessonPlan(BaseModel):
+    id: int
+    template_id: str
+    template_name: str
+    title: str
+    grade: Grade
+    skill: str
+    standard_code: str | None
+    minutes: int
+    profiles: list[Profile]
+    group_id: int | None
+    built_from: str
+    saved: bool
+    sections: list[PlanSection]
+    adaptations: list[Adaptation]
+    evidence_label: str
+    mixed: bool = False
+    research_says: list[ResearchClaim]
+    sources: list[SourceOut]
+    disclaimer: str = DISCLAIMER
+    content_last_updated: str | None = None
+    query_id: int | None = None
+    created_at: str
+    updated_at: str
+
+
+class PlanSummary(BaseModel):
+    id: int
+    title: str
+    template_id: str
+    grade: Grade
+    skill: str
+    group_id: int | None
+    evidence_label: str
+    updated_at: str
+
+
+class PlanUpdate(BaseModel):
+    title: str | None = Field(default=None, max_length=120)
+    sections: dict[str, str] | None = None  # section id -> new text (suggestions only)
+    saved: bool | None = None
+
+
+class TemplateOut(BaseModel):
+    id: str
+    name: str
+    description: str
+    sections: list[lt.TemplateSection]
+
+
+# ------------------------------------------------------------------ context from a group
+@dataclass
+class Context:
+    grade: str
+    skill: str
+    group_id: int | None
+    built_from: str
+    skip: list[str]
+    review: list[str]
+    keep_format: bool
+
+
+def _names(grade: str) -> dict[str, str]:
+    return {t.id: t.name.lower() for t in grade_topics(grade)}
+
+
+def _join(items: list[str]) -> str:
+    return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
+
+
+def build_context(
+    conn: psycopg.Connection[dict[str, Any]],
+    owner: str,
+    req: PlanRequest,
+    skill: str,
+    tpl_name: str,
+) -> Context:
+    if req.group_id is None:
+        if req.grade is None:
+            raise f.BadInput("Pick a grade for this lesson.")
+        if not skill:
+            raise f.BadInput("Pick a skill or topic for this lesson.")
+        return Context(req.grade, skill, None, "Built from your choices (no group).", [], [], False)
+    g = _own(conn, req.group_id, owner)
+    skills = skills_of(conn, g["id"])
+    items = items_of(conn, g["id"], owner)
+    names = _names(g["grade"])
+    if not skill:
+        nxt = suggest_next(g["grade"], skills, items).topic
+        skill = nxt.name if nxt else (g["focus_skills"][0] if g["focus_skills"] else "")
+    if not skill:
+        raise f.BadInput("Pick a skill or topic for this lesson.")
+    taught = {s.skill_key for s in skills if s.status == "taught"}
+    # focus skills and anything marked taught are skipped (kept only as a warm-up review)
+    skipped = [
+        names.get(k, k) for k in dict.fromkeys([*g["focus_skills"], *sorted(taught)]) if k in taught
+    ]
+    skipped = [s for s in skipped if s.lower() != skill.lower()]
+    review: list[str] = []
+    review_days: list[date] = []
+    worked_templates: set[str] = set()
+    for r in items:
+        if r["outcome"] != "worked":
+            continue
+        if r["item_type"] == "lesson_plan" and r["template_id"]:
+            worked_templates.add(r["template_id"])
+        label = str(r["plan_skill"] or r["title"])
+        if label.lower() != skill.lower() and label not in review and len(review) < 2:
+            review.append(label)
+            review_days.append(r["used_on"])
+    parts: list[str] = []
+    if skipped:
+        parts.append(f"skips {_join(skipped)} (taught)")
+    if review:
+        d = review_days[0]
+        parts.append(f"reviews {_join(review)} (worked {d:%b} {d.day})")
+    keep = req.template_id in worked_templates
+    if keep:
+        parts.append(f"keeps the {tpl_name} format that worked")
+    text = f"Grade {g['grade']} group."
+    if parts:
+        joined = ", ".join(parts)
+        text += f" {joined[0].upper()}{joined[1:]}."
+    return Context(g["grade"], skill, g["id"], text, skipped, review, keep)
+
+
+# ------------------------------------------------------------------ prompt and schema
+def _idea_schema(tpl: lt.Template, profiles: Sequence[str]) -> dict[str, Any]:
+    slots = ", ".join(s.id for s in tpl.sections if s.research_slot)
+    change = {
+        "type": "array",
+        "maxItems": 4,
+        "items": {
+            "type": "object",
+            "properties": {
+                "type": {"type": "string", "enum": ["accommodation", "modification"]},
+                "text": {"type": "string"},
+            },
+            "required": ["type", "text"],
+        },
+    }
+    return {
+        "type": "object",
+        "properties": {
+            "sections": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "id": {"type": "string", "enum": [s.id for s in tpl.sections]},
+                        "text": {"type": "string"},
+                        "minutes": {"type": "integer"},
+                        "claim_index": {
+                            "type": "integer",
+                            "description": "0-based position of the cited claim this step "
+                            f"applies. Only for these sections: {slots}",
+                        },
+                    },
+                    "required": ["id", "text"],
+                },
+            },
+            "adaptations": {
+                "type": "object",
+                "properties": {p: change for p in profiles if p != "whole_class"},
+            },
+        },
+        "required": ["sections"],
+    }
+
+
+def _instructions(tpl: lt.Template, req: PlanRequest, ctx: Context, materials: list[str]) -> str:
+    lines = [
+        f"Write a lesson plan on '{ctx.skill}' for grade {ctx.grade}, about {req.minutes} minutes "
+        f"in total, using the '{tpl.name}' template. Fill every section below in `idea.sections` "
+        "(one item per id). Write short, plain, teacher-ready text (use line breaks for steps).",
+        "Sections:",
+    ]
+    for s in tpl.sections:
+        if s.role and "standard" in s.role:
+            lines.append(f"- {s.id}: {s.heading}. Leave the text empty; the teacher fills it in.")
+            continue
+        mins = f" (about {s.minutes} min)" if s.minutes else ""
+        lines.append(f"- {s.id}: {s.heading}{mins}. {s.help}")
+    if materials:
+        lines.append("Materials the teacher has: " + ", ".join(materials) + ".")
+    if ctx.skip:
+        lines.append(
+            "These skills are already taught. Do not teach them; use at most a one-minute "
+            "warm-up review: " + ", ".join(ctx.skip) + "."
+        )
+    if ctx.review:
+        lines.append("Open with a brief warm-up review of: " + ", ".join(ctx.review) + ".")
+    if ctx.keep_format:
+        lines.append("This group did well with this format before. Keep the same structure.")
+    chosen = [p for p in req.profiles if p != "whole_class"]
+    if chosen:
+        lines.append(
+            "In `idea.adaptations` give 2 to 3 changes for each of: "
+            + ", ".join(PROFILE_LABEL[p] + f" (key {p})" for p in chosen)
+            + ". Each change is an `accommodation` (same task, different support) or a "
+            "`modification` (changes what is expected). Every student works toward the same "
+            "grade-level standard. Never decide anything about one child."
+        )
+    lines.append(
+        "Include something for students who finish early. Set `claim_index` on a section only "
+        "when it applies a finding you cited in `claims`."
+    )
+    return "\n".join(lines)
+
+
+# ------------------------------------------------------------------ cleaning model output
+def _block(v: Any, limit: int = 1500) -> str:
+    if not isinstance(v, str):
+        return ""
+    lines = [re.sub(r"[ \t]+", " ", x).strip() for x in v.splitlines()]
+    return "\n".join(x for x in lines if x)[:limit]
+
+
+def standard_text(conn: psycopg.Connection[dict[str, Any]], code: str | None) -> str:
+    """The teacher's code, plus the official wording when the standards file is loaded."""
+    if not code:
+        return ""
+    row = conn.execute(
+        "SELECT standard_id, description FROM standards WHERE lower(standard_id) = lower(%s) "
+        "LIMIT 1",
+        (code,),
+    ).fetchone()
+    return f"{row['standard_id']}: {row['description']}" if row else code
+
+
+def _adaptations(raw: Any, profiles: Sequence[str]) -> list[Adaptation]:
+    given = raw if isinstance(raw, dict) else {}
+    out: list[Adaptation] = []
+    for p in profiles:
+        if p == "whole_class":
+            continue
+        changes: list[Change] = []
+        listed = given.get(p)
+        for c in (listed if isinstance(listed, list) else [])[:4]:
+            kind = c.get("type") if isinstance(c, dict) else None
+            text = _block(c.get("text"), 240) if isinstance(c, dict) else ""
+            if kind in ("accommodation", "modification") and text:
+                changes.append(Change(type=kind, text=text.replace("\n", " ")))
+        if not changes:
+            changes = [Change(type=t, text=x) for t, x in DEFAULT_CHANGES.get(p, [])]  # type: ignore[arg-type]
+        for c in changes:
+            c.note = IEP_NOTE if c.type == "modification" else None
+        out.append(
+            Adaptation(
+                profile=p,  # type: ignore[arg-type]
+                label=PROFILE_LABEL[p],
+                note=SAME_STANDARD,
+                changes=changes,
+            )
+        )
+    return out
+
+
+def build_sections(
+    tpl: lt.Template, idea: dict[str, Any], g: f.Grounded, standard: str
+) -> list[PlanSection]:
+    listed = idea.get("sections")
+    raw = {
+        x["id"]: x
+        for x in (listed if isinstance(listed, list) else [])
+        if isinstance(x, dict) and isinstance(x.get("id"), str)
+    }
+    used: set[int] = set()
+    body: list[PlanSection] = []
+    for ts in tpl.sections:
+        item = raw.get(ts.id, {})
+        if "standard" in ts.role:
+            text = standard
+        else:
+            text = _block(item.get("text"))
+        minutes = ts.minutes
+        if ts.minutes and isinstance(item.get("minutes"), int):
+            minutes = max(1, min(45, item["minutes"]))
+        # research that supports this step: only a claim that passed the verifier
+        idx = item.get("claim_index")
+        if ts.research_slot and isinstance(idx, int) and 0 <= idx < len(g.drafted):
+            claim = g.drafted[idx]
+            if claim in g.claims:
+                j = g.claims.index(claim)
+                if j not in used:
+                    used.add(j)
+                    body.append(_research(j, g, ts.id, ts.heading))
+        body.append(
+            PlanSection(
+                id=ts.id,
+                section_id=ts.id,
+                heading=ts.heading,
+                kind="suggestion",
+                type=ts.type,
+                text=text,
+                minutes=minutes,
+            )
+        )
+    lead = [
+        _research(j, g, None, "Research behind this lesson")
+        for j in range(len(g.claims))
+        if j not in used
+    ]
+    return lead + body
+
+
+def _research(j: int, g: f.Grounded, section_id: str | None, heading: str) -> PlanSection:
+    rc = g.research[j]
+    return PlanSection(
+        id=f"research_{j + 1}",
+        section_id=section_id,
+        heading=heading,
+        kind="research",
+        type="long_text",
+        text=rc.text,
+        citations=rc.citations,
+    )
+
+
+# ------------------------------------------------------------------ draft
+def draft_plan(engine: Engine, owner: str, req: PlanRequest) -> LessonPlan:
+    started = engine.clock()
+    tpl = lt.get(req.template_id)
+    if tpl is None:
+        raise f.BadInput("I do not know that lesson template.")
+    red, conn = engine.redactor, engine.conn
+    skill = clean_text(red, req.skill, limit=80)
+    materials = clean_list(red, req.materials, limit=60)
+    code = req.standard_code.strip() if req.standard_code else None
+    if code and not _CODE.match(code):
+        raise f.BadInput("A standard code uses letters, numbers, dots and dashes, like RF.1.3.")
+    ctx = build_context(conn, owner, req, skill, tpl.name.split(" (")[0])
+    query = (
+        f"teaching {ctx.skill} in grade {ctx.grade} reading instruction with modeling and practice"
+    )
+    r = route(query)
+    if r.kind == "out_of_scope":
+        raise f.BadInput(r.reply)
+    profiles = list(dict.fromkeys(req.profiles)) or ["whole_class"]
+    meta: dict[str, Any] = {"template": tpl.id, "grade": ctx.grade, "profiles": profiles}
+    g = None
+    if r.kind == "answer":
+        g = f.ground(
+            engine,
+            query=query,
+            grade=ctx.grade,
+            instructions=_instructions(tpl, req, ctx, materials),
+            idea_schema=_idea_schema(tpl, profiles),
+            meta=meta,
+            max_tokens=engine.settings.plan_max_output_tokens,
+        )
+    sections = build_sections(tpl, g.idea, g, standard_text(conn, code)) if g is not None else []
+    if g is None or not any(s.kind == "suggestion" and s.text for s in sections):
+        f._finish(
+            engine,
+            "lesson_plan",
+            query,
+            g.ids if g else [],
+            "unsupported",
+            _NO_RESEARCH,
+            started,
+            {**meta, "outcome": "unsupported"},
+        )
+        raise f.FeatureUnavailable(
+            "I did not find research in my library to build this lesson on, so I won't guess. "
+            "Try a different skill, or ask a question first."
+        )
+    qid, updated = f._finish(
+        engine, "lesson_plan", query, g.ids, f"{len(sections)} sections", g.label, started, meta
+    )
+    content = {
+        "sections": [s.model_dump() for s in sections],
+        "adaptations": [a.model_dump() for a in _adaptations(g.idea.get("adaptations"), profiles)],
+        "research_says": [c.model_dump() for c in g.research],
+        "sources": [s.model_dump() for s in g.sources],
+        "evidence_label": g.label,
+        "mixed": g.mixed,
+        "content_last_updated": updated,
+        "query_id": qid,
+    }
+    title = f"{ctx.skill[:80]}, grade {ctx.grade}"
+    conn.execute(
+        "DELETE FROM lesson_plans WHERE owner = %s AND NOT saved "
+        "AND created_at < now() - interval '7 days'",
+        (owner,),
+    )
+    row = conn.execute(
+        """INSERT INTO lesson_plans (owner, group_id, template_id, title, grade, skill,
+               standard_code, minutes, profiles, built_from, content)
+           VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s::jsonb) RETURNING *""",
+        (
+            owner,
+            ctx.group_id,
+            tpl.id,
+            title,
+            ctx.grade,
+            ctx.skill,
+            code,
+            req.minutes,
+            profiles,
+            ctx.built_from,
+            json.dumps(content),
+        ),
+    ).fetchone()
+    conn.commit()
+    if row is None:
+        raise RuntimeError("the database returned no row")
+    return plan_out(row)
+
+
+def plan_out(row: dict[str, Any]) -> LessonPlan:
+    c = row["content"]
+    tpl = lt.get(row["template_id"])
+    return LessonPlan(
+        id=row["id"],
+        template_id=row["template_id"],
+        template_name=tpl.name if tpl else row["template_id"],
+        title=row["title"],
+        grade=row["grade"],
+        skill=row["skill"],
+        standard_code=row["standard_code"],
+        minutes=row["minutes"],
+        profiles=list(row["profiles"]),
+        group_id=row["group_id"],
+        built_from=row["built_from"],
+        saved=row["saved"],
+        sections=[PlanSection(**s) for s in c["sections"]],
+        adaptations=[Adaptation(**a) for a in c["adaptations"]],
+        evidence_label=c["evidence_label"],
+        mixed=c.get("mixed", False),
+        research_says=[ResearchClaim(**x) for x in c["research_says"]],
+        sources=[SourceOut(**x) for x in c["sources"]],
+        content_last_updated=c.get("content_last_updated"),
+        query_id=c.get("query_id"),
+        created_at=_iso(row["created_at"]),
+        updated_at=_iso(row["updated_at"]),
+    )
+
+
+def own_plan(conn: psycopg.Connection[dict[str, Any]], pid: int, owner: str) -> dict[str, Any]:
+    row = conn.execute(
+        "SELECT * FROM lesson_plans WHERE id = %s AND owner = %s", (pid, owner)
+    ).fetchone()
+    if row is None:
+        raise HTTPException(404, "I could not find that lesson plan.")
+    return row
+
+
+def _fail(exc: Exception) -> HTTPException:
+    return HTTPException(422 if isinstance(exc, f.BadInput) else 503, str(exc))
+
+
+# ------------------------------------------------------------------ routes
+@router.get("/lesson-templates", response_model=list[TemplateOut])
+def templates(user: User) -> list[TemplateOut]:
+    return [
+        TemplateOut(id=t.id, name=t.name, description=t.description, sections=t.sections)
+        for t in lt.load_all().values()
+    ]
+
+
+@router.post("/lesson-plans/draft", response_model=LessonPlan)
+def draft(req: PlanRequest, user: User, s: Cfg, engine: Eng) -> LessonPlan:
+    guard(user, s)
+    try:
+        return draft_plan(engine, user, req)
+    except (f.BadInput, f.FeatureUnavailable) as exc:
+        raise _fail(exc) from exc
+
+
+@router.get("/lesson-plans", response_model=list[PlanSummary])
+def list_plans(user: User, conn: Conn, group_id: int | None = None) -> list[PlanSummary]:
+    rows = conn.execute(
+        "SELECT * FROM lesson_plans WHERE owner = %s AND saved "
+        "AND (%s::bigint IS NULL OR group_id = %s) ORDER BY updated_at DESC, id DESC",
+        (user, group_id, group_id),
+    ).fetchall()
+    return [
+        PlanSummary(
+            id=r["id"],
+            title=r["title"],
+            template_id=r["template_id"],
+            grade=r["grade"],
+            skill=r["skill"],
+            group_id=r["group_id"],
+            evidence_label=r["content"]["evidence_label"],
+            updated_at=_iso(r["updated_at"]),
+        )
+        for r in rows
+    ]
+
+
+@router.get("/lesson-plans/{pid}", response_model=LessonPlan)
+def get_plan(pid: int, user: User, conn: Conn) -> LessonPlan:
+    return plan_out(own_plan(conn, pid, user))
+
+
+@router.put("/lesson-plans/{pid}", response_model=LessonPlan)
+def update_plan(pid: int, body: PlanUpdate, user: User, conn: Conn, red: Red) -> LessonPlan:
+    row = own_plan(conn, pid, user)
+    content = row["content"]
+    try:
+        title = clean_text(red, body.title, limit=120) if body.title is not None else row["title"]
+        if not title:
+            raise f.BadInput("Please give the lesson plan a title.")
+        edits = {k: v for k, v in (body.sections or {}).items()}
+        known = {s["id"]: s for s in content["sections"] if s["kind"] == "suggestion"}
+        if any(k not in known for k in edits):
+            raise f.BadInput(
+                "You can only change the steps written for you, not the research notes."
+            )
+        for k, v in edits.items():
+            known[k]["text"] = _block(clean_text_block(red, v), 1500)
+    except f.BadInput as exc:
+        raise _fail(exc) from exc
+    saved = row["saved"] if body.saved is None else body.saved
+    updated = conn.execute(
+        "UPDATE lesson_plans SET title = %s, content = %s::jsonb, saved = %s, updated_at = now() "
+        "WHERE id = %s AND owner = %s RETURNING *",
+        (title, json.dumps(content), saved, pid, user),
+    ).fetchone()
+    if updated is None:
+        raise RuntimeError("the database returned no row")
+    if saved and updated["group_id"] is not None:
+        add_group_item(conn, updated["group_id"], "lesson_plan", pid)
+        conn.execute("UPDATE groups SET updated_at = now() WHERE id = %s", (updated["group_id"],))
+    conn.commit()
+    return plan_out(updated)
+
+
+def clean_text_block(red: Any, text: str) -> str:
+    """Line by line, so line breaks survive. Refuses a line that looks like it holds a name."""
+    return "\n".join(clean_text(red, line, limit=500) for line in text.splitlines())
+
+
+@router.delete("/lesson-plans/{pid}", status_code=204)
+def delete_plan(pid: int, user: User, conn: Conn) -> Response:
+    own_plan(conn, pid, user)
+    conn.execute("DELETE FROM group_items WHERE item_type = 'lesson_plan' AND item_id = %s", (pid,))
+    conn.execute("DELETE FROM lesson_plans WHERE id = %s AND owner = %s", (pid, user))
+    conn.commit()
+    return Response(status_code=204)
+
+
+@router.post("/lesson-plans/{pid}/check", response_model=CheckResult)
+def check(pid: int, user: User, conn: Conn) -> CheckResult:
+    """Rule-based lesson design checklist. No model call, so it works with the kill switch off."""
+    row = own_plan(conn, pid, user)
+    tpl = lt.get(row["template_id"])
+    if tpl is None:
+        raise HTTPException(404, "I could not find that lesson template.")
+    return check_plan(tpl, row["content"], row["standard_code"])
+
+
+@router.get("/lesson-plans/{pid}/export.docx")
+def export_docx(pid: int, user: User, conn: Conn) -> Response:
+    row = own_plan(conn, pid, user)
+    return Response(
+        content=build_docx(row),
+        media_type=DOCX_TYPE,
+        headers={"Content-Disposition": f'attachment; filename="lesson-plan-{pid}.docx"'},
+    )

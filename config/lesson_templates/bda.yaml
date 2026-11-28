@@ -34,7 +34,7 @@ sections:
      help: "The questions and prompts you will use while students practise, and extension questions for students who finish quickly."}
   - {id: after, heading: "After Instruction (Independent Practice)", type: list, minutes: 8, role: [independent],
      help: "The questions that start a discussion, how you will connect back to the objective, and how you will close."}
-  - {id: closing, heading: "Culminating or Closing Activity", type: list, minutes: 3,
+  - {id: closing, heading: "Culminating or closing Activity", type: list, minutes: 3,
      help: "The final part of the lesson that wraps up, reinforces and checks understanding."}
   - {id: gifted, heading: "Gifted and Talented", type: list, group: "Differentiated Instruction", role: [early_finishers],
      help: "How you will stretch students who are ready for more. Same grade-level standard, deeper work."}
@@ -42,7 +42,7 @@ sections:
      help: "Supports for English learners, such as pictures beside new words or oral responses."}
   - {id: other_needs, heading: "Students with Other Special Needs", type: list,
      help: "Supports that change how students learn the standard, not the standard itself. Check anything that changes the work with the IEP team."}
-  - {id: formative, heading: "Formative Assessment", type: long_text, group: "Assessment", role: [formative],
+  - {id: formative, heading: "Formative", type: long_text, group: "Assessment", role: [formative],
      help: "How you will monitor, support and extend student thinking during the lesson."}
-  - {id: summative, heading: "Summative Assessment", type: long_text,
+  - {id: summative, heading: "Summative", type: long_text,
      help: "Quizzes, tests or products that show what students learned."}

@@ -32,6 +32,7 @@ class Settings(BaseSettings):
     rate_limit_per_minute: int = 6
     max_output_tokens: int = 900
     claim_check_max_tokens: int = 500
+    plan_max_output_tokens: int = 3500  # a full lesson plan (BDA has about 20 sections)
     retrieval_top_k: int = 6
     min_similarity: float = 0.62  # provisional: calibrated on 38 questions (see DECISIONS.md)
     recent_years: int = 10  # studies/meta-analyses older than this are dropped unless allow-listed

@@ -69,7 +69,8 @@ class Grounded:
     mixed: bool
     idea: dict[str, Any]
     ids: list[str]
-    claims: list[Claim] = field(default_factory=list)
+    claims: list[Claim] = field(default_factory=list)  # the claims that passed verification
+    drafted: list[Claim] = field(default_factory=list)  # every claim the model wrote, in order
 
 
 def ground(
@@ -80,6 +81,7 @@ def ground(
     instructions: str,
     idea_schema: dict[str, Any] | None,
     meta: dict[str, Any],
+    max_tokens: int | None = None,
 ) -> Grounded | None:
     """Retrieve, generate cited claims (+ optional idea), verify, label. None = unsupported."""
     s = engine.settings
@@ -113,7 +115,7 @@ def ground(
             model_id=modelconfig.model_id("generation"),
             system=f"{SYSTEM}\n\n{instructions}\n{_CLAIM_RULES}",
             user=build_answer_prompt(query, found, grade),
-            max_tokens=s.max_output_tokens,
+            max_tokens=max_tokens or s.max_output_tokens,
             tool=tool,
         )
     except LLMError as exc:
@@ -146,6 +148,7 @@ def ground(
         idea=idea if isinstance(idea, dict) else {},
         ids=ids,
         claims=result.kept,
+        drafted=draft.claims,
     )
 
 
@@ -361,7 +364,8 @@ def group_plan(engine: Engine, req: GroupPlanRequest) -> GroupPlan:
 
 # ------------------------------------------------------------------ story
 class StoryRequest(BaseModel):
-    sounds: list[str] = Field(min_length=1, max_length=12)
+    sounds: list[str] = Field(default=[], max_length=12)  # empty is fine with a group_id
+    group_id: int | None = None  # pre-fills the sounds from the group and saves the story to it
     about: str | None = Field(default=None, max_length=60)
     variant: int = Field(default=0, ge=0, le=9)
     heart_words: list[str] | None = Field(default=None, max_length=20)
@@ -404,6 +408,7 @@ class Story(BaseModel):
     disclaimer: str = DISCLAIMER
     content_last_updated: str | None = None
     query_id: int | None = None
+    saved_item_id: int | None = None  # set when the story was saved to a group
 
 
 STORY_SYSTEM = (
@@ -436,6 +441,8 @@ def word_check_out(c: WordCheck) -> WordCheckOut:
 
 def make_story(engine: Engine, req: StoryRequest) -> Story:
     started = engine.clock()
+    if not req.sounds:
+        raise BadInput("Pick at least one sound this group has learned.")
     checker = make_checker(req.sounds, req.heart_words)
     about = engine.redactor.redact(req.about).strip() if req.about else ""
     meta: dict[str, Any] = {"sounds": req.sounds, "variant": req.variant, "attempts": 0}

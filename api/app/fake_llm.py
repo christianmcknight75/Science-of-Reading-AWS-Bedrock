@@ -89,7 +89,32 @@ def _steps(user: str) -> list[dict[str, Any]]:
     ]
 
 
+def _plan_sections(properties: dict[str, Any]) -> dict[str, Any]:
+    """A valid lesson-plan idea for any template: text for every section id the schema lists."""
+    item = properties["sections"]["items"]["properties"]
+    slots = re.search(r"Only for these sections: (.*)$", item["claim_index"].get("description", ""))
+    slot_ids = [x.strip() for x in slots.group(1).split(",")] if slots else []
+    sections = []
+    for sid in item["id"]["enum"]:
+        entry: dict[str, Any] = {
+            "id": sid,
+            "text": f"{LABEL}Suggested text for {sid.replace('_', ' ')}.\nSecond line.",
+        }
+        if slot_ids and sid == slot_ids[0]:
+            entry["claim_index"] = 0
+        sections.append(entry)
+    adaptations: dict[str, Any] = {}
+    for profile in properties.get("adaptations", {}).get("properties", {}):
+        changes = [{"type": "accommodation", "text": f"{LABEL}Extra support for {profile}."}]
+        if profile == "iep":
+            changes.append({"type": "modification", "text": f"{LABEL}Fewer practice words."})
+        adaptations[profile] = changes
+    return {"sections": sections, "adaptations": adaptations}
+
+
 def _idea(properties: dict[str, Any], user: str) -> dict[str, Any]:
+    if "sections" in properties:
+        return _plan_sections(properties)
     if "steps" in properties:
         return {"steps": _steps(user)}
     if "try_it" in properties:

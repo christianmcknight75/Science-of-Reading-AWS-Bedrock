@@ -7,6 +7,7 @@ a 404, never a 403, so ids cannot be probed. All free text goes through `privacy
 
 from __future__ import annotations
 
+import json
 from datetime import date
 from functools import cache
 from pathlib import Path
@@ -17,11 +18,15 @@ import yaml
 from fastapi import APIRouter, Depends, HTTPException, Response
 from pydantic import BaseModel, Field
 
+from . import features as f
 from .auth import require_user
+from .decodable import DecodabilityChecker
+from .decodable.checker import UnknownGrapheme
 from .features import BadInput
 from .privacy import clean_list, clean_text
 from .qa import conn_dep, get_redact
 from .redact import Redactor
+from .schemas import AnswerResponse
 
 router = APIRouter(prefix="/api")
 Conn = Annotated[psycopg.Connection[dict[str, Any]], Depends(conn_dep)]
@@ -431,3 +436,100 @@ def put_skills(gid: int, body: SkillsUpdate, user: User, conn: Conn, red: Red) -
 def next_lesson(gid: int, user: User, conn: Conn) -> NextSuggestion:
     row = _own(conn, gid, user)
     return suggest_next(row["grade"], skills_of(conn, gid), items_of(conn, gid, user))
+
+
+# ------------------------------------------------------------------ stories and answers
+def sounds_for_group(conn: psycopg.Connection[dict[str, Any]], gid: int) -> list[str]:
+    """Sounds a group has taught or is working on: graphemes of those topics, plus any skill key
+    that is itself a sound (like "ee"). At most 12, in topic order."""
+    grade = conn.execute("SELECT grade FROM groups WHERE id = %s", (gid,)).fetchone()
+    by_id = {t.id: t for t in grade_topics(grade["grade"])} if grade else {}
+    out: list[str] = []
+    for sk in skills_of(conn, gid):
+        if sk.status == "not_yet":
+            continue
+        topic = by_id.get(sk.skill_key)
+        found = topic.graphemes if topic else [sk.skill_key.lower()]
+        for g in found:
+            if g in out or not f._GRAPHEME.match(g):
+                continue
+            try:
+                DecodabilityChecker([g], [])
+            except UnknownGrapheme:
+                continue
+            out.append(g)
+    return out[:12]
+
+
+class SavedIn(BaseModel):
+    kind: Literal["story", "answer"]
+    title: str = Field(min_length=1, max_length=120)
+    payload: dict[str, Any]
+
+
+class SavedOut(BaseModel):
+    id: int
+    kind: Literal["story", "answer"]
+    title: str
+    payload: dict[str, Any]
+    created_at: str
+
+
+def save_item(
+    conn: psycopg.Connection[dict[str, Any]], owner: str, kind: str, title: str, payload: Any
+) -> int:
+    row = conn.execute(
+        "INSERT INTO saved_items (owner, kind, title, payload) VALUES (%s, %s, %s, %s::jsonb) "
+        "RETURNING id",
+        (owner, kind, title[:120], json.dumps(payload)),
+    ).fetchone()
+    if row is None:
+        raise RuntimeError("the database returned no row")
+    return int(row["id"])
+
+
+def _sources_match_library(conn: psycopg.Connection[dict[str, Any]], sources: list[Any]) -> bool:
+    """A saved answer or story may only show passages that really are in the library, word for
+    word. Nothing a client invents can be saved as 'research'."""
+    ids = [s.passage_id for s in sources]
+    rows = conn.execute(
+        "SELECT passage_id, text FROM passages WHERE passage_id = ANY(%s)", (ids,)
+    ).fetchall()
+    real = {r["passage_id"]: r["text"] for r in rows}
+    return all(real.get(s.passage_id) == s.passage_text for s in sources)
+
+
+@router.post("/saved-items", response_model=SavedOut, status_code=201)
+def create_saved(body: SavedIn, user: User, conn: Conn, red: Red) -> SavedOut:
+    try:
+        title = clean_text(red, body.title, limit=120)
+        if not title:
+            raise BadInput("Please give it a title.")
+        model: Any = (f.Story if body.kind == "story" else AnswerResponse).model_validate(
+            body.payload
+        )
+    except BadInput as exc:
+        raise HTTPException(422, str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(422, "Please check what you entered and try again.") from exc
+    if not _sources_match_library(conn, model.sources):
+        raise HTTPException(422, "Those sources do not match my library, so I can't save them.")
+    sid = save_item(conn, user, body.kind, title, model.model_dump())
+    conn.commit()
+    return get_saved(sid, user, conn)
+
+
+@router.get("/saved-items/{sid}", response_model=SavedOut)
+def get_saved(sid: int, user: User, conn: Conn) -> SavedOut:
+    row = conn.execute(
+        "SELECT * FROM saved_items WHERE id = %s AND owner = %s", (sid, user)
+    ).fetchone()
+    if row is None:
+        raise HTTPException(404, "I could not find that item.")
+    return SavedOut(
+        id=row["id"],
+        kind=row["kind"],
+        title=row["title"],
+        payload=row["payload"],
+        created_at=_iso(row["created_at"]),
+    )
