@@ -1,0 +1,48 @@
+id: bda
+name: BDA lesson plan (Before, During, After)
+description: The full BDA lesson plan, with language demands, Before / During / After, differentiation and assessment.
+export: bda
+sections:
+  - {id: lesson_title, heading: "Lesson Title", type: short_text, group: "General Information",
+     help: "A short name for the lesson."}
+  - {id: subjects, heading: "Subject(s)", type: short_text, help: "For example, ELA (foundational skills)."}
+  - {id: grade_setting, heading: "Grade/Level/Setting", type: short_text,
+     help: "Grade and the kind of group, for example 'Grade 2, whole class'. Describe the group, never a child."}
+  - {id: prerequisites, heading: "Prerequisite Skills/Prior Knowledge", type: list,
+     help: "What students already know, or need to know, to take part in this lesson."}
+  - {id: standards, heading: "State/National Academic Standard(s)", type: standards, group: "Standards and Objectives",
+     role: [standard], help: "The standard code and wording. Free text is fine until the standards file is loaded."}
+  - {id: objective, heading: "Learning Objective(s)", type: objective, role: [objective],
+     help: "What students will accomplish by the end. It must line up with the standard and be measurable: condition, behavior and criterion."}
+  - {id: materials, heading: "Materials", type: list, group: "Materials / Technology", layout: half,
+     help: "What the teacher and students need to do the lesson."}
+  - {id: technology, heading: "Technology", type: list, layout: half,
+     help: "How you will use technology to help teaching and learning. Optional."}
+  - {id: language_function, heading: "Language Function", type: short_text, group: "Language Demands",
+     help: "The active verb in the learning outcome, such as predict, summarize, question or interpret. Choose one."}
+  - {id: language_vocabulary, heading: "Vocabulary", type: list,
+     help: "Subject words, general academic words, and words with special meaning in this subject."}
+  - {id: language_discourse, heading: "Discourse and/or Syntax", type: long_text,
+     help: "How students will talk and write in this lesson, and the sentence patterns they will need."}
+  - {id: language_supports, heading: "Planned Language Supports", type: list,
+     help: "Temporary supports that help students bridge to the new learning, such as sentence frames, graphic organizers, pictures and simpler language."}
+  - {id: before, heading: "Before Instruction (Engage)", type: list, group: "Instructional Strategies and Learning Tasks",
+     minutes: 5, research_slot: true, role: [model],
+     help: "What you will say to activate prior knowledge and explain the task, and the questions you will ask to check students understand it."}
+  - {id: during, heading: "During Instruction (Explore/Guided Practice)", type: list, minutes: 10,
+     research_slot: true, role: [guided],
+     help: "The questions and prompts you will use while students practise, and extension questions for students who finish quickly."}
+  - {id: after, heading: "After Instruction (Independent Practice)", type: list, minutes: 8, role: [independent],
+     help: "The questions that start a discussion, how you will connect back to the objective, and how you will close."}
+  - {id: closing, heading: "Culminating or Closing Activity", type: list, minutes: 3,
+     help: "The final part of the lesson that wraps up, reinforces and checks understanding."}
+  - {id: gifted, heading: "Gifted and Talented", type: list, group: "Differentiated Instruction", role: [early_finishers],
+     help: "How you will stretch students who are ready for more. Same grade-level standard, deeper work."}
+  - {id: ell, heading: "ELL", type: list,
+     help: "Supports for English learners, such as pictures beside new words or oral responses."}
+  - {id: other_needs, heading: "Students with Other Special Needs", type: list,
+     help: "Supports that change how students learn the standard, not the standard itself. Check anything that changes the work with the IEP team."}
+  - {id: formative, heading: "Formative Assessment", type: long_text, group: "Assessment", role: [formative],
+     help: "How you will monitor, support and extend student thinking during the lesson."}
+  - {id: summative, heading: "Summative Assessment", type: long_text,
+     help: "Quizzes, tests or products that show what students learned."}

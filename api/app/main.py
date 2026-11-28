@@ -9,19 +9,21 @@ from .accounts import router as accounts_router
 from .admin import router as admin_router
 from .config import get_settings
 from .features_api import router as features_router
+from .groups import router as groups_router
 from .qa import router as qa_router
 
 app = FastAPI(title="Reading Helper API", version="0.1.0")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[o.strip() for o in get_settings().cors_origins.split(",") if o.strip()],
-    allow_methods=["GET", "POST"],
+    allow_methods=["GET", "POST", "PUT", "DELETE"],
     allow_headers=["Authorization", "Content-Type"],
 )
 app.include_router(admin_router)
 app.include_router(accounts_router)
 app.include_router(qa_router)
 app.include_router(features_router)
+app.include_router(groups_router)
 
 
 @app.get("/health")
