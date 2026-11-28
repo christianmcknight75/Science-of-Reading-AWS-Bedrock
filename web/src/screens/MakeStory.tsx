@@ -178,7 +178,7 @@ export default function MakeStory() {
                 value={about}
                 onChange={(e) => setAbout(e.target.value)}
                 maxLength={60}
-                placeholder="a pet fish"
+                placeholder="a pet fish…"
                 className="mt-1 min-h-target w-full rounded-row bg-surface px-3 shadow-[inset_0_0_0_1px_var(--color-control-border)]"
               />
             </div>

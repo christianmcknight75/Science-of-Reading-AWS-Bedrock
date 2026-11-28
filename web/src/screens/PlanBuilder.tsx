@@ -33,6 +33,7 @@ export default function PlanBuilder() {
   const { query } = useLocation();
   const [templates, setTemplates] = useState<LessonTemplate[]>([]);
   const [groups, setGroups] = useState<Group[]>([]);
+  const [groupsLoaded, setGroupsLoaded] = useState(false);
   const [templateId, setTemplateId] = useState(query.get("template") ?? "gradual_release");
   const [groupId, setGroupId] = useState<number | null>(
     query.get("group") ? Number(query.get("group")) : null,
@@ -49,7 +50,9 @@ export default function PlanBuilder() {
 
   useEffect(() => {
     listTemplates().then(setTemplates, () => setError("We could not load the lesson templates."));
-    listGroups().then(setGroups, () => setGroups([]));
+    listGroups()
+      .then(setGroups, () => setGroups([]))
+      .finally(() => setGroupsLoaded(true));
   }, []);
   const group = groups.find((g) => g.id === groupId) ?? null;
   const g: Grade = group?.grade ?? grade;
@@ -247,7 +250,7 @@ export default function PlanBuilder() {
                 Looking through the approved research…
               </p>
             )}
-            <Button type="submit" variant="primary" icon="spark" disabled={busy}>
+            <Button type="submit" variant="primary" icon="spark" disabled={busy || !groupsLoaded}>
               Build this lesson
             </Button>
           </div>

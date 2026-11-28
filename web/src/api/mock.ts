@@ -544,14 +544,14 @@ export const TOPICS: TrainingTopic[] = [
     title: "Breaking words into sounds",
     summary: "Kids hear a word and say each sound in it.",
     training_word: "segmenting",
-    fits: "Fits Group B right now",
+    fits: "Fits Tier 2 blending right now",
   },
   {
     id: "digraphs",
     title: "Two letters, one sound",
     summary: "Teach sh, ch, th as one sound each.",
     training_word: "digraphs",
-    fits: "Fits Group A next week",
+    fits: "Fits Vowel team crew next week",
   },
   {
     id: "letters-not-pictures",

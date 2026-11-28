@@ -71,18 +71,22 @@ test("real mode: invite loop, then every screen against the API", async ({ page 
   // The form can reset once right after a real sign-out (observed in real mode only), so retry.
   await expect(async () => {
     await page.getByLabel("School email address").fill(TEACHER);
+    await page.getByLabel("Invite code").fill(code!);
+    await page.getByLabel("New password").fill(TEACHER_PW);
     await expect(page.getByLabel("School email address")).toHaveValue(TEACHER);
+    await expect(page.getByLabel("Invite code")).toHaveValue(code!);
+    await expect(page.getByLabel("New password")).toHaveValue(TEACHER_PW);
   }).toPass({ timeout: 10_000 });
-  await page.getByLabel("Invite code").fill(code!);
-  await page.getByLabel("New password").fill(TEACHER_PW);
   await page.getByRole("button", { name: "Set password and sign in" }).click();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("What do you want to work on?");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("What are we teaching today?");
   await expectNoSeriousViolations(page);
   const token = await page.evaluate(() => window.sessionStorage.getItem("rh-token"));
   expect(token).toBeTruthy();
 
   // 4. Ask: a cited answer from the stand-in model, through the real verifier
-  await page.getByLabel("Or just ask:").fill("How do I teach kindergartners to blend sounds?");
+  await page
+    .getByLabel("Ask a question about teaching reading")
+    .fill("How do I teach kindergartners to blend sounds?");
   await page.getByRole("button", { name: "Ask", exact: true }).click();
   await expect(page.getByText(/\[Fake model\]/).first()).toBeVisible({ timeout: 30_000 });
   await expect(page.getByRole("button", { name: /^Source 1:/ }).first()).toBeVisible();
@@ -105,7 +109,7 @@ test("real mode: invite loop, then every screen against the API", async ({ page 
 
   // 6. Why is a kid stuck? A real pattern, then a name is refused by the server
   await page.goto("/#/teaching/stuck");
-  await page.getByRole("button", { name: "ship → sip" }).click();
+  await page.getByRole("button", { name: "Reads “sh” as “s”" }).click();
   await page.getByRole("button", { name: "Find the skill" }).click();
   await expect(page.getByText(/\[Fake model\]/).first()).toBeVisible({ timeout: 30_000 });
   await page.getByLabel("The word").fill("Jamal");
@@ -113,11 +117,35 @@ test("real mode: invite loop, then every screen against the API", async ({ page 
   await page.getByRole("button", { name: "Find the skill" }).click();
   await expect(page.getByText(/No names/i)).toBeVisible();
 
-  // 7. Tomorrow's groups -> a group plan
-  await page.goto("/#/teaching/groups/g-b");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Group B/, { timeout: 30_000 });
+  // 7. Group folder -> lesson plan (real API): create, draft, edit, save, check, Word file, story saved to the group
+  await page.goto("/#/groups/new");
+  await page.getByLabel("Group name").fill("Jamal's group");
+  await page.getByRole("button", { name: "Create group" }).click();
+  await expect(page.getByText(/leave out names of children/).first()).toBeVisible(); // the server's refusal
+  await page.getByLabel("Group name").fill("Real vowel crew");
+  await page.getByLabel(/Vowel teams/).check();
+  await page.getByRole("button", { name: "Create group" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Real vowel crew");
+  await expect(page.getByText("Suggested next lesson")).toBeVisible();
+  await page.getByRole("link", { name: "Build this lesson" }).click();
+  await page.getByRole("button", { name: "Build this lesson" }).click();
+  await expect(page.getByText(/Built from Real vowel crew/)).toBeVisible({ timeout: 60_000 });
   await expect(page.getByText(/\[Fake model\]/).first()).toBeVisible();
+  await expect(page.getByText("Research says").first()).toBeVisible();
   await expectNoSeriousViolations(page);
+  await page.getByRole("button", { name: "Save plan" }).click();
+  await expect(page.getByText("Saved to Real vowel crew.").first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Lesson design check" })).toBeVisible();
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Save to Word" }).click();
+  expect((await download).suggestedFilename()).toMatch(/lesson-plan-\d+\.docx/);
+  await page.goto("/#/teaching/story");
+  await page.getByLabel("For group").selectOption({ label: "Real vowel crew, grade 2" });
+  await page.getByRole("button", { name: "Make a new story" }).click();
+  await expect(page.getByText("Every word checked")).toBeVisible({ timeout: 30_000 });
+  await page.getByRole("button", { name: "Save to Real vowel crew" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByText("Saved to Real vowel crew.")).toBeVisible();
 
   // 8. My training and the 1-minute refresher
   await page.goto("/#/training");

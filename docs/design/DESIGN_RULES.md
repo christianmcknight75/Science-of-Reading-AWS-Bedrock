@@ -64,3 +64,15 @@ Plain verbs, sentence case, teacher's point of view. Buttons say what happens ("
 
 ## Accessibility floor
 Real `<button>`/`<a>`/`<label>`; visible amber focus ring; targets ≥ 44px; axe-core clean; read-aloud and text-size controls kept; no information by colour alone.
+
+## What we learned building it (2026-11-28)
+- **Targets are 48px, not 44px**, because CLAUDE.md says so. The mockup's 34px chips are 48px tall in the app. Inline links in running text also need `inline-flex min-h-target`.
+- **Focus ring:** amber outline plus a 2px ink edge, so it shows on white, sky and navy.
+- **Buttons:** primary is ink with white text; butter is the one CTA on navy; a pressed chip is a tint with an ink-blue 2px edge and a check mark, never white-on-blue.
+- **Cards** use the inset hairline from the tokens (`rh-card`); the one sky banner is `PageHero`. Never nest a card in a card.
+- **Research vs idea on a plan:** a research step is a separate "Research says" block (badge, claim, citation chips) above the step's "Our suggestion" text. Never put research wording on suggestion text.
+- **Group markers** differ by shape as well as colour (square, circle, diamond, triangle, hexagon, pentagon).
+- **Motion:** only `rh-rise` on page load, press scale, Wren's bob. Under reduced motion (OS or the in-app switch) every animation and transition is `none`, checked by a test.
+- **Layout under 760px** (Tailwind `md`): the sidebar stacks above the content and the decorative Wren hides. Long labels need `min-w-0` or a `min-w` on the flexible child; selects need `max-w-full`.
+- **Tokens only:** colours come from `tokens.css`; a new theme is a one-file change. Status chips use `Badge` tones (`ok`, `warn`, `info`, `plain`, `ink`).
+- **Tabs and chips** are real `role="tab"` (arrow keys) or `aria-pressed` buttons. The group picker is a native `<select>` for keyboard and screen-reader use.

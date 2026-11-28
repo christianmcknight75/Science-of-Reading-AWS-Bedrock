@@ -285,3 +285,15 @@ a.rh-press:active {
 html {
   scroll-padding-top: 5rem;
 }
+
+/* web-design-guidelines: no double-tap zoom delay on controls; dialogs and panels do not scroll the page behind */
+a,
+button,
+select,
+summary,
+[role="tab"] {
+  touch-action: manipulation;
+}
+[role="dialog"] {
+  overscroll-behavior: contain;
+}
