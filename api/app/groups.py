@@ -40,6 +40,7 @@ SkillStatus = Literal["taught", "in_progress", "not_yet"]
 ItemType = Literal["lesson_plan", "story", "answer"]
 TOPICS_PATH = Path(__file__).resolve().parents[2] / "config" / "grade_topics.yaml"
 MAX_GROUPS = 30
+BASIC_LETTERS = tuple("s a t p i n m d c o g b h r f l u e k".split())
 
 
 # ------------------------------------------------------------------ grade topics
@@ -441,10 +442,11 @@ def next_lesson(gid: int, user: User, conn: Conn) -> NextSuggestion:
 # ------------------------------------------------------------------ stories and answers
 def sounds_for_group(conn: psycopg.Connection[dict[str, Any]], gid: int) -> list[str]:
     """Sounds a group has taught or is working on: graphemes of those topics, plus any skill key
-    that is itself a sound (like "ee"). At most 12, in topic order."""
+    that is itself a sound (like "ee"). Grades 1 to 3 start from the basic single letters (vowel
+    teams alone cannot build a word). At most 40, in topic order."""
     grade = conn.execute("SELECT grade FROM groups WHERE id = %s", (gid,)).fetchone()
     by_id = {t.id: t for t in grade_topics(grade["grade"])} if grade else {}
-    out: list[str] = []
+    out: list[str] = list(BASIC_LETTERS) if grade and grade["grade"] != "K" else []
     for sk in skills_of(conn, gid):
         if sk.status == "not_yet":
             continue
@@ -458,7 +460,7 @@ def sounds_for_group(conn: psycopg.Connection[dict[str, Any]], gid: int) -> list
             except UnknownGrapheme:
                 continue
             out.append(g)
-    return out[:12]
+    return out[:40]
 
 
 class SavedIn(BaseModel):

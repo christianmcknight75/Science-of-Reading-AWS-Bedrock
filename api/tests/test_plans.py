@@ -498,3 +498,16 @@ def test_standards_list_is_empty_until_the_file_is_loaded_and_codes_stay_free_te
         == "TEST.2.1: Test wording only."
     )
     assert callable(load_standards)
+
+
+def test_a_grade_2_group_gets_the_basic_letters_so_stories_can_be_built(session: Session) -> None:  # noqa: F811
+    use_llm(LocalFakeLLM())
+    c = session.as_(A)
+    gid = group(c)["id"]  # grade 2
+    c.put(
+        f"/api/groups/{gid}/skills",
+        json={"skills": [{"skill_key": "vowel-teams", "status": "in_progress"}]},
+    )
+    r = c.post("/api/story", json={"group_id": gid})
+    assert r.status_code == 200, r.text
+    assert r.json()["all_decodable"] and r.json()["saved_item_id"]

@@ -364,7 +364,7 @@ def group_plan(engine: Engine, req: GroupPlanRequest) -> GroupPlan:
 
 # ------------------------------------------------------------------ story
 class StoryRequest(BaseModel):
-    sounds: list[str] = Field(default=[], max_length=12)  # empty is fine with a group_id
+    sounds: list[str] = Field(default=[], max_length=40)  # empty is fine with a group_id
     group_id: int | None = None  # pre-fills the sounds from the group and saves the story to it
     about: str | None = Field(default=None, max_length=60)
     variant: int = Field(default=0, ge=0, le=9)
