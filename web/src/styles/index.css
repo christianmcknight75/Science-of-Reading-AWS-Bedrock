@@ -3,9 +3,11 @@
 @tailwind utilities;
 
 /* ---- Accessibility and display settings ------------------------------------------------ */
+/* Amber ring with an ink edge, so it shows on white, sky and navy alike */
 :focus-visible {
-  outline: 3px solid var(--color-primary);
+  outline: 3px solid var(--color-amber);
   outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--color-ink);
 }
 html[data-contrast="high"] :focus-visible {
   outline-color: #000;
@@ -17,9 +19,9 @@ html[data-contrast="high"] :focus-visible {
   top: -4rem;
   z-index: 100;
   padding: 0.75rem 1rem;
-  background: var(--color-primary);
+  background: var(--color-ink);
   color: #fff;
-  border-radius: 0.5rem;
+  border-radius: 14px;
   font-weight: 700;
 }
 .skip-link:focus {
@@ -35,22 +37,29 @@ html[data-contrast="high"] {
   --color-bg: #ffffff;
   --color-surface: #ffffff;
   --color-ink: #000000;
+  --color-ink-soft: #000000;
   --color-muted: #1a1a1a;
+  --color-line: #000000;
   --color-border: #000000;
   --color-control-border: #000000;
   --color-idea: #000000;
-  --color-primary: #0a2a5a;
+  --color-primary: #0a1a8a;
   --color-primary-hover: #000000;
+  --color-info: #0a1a8a;
+  --color-sky: #ffffff;
+  --color-sky-ink: #000000;
+  --color-tint: #ffffff;
+  --color-tint-2: #ffffff;
   --color-notice-bg: #ffffff;
   --color-notice-text: #000000;
 }
-html[data-contrast="high"] .rh-card {
-  border-width: 2px;
-  border-color: #000;
+html[data-contrast="high"] .rh-card,
+html[data-contrast="high"] .rh-hero {
+  border: 2px solid #000;
 }
 mark.rh-quote {
   background: var(--color-highlight);
-  color: #15233a;
+  color: #0b1033;
   padding: 0.05em 0.15em;
   border-radius: 0.2em;
 }
@@ -58,17 +67,21 @@ html[data-contrast="high"] mark.rh-quote {
   background: #000;
   color: #fff;
 }
-/* Respect the OS setting and the in-app setting */
+/* Respect the OS setting and the in-app setting: every animation and transition is off */
 @media (prefers-reduced-motion: reduce) {
-  * {
-    animation-duration: 0.001ms !important;
-    transition-duration: 0.001ms !important;
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
     scroll-behavior: auto !important;
   }
 }
-html[data-motion="reduce"] * {
-  animation-duration: 0.001ms !important;
-  transition-duration: 0.001ms !important;
+html[data-motion="reduce"] *,
+html[data-motion="reduce"] *::before,
+html[data-motion="reduce"] *::after {
+  animation: none !important;
+  transition: none !important;
   scroll-behavior: auto !important;
 }
 @keyframes rh-pulse {
@@ -88,8 +101,13 @@ html[data-motion="reduce"] * {
   .no-print {
     display: none !important;
   }
-  html {
-    background: #fff;
+  html,
+  body {
+    background: #fff !important;
+  }
+  .rh-hero {
+    background: #fff !important;
+    border: 1px solid #000;
   }
 }
 
@@ -98,33 +116,42 @@ html[data-motion="reduce"] * {
   min-width: 0;
 }
 
-/* ---- v2: type scale, page background, depth ------------------------------------------- */
+/* ---- Sky: page, type, depth ------------------------------------------------------------- */
 body {
   margin: 0;
-  background:
-    linear-gradient(180deg, #eaf0f9 0, var(--color-bg) 360px) no-repeat,
-    var(--color-bg);
-  line-height: 1.55;
+  background: var(--color-bg);
+  line-height: var(--line-height);
+  font-feature-settings: "kern", "liga";
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
 }
-html[data-contrast="high"] body {
-  background: #fff;
+h1,
+h2,
+h3 {
+  text-wrap: balance;
 }
-h1 {
-  letter-spacing: -0.01em;
+p,
+li {
+  text-wrap: pretty;
 }
 .eyebrow {
-  font-size: 0.8rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--color-muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--color-sky-ink);
+}
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+/* the one strong colour area per screen */
+.rh-hero {
+  background: var(--color-sky);
+  color: var(--color-ink);
+  border-radius: var(--radius-hero);
 }
 .rh-card {
   box-shadow: var(--shadow-card);
 }
-html[data-contrast="high"] .rh-card,
-html[data-contrast="high"] header,
-html[data-contrast="high"] footer {
+html[data-contrast="high"] .rh-card {
   box-shadow: none;
 }
 .rh-interactive {
@@ -132,44 +159,47 @@ html[data-contrast="high"] footer {
     transform var(--dur-base) var(--ease),
     box-shadow var(--dur-base) var(--ease);
 }
-.rh-interactive:hover {
-  transform: translateY(-2px);
-  box-shadow: var(--shadow-lift);
+/* lift on hover only where there is a real hover (not on touch) */
+@media (hover: hover) and (pointer: fine) {
+  .rh-interactive:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-lift);
+  }
+}
+button,
+a.rh-press {
+  transition: transform var(--dur-fast) var(--ease);
 }
 button:not(:disabled):active,
 a.rh-press:active {
-  transform: scale(0.98);
+  transform: scale(0.975);
 }
 
-/* ---- v2: motion (decoration only; switched off by reduced-motion, see rule above) --------- */
+/* ---- Motion: one page-load sequence (fade + 12px rise), nothing else moves on its own -------- */
 @keyframes rh-rise {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(12px);
   }
   to {
     opacity: 1;
     transform: none;
   }
 }
-main .rh-card,
 .rh-rise {
-  animation: rh-rise var(--dur-slow) var(--ease) both;
+  animation: rh-rise var(--dur-page) var(--ease) both;
 }
-main .rh-card:nth-child(2),
 .rh-rise:nth-child(2) {
-  animation-delay: 40ms;
+  animation-delay: 60ms;
 }
-main .rh-card:nth-child(3),
 .rh-rise:nth-child(3) {
-  animation-delay: 80ms;
-}
-main .rh-card:nth-child(4),
-.rh-rise:nth-child(4) {
   animation-delay: 120ms;
 }
-main .rh-card:nth-child(n + 5) {
-  animation-delay: 160ms;
+.rh-rise:nth-child(4) {
+  animation-delay: 180ms;
+}
+.rh-rise:nth-child(n + 5) {
+  animation-delay: 240ms;
 }
 @keyframes rh-slide-in {
   from {
@@ -210,14 +240,14 @@ main .rh-card:nth-child(n + 5) {
   animation: rh-fade-out var(--dur-base) var(--ease) both;
 }
 
-/* Mascot micro-animations */
+/* Wren: bobs gently (3.6s) and blinks; both stop under reduced motion */
 @keyframes wren-bob {
   0%,
   100% {
     transform: translateY(0);
   }
   50% {
-    transform: translateY(-2px);
+    transform: translateY(-3px);
   }
 }
 @keyframes wren-blink {
@@ -240,7 +270,7 @@ main .rh-card:nth-child(n + 5) {
   }
 }
 .wren-bob {
-  animation: wren-bob 4s ease-in-out infinite;
+  animation: wren-bob 3.6s ease-in-out infinite;
 }
 .wren-eyes {
   transform-box: fill-box;
@@ -251,7 +281,7 @@ main .rh-card:nth-child(n + 5) {
   animation: wren-dot 1.4s ease-in-out infinite;
 }
 
-/* sticky header (~64px): keep focused fields and anchors from hiding under it (WCAG 2.4.11 intent) */
+/* keep focused fields and anchors from hiding under the sticky top bar */
 html {
   scroll-padding-top: 5rem;
 }

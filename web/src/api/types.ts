@@ -72,41 +72,12 @@ export type AskResult = AnswerResponse & Marked;
 
 // ---------------------------------------------------------------- PROPOSED (Phase 4)
 
-export type Skill = "hear-sounds" | "blend" | "digraphs" | "tricky-words";
-
-/** Held on the teacher's device only. The label is free text such as "Group A". Never a name. */
-export interface Group {
-  id: string;
-  label: string;
-  size: number | null;
-  focus: Skill;
-}
-
-export interface PlanStep {
-  title: string;
-  minutes: number;
-  body: string;
-  words?: string[]; // practice words (class board)
-  sounds?: string[];
-  story?: string[]; // words of a decodable story
-  tip?: string;
-  alt?: { title: string; body: string }; // what "Swap this step" shows instead
-}
-
-export interface GroupPlan extends Marked, Meta {
-  minutes: number;
-  why: string;
-  evidence_label: string;
-  mixed: boolean; // cited evidence disagrees; the label is then at most "Not sure yet"
-  research_says: ResearchClaim[];
-  steps: PlanStep[];
-  sources: SourceOut[];
-}
-
 export interface StoryRequest {
   sounds: string[];
   about?: string;
   variant?: number; // 0, 1, 2...: ask for a different story than last time
+  heart_words?: string[];
+  group_id?: number | null; // with a group and no sounds, the group's taught sounds are used and the story is saved to it
 }
 /** The server's decodability check of one word (CMU dictionary + grapheme rules, no AI). */
 export interface WordCheck {
@@ -132,6 +103,7 @@ export interface Story extends Marked, Meta {
   mixed: boolean;
   research_says: ResearchClaim[];
   sources: SourceOut[];
+  saved_item_id?: number | null; // set when the story was saved to a group
 }
 
 export interface MistakePair {
@@ -239,4 +211,182 @@ export interface AccessRequest {
 export interface ApproveResult {
   user_id: number | string;
   invite_code: string; // shown to the admin once; production emails it instead
+}
+
+// ---------------------------------------------------------------- Groups, lesson plans (docs/API_CONTRACT.md, added 2026-11-28)
+// A group is a set of kids (a class, a reading group, an intervention group). Never one child.
+export type Color = "sky" | "coral" | "butter" | "mint" | "violet" | "navy";
+export type Outcome = "worked" | "so_so" | "not_yet";
+export type SkillStatus = "taught" | "in_progress" | "not_yet";
+export type ItemType = "lesson_plan" | "story" | "answer";
+
+export interface Topic {
+  id: string;
+  name: string;
+  area: string;
+  graphemes: string[];
+}
+export interface GradeTopics {
+  grade: Grade;
+  label: string; // "Typical topics"
+  note: string;
+  topics: Topic[];
+}
+export interface GroupSkill {
+  skill_key: string;
+  status: SkillStatus;
+  updated_at: string;
+}
+export interface Group {
+  id: number;
+  name: string;
+  grade: Grade;
+  color: Color;
+  focus_skills: string[];
+  skills: GroupSkill[];
+  item_count: number;
+  created_at: string;
+  updated_at: string;
+}
+export interface GroupItem {
+  id: number;
+  item_type: ItemType;
+  item_id: number;
+  title: string;
+  used_on: string;
+  outcome: Outcome | null;
+  note: string | null;
+}
+export interface GroupDetail extends Group {
+  items: GroupItem[];
+}
+export interface GroupBody {
+  name: string;
+  grade: Grade;
+  color?: Color;
+  focus_skills?: string[];
+}
+export interface ReviewItem {
+  item_type: ItemType;
+  item_id: number;
+  title: string;
+  used_on: string;
+}
+export interface NextSuggestion {
+  topic: Topic | null;
+  review: ReviewItem[];
+  reason: string;
+}
+export interface SavedItem {
+  id: number;
+  kind: "story" | "answer";
+  title: string;
+  payload: Record<string, unknown>;
+  created_at: string;
+}
+
+export type Profile = "whole_class" | "tier2" | "tier3" | "iep" | "english_learners" | "advanced";
+export interface TemplateSection {
+  id: string;
+  heading: string;
+  help: string;
+  type: "short_text" | "long_text" | "list" | "objective" | "standards";
+  minutes: number | null;
+  group: string | null;
+  layout: "half" | null;
+  role: string[];
+  research_slot: boolean;
+}
+export interface LessonTemplate {
+  id: string;
+  name: string;
+  description: string;
+  sections: TemplateSection[];
+}
+export interface PlanRequest {
+  template_id: string;
+  grade?: Grade;
+  skill?: string;
+  standard_code?: string;
+  minutes?: number;
+  materials?: string[];
+  profiles?: Profile[];
+  group_id?: number | null;
+}
+export interface PlanSection {
+  id: string;
+  section_id: string | null;
+  heading: string;
+  kind: "research" | "suggestion";
+  type: string;
+  text: string;
+  minutes: number | null;
+  citations: number[];
+}
+export interface Change {
+  type: "accommodation" | "modification";
+  text: string;
+  note: string | null; // modifications: "Check with the IEP team."
+}
+export interface Adaptation {
+  profile: Profile;
+  label: string;
+  note: string;
+  changes: Change[];
+}
+export interface LessonPlan extends Marked {
+  id: number;
+  template_id: string;
+  template_name: string;
+  title: string;
+  grade: Grade;
+  skill: string;
+  standard_code: string | null;
+  minutes: number;
+  profiles: Profile[];
+  group_id: number | null;
+  built_from: string;
+  saved: boolean;
+  sections: PlanSection[];
+  adaptations: Adaptation[];
+  evidence_label: string;
+  mixed: boolean;
+  research_says: ResearchClaim[];
+  sources: SourceOut[];
+  disclaimer: string;
+  content_last_updated: string | null;
+  query_id: number | null;
+  created_at: string;
+  updated_at: string;
+}
+export interface PlanSummary {
+  id: number;
+  title: string;
+  template_id: string;
+  grade: Grade;
+  skill: string;
+  group_id: number | null;
+  evidence_label: string;
+  updated_at: string;
+}
+export interface PlanUpdate {
+  title?: string;
+  sections?: Record<string, string>;
+  saved?: boolean;
+}
+export interface CheckItem {
+  id: "objective" | "standard" | "release" | "formative" | "early_finishers";
+  label: string;
+  status: "pass" | "warning" | "missing";
+  fix: string;
+}
+export interface CheckResult {
+  items: CheckItem[];
+  note: string;
+  disclaimer: string;
+}
+export interface LibraryTopic {
+  id: string;
+  title: string;
+  ask: string;
 }

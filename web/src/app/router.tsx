@@ -59,7 +59,15 @@ let lastHash: string | null = null; // only move focus when the page really chan
  * The page's h1. Sets the document title, and moves focus to the heading when the screen
  * changes so keyboard and screen-reader users start at the top of the new page.
  */
-export function PageTitle({ children, title }: { children: string; title?: string }) {
+export function PageTitle({
+  children,
+  title,
+  className = "font-heading text-3xl font-bold leading-tight",
+}: {
+  children: string;
+  title?: string;
+  className?: string;
+}) {
   const ref = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     document.title = `${title ?? children} · Reading Helper`;
@@ -68,7 +76,7 @@ export function PageTitle({ children, title }: { children: string; title?: strin
     lastHash = h;
   }, [children, title]);
   return (
-    <h1 ref={ref} tabIndex={-1} className="font-heading text-3xl font-semibold leading-tight">
+    <h1 ref={ref} tabIndex={-1} className={className}>
       {children}
     </h1>
   );

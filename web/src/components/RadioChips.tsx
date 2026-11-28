@@ -21,8 +21,10 @@ export function RadioChips<T extends string>({
         {options.map((o) => (
           <label
             key={o.value}
-            className={`flex min-h-target cursor-pointer items-center gap-2 rounded-lg border px-4 font-semibold ${
-              value === o.value ? "border-2 border-primary bg-bg" : "border-control bg-surface"
+            className={`flex min-h-target cursor-pointer items-center gap-2 rounded-row px-4 font-semibold ${
+              value === o.value
+                ? "bg-tint text-info shadow-[inset_0_0_0_2px_var(--color-primary)]"
+                : "bg-surface shadow-[inset_0_0_0_1px_var(--color-control-border)]"
             }`}
           >
             <input

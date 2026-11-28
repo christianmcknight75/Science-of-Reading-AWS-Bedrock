@@ -1,24 +1,41 @@
-import { useMemo, useState } from "react";
-import { ask, OFFER, sendFeedback, type AskResult } from "../api";
-import { Link, navigate, PageTitle, useLocation } from "../app/router";
+import { useEffect, useMemo, useState } from "react";
+import {
+  ask,
+  getLibraryTopics,
+  OFFER,
+  sendFeedback,
+  type AskResult,
+  type LibraryTopic,
+} from "../api";
+import { Link, navigate, useLocation } from "../app/router";
+import { TopBar } from "../app/Shell";
 import { AskForm } from "../components/AskForm";
 import { EvidenceLabel } from "../components/EvidenceLabel";
 import { Icon } from "../components/Icon";
 import { Mascot } from "../components/Mascot";
+import { PageHero } from "../components/PageHero";
 import { ReadAloud } from "../components/ReadAloud";
+import { SaveToGroup } from "../components/SaveToGroup";
 import { Citations, SourceList, SourcesScope } from "../components/Sources";
-import { Badge, Breadcrumb, Button, Card, ErrorMessage, ExampleChip } from "../components/ui";
-import { AddToGroup } from "../components/AddToGroup";
+import {
+  Badge,
+  BackLink,
+  Button,
+  Card,
+  ErrorMessage,
+  ExampleChip,
+  LinkButton,
+} from "../components/ui";
 import { useAsync } from "../lib/useAsync";
 
 export function LoadingState() {
   return (
     <div
       role="status"
-      className="rh-card flex flex-col items-center gap-3 rounded-2xl border border-warm-2 bg-warm p-8 text-center"
+      className="rh-card flex flex-col items-center gap-3 rounded-card bg-surface p-8 text-center"
     >
       <Mascot state="thinking" size={120} />
-      <p className="font-heading text-xl font-semibold">Looking through the approved research</p>
+      <p className="font-heading text-xl font-bold">Looking through the approved research</p>
       <p className="max-w-xl text-muted">
         We check every sentence against a source before we show it. This usually takes a few
         seconds.
@@ -27,53 +44,79 @@ export function LoadingState() {
   );
 }
 
-const NON_ANSWER: Record<string, { title: string; icon: string }> = {
-  no_research: { title: "No research found", icon: "search" },
-  insufficient: { title: "Not enough research to answer", icon: "search" },
-  out_of_scope: { title: "That's outside what I can help with", icon: "info" },
-  unavailable: { title: "Reading Helper is resting", icon: "info" },
+const NON_ANSWER: Record<string, string> = {
+  no_research: "I didn’t find research on that in our library, so I won’t guess.",
+  insufficient: "I found related research, but not enough to answer without guessing.",
+  out_of_scope: "That’s outside what I can help with.",
+  unavailable: "Reading Helper is resting right now.",
 };
 
-const IDEAS = [
-  "My kids know their letter sounds but can't read words",
-  "How do I teach kids the difference between b and d?",
-  "Should kids guess words from pictures?",
+const TIPS = [
+  "Describe what the kids do, not a program’s name.",
+  "Name the skill: blending, spelling, reading aloud…",
 ];
 
-export function NoResearch({ a }: { a: AskResult }) {
-  const meta = NON_ANSWER[a.kind] ?? NON_ANSWER.no_research;
+/** No research found (and the other honest non-answers): worried Wren, topics we do cover, tips. */
+export function NoResearch({ a, q }: { a: AskResult; q: string }) {
+  const [topics, setTopics] = useState<LibraryTopic[]>([]);
+  useEffect(() => {
+    getLibraryTopics(q).then(setTopics, () => setTopics([]));
+  }, [q]);
+  const lead = a.kind === "no_research" ? a.offer || OFFER : a.message;
   return (
-    <Card aria-labelledby="no-research" tone="warm" className="max-w-3xl">
-      <Mascot state="nothing" size={110} className="float-right ml-4" />
-      <div className="flex flex-wrap items-center gap-3">
-        <Badge tone="plain">{a.evidence_label}</Badge>
-        {a.example && <ExampleChip />}
-      </div>
-      <h2
-        id="no-research"
-        className="mt-3 flex items-center gap-2 font-heading text-2xl font-semibold"
+    <>
+      <PageHero
+        eyebrow={`You asked: “${q}”`}
+        title={NON_ANSWER[a.kind] ?? NON_ANSWER.no_research}
+        aside={<Mascot state="nothing" size={170} />}
       >
-        <Icon name={meta.icon} className="h-7 w-7 shrink-0" />
-        {meta.title}
-      </h2>
-      <p className="mt-3 text-lg">{a.message}</p>
-      <h3 className="mt-5 font-heading text-lg font-semibold">What I can help with</h3>
-      <p className="mt-1">{a.offer || OFFER}</p>
-      <h3 className="mt-5 font-heading text-lg font-semibold">Try one of these</h3>
-      <ul className="mt-2 flex flex-col gap-2">
-        {IDEAS.map((q) => (
-          <li key={q}>
-            <Link
-              to="/ask"
-              query={{ q }}
-              className="inline-flex min-h-target items-center rounded-lg border border-control px-4 py-2 font-medium text-primary underline hover:bg-bg"
-            >
-              {q}
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </Card>
+        <div className="mb-3 flex flex-wrap items-center gap-2">
+          <span data-testid="evidence-label">
+            <Badge tone="plain">{a.evidence_label}</Badge>
+          </span>
+          {a.example && <ExampleChip />}
+        </div>
+        <p className="max-w-xl md:pr-40">{lead}</p>
+      </PageHero>
+      <div className="grid gap-[14px] md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+        <Card aria-labelledby="try-these" className="rh-rise">
+          <h2 id="try-these" className="font-heading text-xl font-bold">
+            Try one of these
+          </h2>
+          <ul className="mt-3 flex flex-wrap gap-2">
+            {topics.map((t) => (
+              <li key={t.id}>
+                <Link
+                  to="/ask"
+                  query={{ q: t.ask }}
+                  className="inline-flex min-h-target items-center rounded-full bg-surface px-4 font-semibold text-info shadow-[inset_0_0_0_1px_var(--color-control-border)] hover:bg-tint"
+                >
+                  {t.title}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Card>
+        <Card aria-labelledby="ask-differently" className="rh-rise">
+          <h2 id="ask-differently" className="font-heading text-xl font-bold">
+            Ask a different way
+          </h2>
+          <ul className="mt-3 flex list-disc flex-col gap-2 pl-5">
+            {TIPS.map((t) => (
+              <li key={t}>{t}</li>
+            ))}
+            <li className="list-none -ml-5">
+              <Link
+                to="/library"
+                className="inline-flex min-h-target items-center font-semibold text-primary underline"
+              >
+                Browse the research library to see what’s covered
+              </Link>
+            </li>
+          </ul>
+        </Card>
+      </div>
+    </>
   );
 }
 
@@ -93,9 +136,9 @@ function Feedback({ queryId }: { queryId: number | null }) {
     ["stuck", "Still stuck"],
   ] as const;
   return (
-    <Card aria-labelledby="tried" className="no-print">
+    <Card aria-labelledby="tried" className="no-print rh-rise">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="tried" className="font-heading text-lg font-semibold">
+        <h2 id="tried" className="font-heading text-lg font-bold">
           Tried it? How did it go?
         </h2>
         <div role="group" aria-labelledby="tried" className="flex flex-wrap gap-2">
@@ -120,7 +163,7 @@ function Feedback({ queryId }: { queryId: number | null }) {
   );
 }
 
-function AnswerBody({ a }: { a: AskResult }) {
+export function AnswerBody({ a, q }: { a: AskResult; q: string }) {
   const totalMin = a.idea_for_class.reduce((n, s) => n + s.minutes, 0);
   const speech = useMemo(
     () =>
@@ -137,20 +180,34 @@ function AnswerBody({ a }: { a: AskResult }) {
   );
   return (
     <SourcesScope sources={a.sources} example={!!a.example}>
-      <div className="mt-4 flex flex-wrap items-center gap-3">
-        <ReadAloud text={speech} />
+      <PageHero
+        eyebrow="You asked"
+        title={`“${q}”`}
+        actions={
+          <>
+            <ReadAloud text={speech} />
+            <SaveToGroup
+              kind="answer"
+              title={q.length > 100 ? `${q.slice(0, 97)}…` : q}
+              payload={a}
+            />
+          </>
+        }
+      >
         {a.example && <ExampleChip />}
-      </div>
-      <div className="mt-4 grid gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        <div className="flex flex-col gap-5">
-          <Card aria-labelledby="research-says" tone="tint" className="border-2 border-primary">
+      </PageHero>
+      <div className="grid items-start gap-[14px] lg:grid-cols-[minmax(0,1fr)_21rem]">
+        <div className="flex flex-col gap-[14px]">
+          <Card aria-labelledby="research-says" className="rh-rise">
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
               <h2 id="research-says" className="m-0">
-                <Badge>Research says</Badge>
+                <Badge tone="ink">Research says</Badge>
               </h2>
               <EvidenceLabel label={a.evidence_label} mixed={a.mixed} />
             </div>
-            <p className="mt-3 text-lg">{a.short_answer}</p>
+            <p className="mt-4 font-heading text-lg font-bold leading-snug tracking-[-0.01em] sm:text-xl">
+              {a.short_answer}
+            </p>
             {a.research_says.length > 0 && (
               <ul className="mt-3 flex flex-col gap-2">
                 {a.research_says.map((c) => (
@@ -162,9 +219,9 @@ function AnswerBody({ a }: { a: AskResult }) {
               </ul>
             )}
             {a.watch_out && (
-              <div className="mt-4 rounded-lg bg-notice-bg p-3 text-notice-text">
-                <h3 className="flex items-center gap-2 font-heading font-semibold">
-                  <Icon name="alert" /> Watch out for
+              <div className="mt-4 rounded-row bg-warn-bg p-4 text-warn">
+                <h3 className="flex items-center gap-2 font-heading font-bold">
+                  <Icon name="alert" /> Watch out for this myth
                 </h3>
                 <p className="mt-1">
                   <strong>Myth:</strong> {a.watch_out.myth} <strong>Instead:</strong>{" "}
@@ -175,27 +232,28 @@ function AnswerBody({ a }: { a: AskResult }) {
           </Card>
 
           {a.idea_for_class.length > 0 && (
-            <Card aria-labelledby="idea" tone="warm" className="border-2 border-idea">
-              <div className="flex flex-wrap items-center gap-3">
-                <h2 id="idea" className="m-0">
-                  <Badge tone="idea">Idea for your class</Badge>
+            <Card aria-labelledby="idea" tone="navy" className="rh-rise">
+              <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                <h2 id="idea" className="font-heading text-xl font-bold">
+                  Idea for your class, {totalMin} minutes
                 </h2>
-                <span className="font-heading text-lg font-semibold">{totalMin} minutes</span>
+                <span className="text-sm text-white/80">
+                  Our suggestion, based on the research above
+                </span>
               </div>
-              <p className="mt-2 text-sm text-muted">
-                Our suggestion, based on the research above. It is not itself a research finding.
-              </p>
               <ol className="mt-3 flex list-decimal flex-col gap-2 pl-6">
                 {a.idea_for_class.map((s) => (
                   <li key={s.text}>
                     {s.text}{" "}
-                    <span className="whitespace-nowrap text-sm text-muted">({s.minutes} min)</span>
+                    <span className="whitespace-nowrap text-sm text-white/80">
+                      ({s.minutes} min)
+                    </span>
                   </li>
                 ))}
               </ol>
-              <div className="no-print mt-4 flex flex-wrap items-end gap-2">
+              <div className="no-print mt-4 flex flex-wrap items-center gap-2">
                 <Button
-                  variant="primary"
+                  variant="butter"
                   icon="board"
                   onClick={() =>
                     navigate("/board", {
@@ -207,11 +265,19 @@ function AnswerBody({ a }: { a: AskResult }) {
                 >
                   Show on the class board
                 </Button>
-                <AddToGroup
-                  title="Idea from your question"
-                  steps={a.idea_for_class.map((s) => s.text)}
-                />
-                <Button icon="print" onClick={() => window.print()}>
+                <LinkButton
+                  to="/plans/new"
+                  query={{ skill: q.slice(0, 80) }}
+                  icon="doc"
+                  className="!bg-white/15 !text-white hover:!bg-white/25"
+                >
+                  Add to a lesson plan
+                </LinkButton>
+                <Button
+                  icon="print"
+                  className="!bg-white/15 !text-white !shadow-none hover:!bg-white/25"
+                  onClick={() => window.print()}
+                >
                   Print this idea
                 </Button>
               </div>
@@ -220,13 +286,12 @@ function AnswerBody({ a }: { a: AskResult }) {
           <Feedback queryId={a.query_id} />
         </div>
 
-        <div className="flex flex-col gap-5">
+        <div className="flex flex-col gap-[14px]">
           <SourceList />
-          <aside className="rounded-2xl border border-dashed border-control p-4 text-sm text-muted">
-            <h2 className="font-heading font-semibold text-ink">How we made this answer</h2>
-            <p className="mt-1">Searched the approved sources · {a.sources.length} matched</p>
-            <p>Every sentence is checked against a source.</p>
-          </aside>
+          <p className="rounded-card border border-dashed border-control p-4 text-sm text-muted">
+            <strong className="text-ink">How we made this answer.</strong> Searched the approved
+            sources, {a.sources.length} matched. Every sentence is checked against a source.
+          </p>
         </div>
       </div>
     </SourcesScope>
@@ -243,24 +308,38 @@ export default function Answer() {
 
   return (
     <>
-      <Breadcrumb items={[{ label: "Home", to: "/" }, { label: "Your answer" }]} />
-      <p className="text-sm text-muted">You asked</p>
-      <PageTitle title="Your answer">{q ? `“${q}”` : "Ask a question"}</PageTitle>
-
+      <TopBar>
+        <BackLink to="/">Home</BackLink>
+      </TopBar>
       {!q && (
-        <div className="mt-4 max-w-3xl">
-          <AskForm id="ask-here" label="Your question:" />
-        </div>
+        <PageHero title="Ask the research">
+          <p className="mb-4">
+            Ask about teaching reading in kindergarten through grade 3. Every answer is checked
+            against approved sources.
+          </p>
+          <AskForm id="ask-here" />
+        </PageHero>
       )}
-      <div aria-live="polite" className="mt-4">
-        {q && loading && <LoadingState />}
-        {q && error && <ErrorMessage onRetry={retry}>{error}</ErrorMessage>}
-        {data && data.kind !== "answer" && <NoResearch a={data} />}
-        {data && data.kind === "answer" && <AnswerBody a={data} />}
+      <div aria-live="polite" className="flex flex-col gap-[14px]">
+        {q && loading && (
+          <>
+            <PageHero eyebrow="You asked" title={`“${q}”`} />
+            <LoadingState />
+          </>
+        )}
+        {q && error && (
+          <>
+            <PageHero eyebrow="You asked" title={`“${q}”`} />
+            <ErrorMessage onRetry={retry}>{error}</ErrorMessage>
+          </>
+        )}
+        {data && data.kind !== "answer" && <NoResearch a={data} q={q} />}
+        {data && data.kind === "answer" && <AnswerBody a={data} q={q} />}
       </div>
       {data && (
-        <div className="mt-8 max-w-3xl no-print">
-          <AskForm id="ask-another" label="Ask another question:" />
+        <div className="no-print">
+          <p className="mb-2 font-semibold">Ask another question</p>
+          <AskForm id="ask-another" />
         </div>
       )}
     </>

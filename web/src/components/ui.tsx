@@ -2,19 +2,23 @@ import type { ButtonHTMLAttributes, ReactNode } from "react";
 import { Link } from "../app/router";
 import { Icon } from "./Icon";
 
-type Variant = "primary" | "secondary" | "quiet";
+// Sky theme (docs/design/DESIGN_RULES.md): navy primary buttons (never white text on saturated blue),
+// cards edged with an inset hairline, status always as a word.
+type Variant = "primary" | "secondary" | "quiet" | "butter";
 type Size = "normal" | "classroom";
 
 const base =
-  "inline-flex items-center justify-center gap-2 rounded-lg font-semibold text-center leading-tight disabled:cursor-not-allowed disabled:opacity-60";
+  "inline-flex items-center justify-center gap-2 rounded-row font-semibold text-center leading-tight disabled:cursor-not-allowed disabled:opacity-60";
 const sizes: Record<Size, string> = {
   normal: "min-h-target min-w-target px-5 py-2",
   classroom: "min-h-classroom min-w-classroom px-7 py-3 text-xl",
 };
 const variants: Record<Variant, string> = {
-  primary: "bg-primary text-white shadow-sm hover:bg-primary-hover",
-  secondary: "border border-control bg-surface text-ink hover:bg-bg",
+  primary: "bg-ink text-white hover:bg-ink-soft",
+  secondary:
+    "bg-surface text-ink shadow-[inset_0_0_0_1px_var(--color-control-border)] hover:bg-tint",
   quiet: "text-primary underline hover:text-primary-hover",
+  butter: "bg-butter text-ink hover:brightness-95",
 };
 export const buttonClass = (variant: Variant = "secondary", size: Size = "normal") =>
   `${base} ${sizes[size]} ${variants[variant]}`;
@@ -51,7 +55,7 @@ export function LinkButton({
   children: ReactNode;
 }) {
   return (
-    <Link to={to} query={query} className={`${buttonClass(variant, size)} ${className}`}>
+    <Link to={to} query={query} className={`${buttonClass(variant, size)} rh-press ${className}`}>
       {icon && <Icon name={icon} />}
       {children}
     </Link>
@@ -75,8 +79,10 @@ export function ToggleChip({
       type="button"
       aria-pressed={pressed}
       onClick={onClick}
-      className={`inline-flex min-h-target min-w-target items-center justify-center gap-1 rounded-lg border-2 px-3 font-semibold ${
-        pressed ? "border-primary bg-primary text-white" : "border-control bg-surface text-ink"
+      className={`inline-flex min-h-target min-w-target items-center justify-center gap-1 rounded-row px-4 font-semibold ${
+        pressed
+          ? "bg-tint text-info shadow-[inset_0_0_0_2px_var(--color-primary)]"
+          : "bg-surface text-ink shadow-[inset_0_0_0_1px_var(--color-control-border)]"
       } ${className}`}
     >
       {pressed && <Icon name="check" className="h-4 w-4" />}
@@ -86,9 +92,10 @@ export function ToggleChip({
 }
 
 const TONES = {
-  plain: "bg-surface border-border",
-  tint: "bg-tint border-tint-2",
-  warm: "bg-warm border-warm-2",
+  plain: "bg-surface",
+  tint: "bg-tint",
+  warm: "bg-warm",
+  navy: "bg-ink text-white",
 } as const;
 
 export function Card({
@@ -108,7 +115,7 @@ export function Card({
 }) {
   return (
     <Tag
-      className={`rh-card rounded-2xl border p-5 sm:p-6 ${TONES[tone]} ${interactive ? "rh-interactive" : ""} ${className}`}
+      className={`rh-card rounded-card p-5 sm:p-6 ${TONES[tone]} ${interactive ? "rh-interactive" : ""} ${className}`}
       {...rest}
     >
       {children}
@@ -116,20 +123,44 @@ export function Card({
   );
 }
 
+const BADGE = {
+  info: "bg-info-bg text-info",
+  ok: "bg-ok-bg text-ok",
+  warn: "bg-warn-bg text-warn",
+  plain: "bg-tint-2 text-ink-soft",
+  ink: "bg-ink text-white",
+  butter: "bg-butter text-ink",
+  // old names still used by restyled screens
+  primary: "bg-info-bg text-info",
+  idea: "bg-butter text-ink",
+} as const;
+/** A status chip. It always carries a word, so meaning never depends on colour. */
 export function Badge({
   children,
-  tone = "primary",
+  tone = "info",
 }: {
   children: ReactNode;
-  tone?: "primary" | "idea" | "plain";
+  tone?: keyof typeof BADGE;
 }) {
-  const t = {
-    primary: "bg-primary text-white",
-    idea: "bg-highlight text-ink",
-    plain: "bg-bg text-ink border border-control",
-  }[tone];
   return (
-    <span className={`inline-block rounded-md px-3 py-1 text-sm font-bold ${t}`}>{children}</span>
+    <span
+      className={`inline-block max-w-full rounded-full px-3 py-1 text-sm font-bold ${BADGE[tone]}`}
+    >
+      {children}
+    </span>
+  );
+}
+
+/** "‹ My groups": one back link above the page banner. */
+export function BackLink({ to, children }: { to: string; children: ReactNode }) {
+  return (
+    <Link
+      to={to}
+      className="inline-flex min-h-target items-center gap-1 text-sm font-semibold text-ink-soft hover:text-primary"
+    >
+      <Icon name="left" className="h-4 w-4" />
+      {children}
+    </Link>
   );
 }
 
@@ -162,7 +193,7 @@ export function Breadcrumb({ items }: { items: { label: string; to?: string }[] 
   );
 }
 
-/** Second-level navigation under the main nav (Tomorrow | Make a story | ...). */
+/** Second-level navigation under the page title (Plan | Make a story | ...). */
 export function SubNav({
   label,
   items,
@@ -179,10 +210,10 @@ export function SubNav({
           key={it.to}
           to={it.to}
           aria-current={current === it.to ? "page" : undefined}
-          className={`inline-flex min-h-target items-center rounded-lg px-4 font-semibold ${
+          className={`inline-flex min-h-target items-center rounded-row px-4 font-semibold ${
             current === it.to
-              ? "bg-primary text-white"
-              : "border border-control bg-surface text-ink hover:bg-bg"
+              ? "bg-ink text-white"
+              : "bg-surface text-ink shadow-[inset_0_0_0_1px_var(--color-control-border)] hover:bg-tint"
           }`}
         >
           {it.label}
@@ -196,7 +227,7 @@ export function ErrorMessage({ children, onRetry }: { children: ReactNode; onRet
   return (
     <div
       role="alert"
-      className="rh-card flex flex-wrap items-center gap-3 rounded-xl border-2 border-idea bg-notice-bg p-4 text-notice-text"
+      className="rh-card flex flex-wrap items-center gap-3 rounded-card bg-warn-bg p-4 text-warn shadow-[inset_0_0_0_2px_var(--color-warn)]"
     >
       <Icon name="alert" className="h-6 w-6 shrink-0" />
       <p className="flex-1 font-semibold">{children}</p>
@@ -211,7 +242,7 @@ export function ErrorMessage({ children, onRetry }: { children: ReactNode; onRet
 
 export function ExampleChip() {
   return (
-    <span className="inline-flex items-center gap-1 rounded-md border border-control bg-bg px-2 py-0.5 text-sm font-semibold">
+    <span className="inline-flex items-center gap-1 rounded-full bg-tint-2 px-2 py-0.5 text-sm font-semibold text-ink-soft">
       <Icon name="info" className="h-4 w-4" /> Example
     </span>
   );

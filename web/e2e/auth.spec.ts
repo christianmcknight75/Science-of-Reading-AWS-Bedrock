@@ -37,7 +37,7 @@ test("every app route needs sign-in, then returns you where you were going", asy
   await page.getByLabel("Password", { exact: true }).fill("example-password-1");
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page).toHaveURL(/#\/teaching\/groups$/);
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("Tomorrow");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("My groups");
 });
 
 test("signed-out visitors cannot reach any teacher screen", async ({ page }) => {
@@ -81,7 +81,7 @@ test("teacher: signs in, has no Admin link, cannot open admin, signs out", async
   await page.getByLabel("School email address").fill("demo.teacher@example.org");
   await page.getByLabel("Password", { exact: true }).fill("example-password-1");
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("What do you want to work on?");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("What are we teaching today?");
   const nav = page.getByRole("navigation", { name: "Main" });
   await expect(nav.getByRole("link", { name: "Admin" })).toHaveCount(0);
   await page.goto("/#/admin");
@@ -188,7 +188,7 @@ test("full invite loop: request -> admin approves -> new teacher sets a password
   await page.getByLabel("Invite code").fill(code!);
   await page.getByLabel("New password").fill("a-long-new-password");
   await page.getByRole("button", { name: "Set password and sign in" }).click();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("What do you want to work on?");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("What are we teaching today?");
 });
 
 test("no sign-in form asks for a student", async ({ page }) => {
@@ -207,7 +207,7 @@ test("motion: cards animate normally, and stop with the OS setting and the in-ap
   await fast(page);
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.goto("/#/");
-  const card = page.locator("main .rh-card").first();
+  const card = page.locator("main .rh-rise").first();
   await expect(card).toBeVisible();
   const name = () => card.evaluate((el) => getComputedStyle(el).animationName);
   const dur = () => card.evaluate((el) => parseFloat(getComputedStyle(el).animationDuration));
@@ -231,7 +231,7 @@ test("mascot: decorative, on Home and empty states, never inside an answer", asy
   await expect(page.getByTestId("mascot")).toHaveAttribute("aria-hidden", "true");
 
   await page.goto("/#/ask?q=How%20do%20I%20grow%20tomatoes");
-  await expect(page.getByRole("heading", { name: "No research found" })).toBeVisible();
+  await expect(page.getByTestId("evidence-label")).toContainText("No research found");
   await expect(page.getByTestId("mascot")).toHaveCount(1);
 
   await page.goto("/#/ask?q=My%20kids%20know%20letter%20sounds%20but%20can't%20read%20words");

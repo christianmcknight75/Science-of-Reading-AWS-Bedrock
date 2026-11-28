@@ -10,8 +10,14 @@ import { Link, match, navigate, PageTitle, useLocation } from "./app/router";
 import { SettingsProvider } from "./app/settings";
 import { lazy, Suspense } from "react";
 import Answer from "./screens/Answer";
-import GroupPlan from "./screens/GroupPlan";
+import Group from "./screens/Group";
 import Groups from "./screens/Groups";
+import Library from "./screens/Library";
+import NewGroup from "./screens/NewGroup";
+import Plan from "./screens/Plan";
+import PlanBuilder from "./screens/PlanBuilder";
+import Plans from "./screens/Plans";
+import SavedItem from "./screens/SavedItem";
 import Home from "./screens/Home";
 import Refreshers from "./screens/Refreshers";
 import SettingsScreen from "./screens/SettingsScreen";
@@ -56,9 +62,20 @@ function route(path: string, query: URLSearchParams): { node: ReactNode; board?:
         </Suspense>
       ),
     };
-  if (path === "/teaching" || path === "/teaching/groups") return { node: <Groups /> };
-  const plan = match("/teaching/groups/:id", path);
-  if (plan) return { node: <GroupPlan id={plan.id} /> };
+  if (path === "/groups" || path === "/teaching" || path === "/teaching/groups")
+    return { node: <Groups /> };
+  if (path === "/groups/new") return { node: <NewGroup /> };
+  const edit = match("/groups/:id/edit", path);
+  if (edit) return { node: <NewGroup id={Number(edit.id)} /> };
+  const grp = match("/groups/:id", path);
+  if (grp) return { node: <Group id={Number(grp.id)} key={grp.id} /> };
+  if (path === "/plans") return { node: <Plans /> };
+  if (path === "/plans/new") return { node: <PlanBuilder /> };
+  const pl = match("/plans/:id", path);
+  if (pl) return { node: <Plan id={Number(pl.id)} key={pl.id} /> };
+  const sv = match("/saved/:id", path);
+  if (sv) return { node: <SavedItem id={Number(sv.id)} /> };
+  if (path === "/library") return { node: <Library /> };
   if (path === "/settings") return { node: <SettingsScreen /> };
   if (path === "/board") return { node: <ClassBoard />, board: true };
   if (path === "/training") return { node: <Training /> };

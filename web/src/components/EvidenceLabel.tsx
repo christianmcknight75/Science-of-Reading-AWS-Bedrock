@@ -17,7 +17,7 @@ export function EvidenceLabel({ label, mixed = false }: { label: string; mixed?:
         {[0, 1, 2].map((i) => (
           <span
             key={i}
-            className={`h-2 w-5 rounded-sm border border-primary ${i < lv.bars ? "bg-primary" : "bg-surface"}`}
+            className={`h-2 w-6 rounded-full ${i < lv.bars ? "bg-primary" : "bg-tint-2"}`}
           />
         ))}
       </span>

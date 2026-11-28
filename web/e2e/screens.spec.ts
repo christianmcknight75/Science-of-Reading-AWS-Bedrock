@@ -10,9 +10,15 @@ import {
 
 // Every screen: heading, footer, 0 serious/critical axe issues, 48px targets, no sideways scroll.
 const SCREENS: { name: string; hash: string; h1: string | RegExp }[] = [
-  { name: "Home", hash: "#/", h1: "What do you want to work on?" },
-  { name: "Tomorrow's groups", hash: "#/teaching/groups", h1: "Tomorrow's small groups" },
-  { name: "Group plan", hash: "#/teaching/groups/g-b", h1: /Group B · 15 minutes/ },
+  { name: "Home", hash: "#/", h1: "What are we teaching today?" },
+  { name: "My groups", hash: "#/groups", h1: "My groups" },
+  { name: "New group", hash: "#/groups/new", h1: "New group" },
+  { name: "Group folder", hash: "#/groups/1", h1: "Vowel team crew" },
+  { name: "Lesson plan", hash: "#/plans/1", h1: /Vowel teams ee and ea/ },
+  { name: "Lesson plans", hash: "#/plans", h1: "Lesson plans" },
+  { name: "Plan a lesson", hash: "#/plans/new?group=1", h1: "Plan a lesson" },
+  { name: "Saved story", hash: "#/saved/11", h1: /Rain on the Train/ },
+  { name: "Research library", hash: "#/library", h1: "Research library" },
   { name: "Why is a kid stuck?", hash: "#/teaching/stuck", h1: "Why is a kid stuck?" },
   { name: "My training", hash: "#/training", h1: "Turn your training into practice" },
   { name: "Training topic", hash: "#/training/topic/segmenting", h1: "Breaking words into sounds" },
@@ -20,12 +26,25 @@ const SCREENS: { name: string; hash: string; h1: string | RegExp }[] = [
   { name: "Text size & read aloud", hash: "#/settings", h1: "Text size and read aloud" },
   { name: "Make a story", hash: "#/teaching/story", h1: "Make a story they can read" },
   {
+    name: "Make a story for a group",
+    hash: "#/teaching/story?group=1",
+    h1: "Make a story they can read",
+  },
+  {
     name: "Answer",
     hash: "#/ask?q=My%20kids%20know%20letter%20sounds%20but%20can't%20read%20words",
     h1: /letter sounds/,
   },
-  { name: "Answer: no research", hash: "#/ask?q=How%20do%20I%20grow%20tomatoes", h1: /tomatoes/ },
-  { name: "Answer: out of scope", hash: "#/ask?q=Should%20I%20retain%20a%20student", h1: /retain/ },
+  {
+    name: "Answer: no research",
+    hash: "#/ask?q=How%20do%20I%20grow%20tomatoes",
+    h1: /find research/,
+  },
+  {
+    name: "Answer: out of scope",
+    hash: "#/ask?q=Should%20I%20retain%20a%20student",
+    h1: /outside/,
+  },
   {
     name: "Answer: mixed evidence",
     hash: "#/ask?q=Are%20decodable%20books%20better",
@@ -57,7 +76,9 @@ test("Behavior and Progress are off: not in the navigation, not on Home", async 
 test("Home: Ask goes to the answer screen", async ({ page }) => {
   await fast(page);
   await page.goto("/#/");
-  await page.getByLabel("Or just ask:").fill("My kids know letter sounds but can't read words");
+  await page
+    .getByLabel("Ask a question about teaching reading")
+    .fill("My kids know letter sounds but can't read words");
   await page.getByRole("button", { name: "Ask", exact: true }).click();
   await expect(page).toHaveURL(/#\/ask\?q=/);
 });
@@ -135,9 +156,9 @@ test("Loading state is calm, announced, and accessible", async ({ page }) => {
 test("No-research state is honest and offers what we can help with", async ({ page }) => {
   await fast(page);
   await page.goto("/#/ask?q=How%20do%20I%20grow%20tomatoes");
-  await expect(page.getByRole("heading", { name: "No research found" })).toBeVisible();
-  await expect(page.getByText(/won't guess/)).toBeVisible();
-  await expect(page.getByText(/phonemic awareness/)).toBeVisible();
+  await expect(page.getByTestId("evidence-label")).toContainText("No research found");
+  await expect(page.getByText(/won.t guess/)).toBeVisible();
+  await expect(page.getByText(/I can help with research on phonemic awareness/)).toBeVisible();
   await expect(page.getByRole("heading", { name: "Research says" })).toHaveCount(0);
 });
 
@@ -149,17 +170,28 @@ test("Service switched off shows a clear error with a retry", async ({ page }) =
   await expectNoSeriousViolations(page);
 });
 
-test("Answer: feedback buttons report their state and add to group works", async ({ page }) => {
+test("Answer: feedback buttons report their state and Save to a group works", async ({ page }) => {
   await fast(page);
   await page.goto(`/${ASK}`);
   const worked = page.getByRole("button", { name: "It worked" });
   await worked.click();
   await expect(worked).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByText(/Thanks\./)).toBeVisible();
-  await page.getByRole("button", { name: "Add to a group's plan" }).click();
-  await page.getByLabel("Which group?").selectOption({ label: "Group B" });
-  await page.getByRole("button", { name: "Add", exact: true }).click();
-  await expect(page.getByText(/Added to Group B/)).toBeVisible();
+  await page.getByRole("button", { name: "Save to a group" }).click();
+  const dialog = page.getByRole("dialog", { name: "Save to a group" });
+  await dialog.getByLabel("Which group?").selectOption({ label: "Tier 2 blending, grade 1" });
+  await expectNoSeriousViolations(page);
+  await dialog.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByText("Saved to Tier 2 blending.")).toBeVisible();
+});
+
+test("No research: worried Wren, topics we cover, tips", async ({ page }) => {
+  await fast(page);
+  await page.goto("/#/ask?q=Should%20I%20teach%20cursive");
+  await expect(page.getByTestId("evidence-label")).toContainText("No research found");
+  await expect(page.getByRole("link", { name: "Teaching phonemic awareness" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Ask a different way" })).toBeVisible();
+  await expectNoSeriousViolations(page);
 });
 
 test("Make a story: turning a sound off flags words and blocks printing", async ({ page }) => {
@@ -167,7 +199,6 @@ test("Make a story: turning a sound off flags words and blocks printing", async 
   await page.goto("/#/teaching/story");
   await expect(page.getByText("Every word checked")).toBeVisible();
   await expect(page.getByTestId("story").locator('[data-status="unknown"]')).toHaveCount(0);
-  // tricky words are marked by text too, not only by style
   await expect(page.getByTestId("story")).toContainText("tricky word, teach first");
   const sh = page.getByRole("button", { name: "sh", exact: true });
   await expect(sh).toHaveAttribute("aria-pressed", "true");
@@ -180,95 +211,199 @@ test("Make a story: turning a sound off flags words and blocks printing", async 
   await expectTargets(page);
 });
 
-test("Make a story: a new story that fits the sounds can be added to a group's plan", async ({
+test("Make a story: a group fills in the sounds and the story can be saved to it", async ({
   page,
 }) => {
   await fast(page);
   await page.goto("/#/teaching/story");
+  await page.getByLabel("For group").selectOption({ label: "Vowel team crew, grade 2" });
+  await expect(page.getByText(/filled in from this group/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "ee", exact: true })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
   await page.getByRole("button", { name: "Make a new story" }).click();
   await expect(page.getByText("Every word checked")).toBeVisible();
-  await page.getByRole("button", { name: "Add to a group's plan" }).click();
-  await page.getByRole("button", { name: "Add", exact: true }).click();
-  await expect(page.getByText(/Added to Group A/)).toBeVisible();
+  await page.getByRole("button", { name: "Save to Vowel team crew" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByText("Saved to Vowel team crew.")).toBeVisible();
+  await page.goto("/#/groups/1");
+  await expect(page.getByRole("link", { name: /Story/ }).first()).toBeVisible();
 });
 
-test("Tomorrow's groups: free-text labels, no student names or scores", async ({ page }) => {
-  await fast(page);
-  await page.goto("/#/teaching/groups");
-  await expect(page.getByText(/Last quick check|of 5 words/)).toHaveCount(0);
-  await page.getByRole("button", { name: "Edit Group C" }).click();
-  await expect(page.getByText(/don't use student names/i)).toBeVisible();
-  await page.getByLabel("Group label").fill("Blue table");
-  await expectNoSeriousViolations(page);
-  await expectTargets(page);
-  await page.getByRole("button", { name: "Save group" }).click();
-  await expect(page.getByRole("heading", { name: "Blue table" })).toBeVisible();
-  // the label survives a reload (stored on this device only)
-  await page.addInitScript(() => undefined);
-});
-
-test("Tomorrow's groups: sounds can be changed and the choice is kept", async ({ page }) => {
-  await fast(page);
-  await page.goto("/#/teaching/groups");
-  await page.getByRole("button", { name: "Change" }).click();
-  const ch = page.getByRole("button", { name: "ch", exact: true });
-  await expect(ch).toHaveAttribute("aria-pressed", "false");
-  await ch.click();
-  await expect(ch).toHaveAttribute("aria-pressed", "true");
-  await expectNoSeriousViolations(page);
-  await page.getByRole("button", { name: "Done" }).click();
-  await expect(page.getByRole("list", { name: "Learned sounds" })).toContainText("ch");
-});
-
-test("Group plan: research is separate from the idea, steps can be swapped, no scores", async ({
+test("My groups: list, grade filter, markers differ by shape, no student names", async ({
   page,
 }) => {
   await fast(page);
-  await page.goto("/#/teaching/groups/g-b");
-  await expect(page.getByRole("heading", { name: "Research says" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Idea for your class" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: /Robot Talk/ })).toBeVisible();
-  await page.getByRole("button", { name: /Swap this step: Robot Talk/ }).click();
-  await expect(page.getByRole("heading", { name: /Sound slides/ })).toBeVisible();
-  // quick check has no 0-5 tally buttons: we never record how a group did
-  await expect(page.getByRole("button", { name: /^[0-5]$/ })).toHaveCount(0);
+  await page.goto("/#/groups");
+  await expect(page.getByRole("link", { name: /Vowel team crew/ }).first()).toBeVisible();
+  await page.getByRole("button", { name: "Grade 1" }).click();
+  await expect(page.getByRole("link", { name: /Vowel team crew/ }).last()).toBeVisible(); // still in the sidebar
+  await expect(page.getByRole("main").getByRole("link", { name: /Vowel team crew/ })).toHaveCount(
+    0,
+  );
+  await expect(page.getByRole("main").getByRole("link", { name: /Tier 2 blending/ })).toBeVisible();
+  await expect(page.getByText(/don.t use student names/)).toBeVisible();
+  await expectNoSeriousViolations(page);
+  await expectTargets(page);
+});
+
+test("New group: topics follow the grade, a name is refused, a good group is created", async ({
+  page,
+}) => {
+  await fast(page);
+  await page.goto("/#/groups/new");
+  await page.getByText("Vowel teams (ee, ea, ai, oa)").waitFor();
+  await page.getByLabel("Group name").fill("Jamal's group");
+  await page.getByRole("button", { name: "Create group" }).click();
+  await expect(page.getByText(/leave out names of children/).first()).toBeVisible();
+  await page.getByLabel("Group name").fill("Thursday readers");
+  await page.getByRole("radio", { name: "Grade 1" }).check({ force: true });
+  await expect(page.getByText("Short vowels")).toBeVisible();
+  await page.getByLabel(/Digraphs/).check();
   await expect(
-    page.getByText(/Every word uses sounds|Checked: every word uses sounds/),
+    page.getByRole("region", { name: "Preview" }).or(page.getByLabel("Preview")),
+  ).toContainText("Thursday readers");
+  await expectNoSeriousViolations(page);
+  await page.getByRole("button", { name: "Create group" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Thursday readers");
+  await expect(
+    page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: /Thursday readers/ }),
   ).toBeVisible();
-  await page
-    .getByRole("button", { name: /^Source 1:/ })
-    .first()
-    .click();
-  await expect(page.getByRole("dialog", { name: "Sources" })).toBeVisible();
-  await expectNoSeriousViolations(page);
 });
 
-test("Group plan: switching groups changes the plan", async ({ page }) => {
+test("Group folder: suggested next lesson, outcomes, skills, tabs work by keyboard", async ({
+  page,
+}) => {
   await fast(page);
-  await page.goto("/#/teaching/groups/g-b");
-  await page
-    .getByRole("navigation", { name: "Switch group" })
-    .getByRole("link", { name: "Group A" })
-    .click();
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("Group A");
-  await expect(page.getByText(/two letters can make one sound|sh, ch/i).first()).toBeVisible();
-});
-
-test("Group plan: unknown group says so kindly", async ({ page }) => {
-  await fast(page);
-  await page.goto("/#/teaching/groups/nope");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("We couldn't find that group");
+  await page.goto("/#/groups/1");
+  await expect(page.getByText("Suggested next lesson")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Vowel teams (ee, ea, ai, oa)" })).toBeVisible();
+  await expect(page.getByText(/worked on/)).toBeVisible();
+  const tab = page.getByRole("tab", { name: "Everything" });
+  await tab.focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(page.getByRole("tab", { name: "Plans" })).toBeFocused();
+  await expect(page.getByRole("tab", { name: "Plans" })).toHaveAttribute("aria-selected", "true");
+  await expect(
+    page.getByRole("tabpanel").getByRole("link", { name: /Rain on the Train/ }),
+  ).toHaveCount(0);
+  await page.getByLabel(/How did .r-controlled ar and or, grade 2. go\?/).selectOption("worked");
+  await page.getByLabel("Status of Vowel teams (ee, ea, ai, oa)").selectOption("taught");
+  await expect(page.getByRole("heading", { name: /R-controlled vowels/ })).toBeVisible(); // next topic moved on
   await expectNoSeriousViolations(page);
+  await expectTargets(page);
 });
 
-test("Why is a kid stuck: common mistake finds the skill with a citation", async ({ page }) => {
+test("Plan a lesson from a group: built from, research vs suggestion, check, edit, save, tabs", async ({
+  page,
+}) => {
+  await fast(page);
+  await page.goto("/#/groups/1");
+  await page.getByRole("link", { name: "New lesson for this group" }).click();
+  await page.getByLabel("Skill or topic").fill("vowel teams ai and ay");
+  await page.getByRole("button", { name: "Whole class" }).waitFor();
+  await page.getByRole("button", { name: "Tier 2 group" }).click();
+  await page.getByRole("button", { name: "Students with IEPs" }).click();
+  await expectNoSeriousViolations(page);
+  await page.getByRole("button", { name: "Build this lesson" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("vowel teams ai and ay");
+  await expect(page.getByText(/Built from Vowel team crew/)).toBeVisible();
+  await expect(page.getByText("Research says").first()).toBeVisible();
+  await expect(page.getByText("Our suggestion").first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Lesson design check" })).toBeVisible();
+  // edit one step, a name is refused
+  await page.getByRole("button", { name: "Edit this step" }).nth(2).click();
+  await page.getByRole("textbox").fill("Jamal goes first");
+  await page.getByRole("button", { name: "Save step" }).click();
+  await expect(page.getByRole("alert")).toContainText("leave out names");
+  await page.getByRole("textbox").fill("Students will read 8 of 10 words correctly.");
+  await page.getByRole("button", { name: "Save step" }).click();
+  await expect(
+    page.getByRole("tabpanel").getByText("Students will read 8 of 10 words correctly."),
+  ).toBeVisible();
+  // versions
+  const iep = page.getByRole("tab", { name: "Students with IEPs" });
+  await page.getByRole("tab", { name: "Whole group" }).focus();
+  await page.keyboard.press("End").catch(() => undefined);
+  await iep.click();
+  await expect(page.getByText("Modification")).toBeVisible();
+  await expect(page.getByText("Check with the IEP team.")).toBeVisible();
+  await expectNoSeriousViolations(page);
+  await expectTargets(page);
+  // save: it joins the group's list
+  await page.getByRole("button", { name: "Save plan" }).click();
+  await expect(page.getByText("Saved to Vowel team crew.").first()).toBeVisible();
+  await page.getByRole("link", { name: "Vowel team crew" }).first().click();
+  await expect(page.getByRole("link", { name: /vowel teams ai and ay/ })).toBeVisible();
+});
+
+test("Plan: Word export explains itself in example mode", async ({ page }) => {
+  await fast(page);
+  await page.goto("/#/plans/1");
+  await page.getByRole("button", { name: "Save to Word" }).click();
+  await expect(page.getByRole("alert")).toContainText("example mode");
+});
+
+test("Plan a lesson: no skill and no group asks for one; out of scope is refused kindly", async ({
+  page,
+}) => {
+  await fast(page);
+  await page.goto("/#/plans/new");
+  await page.getByRole("button", { name: "Build this lesson" }).click();
+  await expect(page.getByText("Pick a skill or topic for this lesson.").first()).toBeVisible();
+  await page.getByLabel("Skill or topic").fill("which tier should this child be in");
+  await page.getByRole("button", { name: "Build this lesson" }).click();
+  await expect(page.getByRole("alert")).toContainText("intervention team");
+});
+
+test("Search: Ctrl+K finds a group and goes to it", async ({ page }) => {
+  await fast(page);
+  await page.goto("/#/");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await page.keyboard.press("Control+k");
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Find a plan, story or answer").fill("tier");
+  await expectNoSeriousViolations(page);
+  await dialog.getByRole("link", { name: /Tier 2 blending/ }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Tier 2 blending");
+});
+
+test("Reduced motion turns off every animation and transition", async ({ page }) => {
+  await fast(page);
+  await page.goto("/#/");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  const running = await page.evaluate(
+    () =>
+      [...document.querySelectorAll("*")].filter((el) => {
+        const c = getComputedStyle(el);
+        return c.animationName !== "none" || parseFloat(c.transitionDuration) > 0;
+      }).length,
+  );
+  expect(running).toBe(0);
+});
+
+test("Layout: under 760px the sidebar stacks above the content", async ({ page }) => {
+  await fast(page);
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.goto("/#/");
+  const nav = await page.getByRole("navigation", { name: "Main" }).boundingBox();
+  const h1 = await page.getByRole("heading", { level: 1 }).boundingBox();
+  expect(nav!.width).toBeGreaterThan(330);
+  expect(h1!.y).toBeGreaterThan(nav!.y + nav!.height - 1);
+  await expect(page.getByTestId("mascot").nth(1)).toBeHidden(); // the big decorative Wren hides
+});
+
+test("Why is a kid stuck: symptom chips find reasons with a citation", async ({ page }) => {
   await fast(page);
   await page.goto("/#/teaching/stuck");
-  await page.getByRole("button", { name: "ship → sip" }).click();
+  const chip = page.getByRole("button", { name: "Reads “sh” as “s”" });
+  await chip.click();
+  await expect(chip).toHaveAttribute("aria-pressed", "true");
   await page.getByRole("button", { name: "Find the skill" }).click();
+  await expect(page.getByRole("heading", { name: "Likely reasons" })).toBeVisible();
   await expect(page.getByText(/Reads "sh" as just "s"/)).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Idea for your class" })).toBeVisible();
-  await expect(page.getByText(/Based on 1 mistake so far/)).toBeVisible();
+  await expect(page.getByText(/They are not a diagnosis/)).toBeVisible();
   await expectNoSeriousViolations(page);
   await expectTargets(page);
 });
@@ -396,8 +531,10 @@ test("Class board: projector view has 64px targets, steps through words, and a f
 const REFLOW = [
   "#/",
   "#/ask?q=My%20kids%20know%20letter%20sounds%20but%20can't%20read%20words",
-  "#/teaching/groups",
-  "#/teaching/groups/g-b",
+  "#/groups",
+  "#/groups/1",
+  "#/plans/1",
+  "#/plans/new",
   "#/teaching/story",
   "#/teaching/stuck",
   "#/training",

@@ -25,8 +25,8 @@ export function Field({
         </p>
       )}
       {error && (
-        <p id={`${id}-error`} className="font-semibold text-notice-text">
-          <span className="mr-1 rounded bg-notice-bg px-1">Error:</span>
+        <p id={`${id}-error`} className="font-semibold text-warn">
+          <span className="mr-1 rounded bg-warn-bg px-1">Error:</span>
           {error}
         </p>
       )}
@@ -36,7 +36,7 @@ export function Field({
 }
 
 export const inputClass = (error?: string) =>
-  `min-h-target w-full rounded-lg border bg-surface px-3 ${error ? "border-2 border-idea" : "border-control"}`;
+  `min-h-target w-full rounded-row bg-surface px-3 ${error ? "shadow-[inset_0_0_0_2px_var(--color-warn)]" : "shadow-[inset_0_0_0_1px_var(--color-control-border)]"}`;
 
 export function describedBy(id: string, hint?: string, error?: string) {
   return (
@@ -83,9 +83,9 @@ export function ErrorSummary({
       ref={innerRef}
       tabIndex={-1}
       role="alert"
-      className="rounded-xl border-2 border-idea bg-notice-bg p-4 text-notice-text"
+      className="rounded-card bg-warn-bg p-4 text-warn shadow-[inset_0_0_0_2px_var(--color-warn)]"
     >
-      <h2 className="font-heading text-lg font-semibold">There is a problem</h2>
+      <h2 className="font-heading text-lg font-bold">There is a problem</h2>
       <ul className="mt-2 list-disc pl-5">
         {errors.map((e) => (
           <li key={e.id}>

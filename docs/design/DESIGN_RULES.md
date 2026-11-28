@@ -1,0 +1,66 @@
+# Reading Helper: design rules (Sky)
+
+This file is the single source of truth for the UI. Mockups: `docs/design/sky/*.html` (open in a browser; ignore the `<x-dc>`, `<helmet>` and `support.js` wrappers, they come from the design tool). When a mockup and this file disagree, this file wins. Our own brand wins over any third-party skill default.
+
+## Feel
+Joyful but calm, for adults who work with kids. One strong colour area per screen; everything else quiet. Professional tool, not a children's app.
+
+## Colour tokens
+| Token | Hex | Use |
+|---|---|---|
+| `--color-bg` | `#F4F6FC` | Page background |
+| `--color-surface` | `#FFFFFF` | Cards, sidebar |
+| `--color-ink` | `#0B1033` | Text, dark cards, primary buttons |
+| `--color-muted` | `#4B5383` | Secondary text (7.3:1 on white; never lighter) |
+| `--color-primary` | `#2032C4` | Links, accents, active states, citation chips text `#1A2799` |
+| `--color-sky` | `#A9DCFF` | The one hero area per screen (banner) |
+| `--color-sky-ink` | `#0B4F86` | Small labels on sky |
+| `--color-tint` | `#E8F4FF` / `#E8EBFF` | Icon tiles, selected states |
+| `--color-butter` | `#FFD86B` | Accents on navy (icons, "New", one CTA on navy) |
+| `--color-amber` | `#F59E0B` | Focus ring, live dot |
+| `--color-coral` | `#FF8A6B` | Group marker, Wren cheeks |
+| `--color-ok` | `#0E5C3A` on `#DDF5EA` | "Plan ready", "It worked", "Taught" |
+| `--color-warn` | `#7A4A00` on `#FFF1D2` | "Draft", "So-so", warnings |
+| `--color-info` | `#1A2799` on `#E8EBFF` | "In progress", "Research says" |
+| `--color-line` | `#EEF0F8` | Dividers |
+
+Rules:
+- Text on sky is always ink `#0B1033` (14:1). **Never white text on saturated blue** (it vibrates and strains the eyes).
+- Status never by colour alone: always a word ("Plan ready"); group markers also differ by shape (square, circle, diamond).
+- Check every new pair with WCAG 2 ≥ 4.5:1 (body) and APCA ≥ Lc 60.
+
+## Type
+- Headings: **Bricolage Grotesque** 700–800, tight letter-spacing (−0.02 to −0.035em). Hero 40–66px, page title 24px, card title 18–20px.
+- Body/UI: **Hanken Grotesk** 400–700, 15–16px body, 13px meta.
+- Self-host via `@fontsource/bricolage-grotesque` and `@fontsource/hanken-grotesk` (SIL OFL), as we already do for Lexend/Atkinson.
+- Decodable stories: 24px, line-height 1.75, max 34 characters per line.
+- Avoid: italic accent words in headlines, ALL-CAPS labels, middle-dot "A · B" meta strings, "→" appended to links.
+- Numbers that line up use `font-variant-numeric: tabular-nums`.
+
+## Shape and depth
+- Radii: page hero 28px, cards 24px, inner rows 14–20px, chips 99px, small tiles 14px. Child radius ≤ parent.
+- Card edge: `box-shadow: inset 0 0 0 1px rgba(11,16,51,.05)` (not grey borders).
+- Lift on hover (pointer devices only): `0 22px 40px -22px rgba(11,16,51,.45)` + translateY(-2px).
+- Spacing grid: 14px between cards, 22–24px card padding.
+
+## Layout
+- Sidebar (236–250px) + main (max-width 1180px). Under 760px the sidebar stacks full width and decorative Wren hides.
+- Sidebar: logo (small Wren) with "K–3 reading"; nav (Home, Ask the research, Lesson plans, Stories, Why is a kid stuck?); **My groups** list with "+"; Learn (My training, Research library); Text size & read aloud card.
+- Top bar: page title or breadcrumb (left), ⌘K search (right).
+- One sky banner per screen at the top; one navy card at most per row.
+
+## Motion
+- One page-load sequence (fade + 12px rise, 520ms, `cubic-bezier(.23,1,.32,1)`), buttons scale to .975 on press. No hover effects on touch.
+- Wren bobs gently (3.6s). Everything off under `prefers-reduced-motion`.
+
+## Wren (mascot)
+- Source: `docs/design/sky/wren.svg` (navy body, yellow crest, blue wings, open blue book). Replace the old Wren in `components/Mascot.tsx`, keeping its states (idle, thinking, pointing, nothing) and `aria-hidden`.
+- Wren only on: logo, home banner (with the "Stuck on what to ask?" bubble), New group preview, loading, empty and "no research" screens, sign-in.
+- **Never** inside an answer, next to citations or evidence labels.
+- Never place Wren on a background of its own blues (`#2032C4`, `#2E44E0`); sky `#A9DCFF` or white only.
+
+## Words
+Plain verbs, sentence case, teacher's point of view. Buttons say what happens ("Save to Word", "Build this lesson"). Group names describe sets of kids, never children. "Research says" vs "Our suggestion" labels on every step.
+
+## Accessibility floor
+Real `<button>`/`<a>`/`<label>`; visible amber focus ring; targets ≥ 44px; axe-core clean; read-aloud and text-size controls kept; no information by colour alone.

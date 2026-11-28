@@ -24,7 +24,7 @@ interface Ctx {
   example: boolean;
   open: (n: number) => void;
 }
-const SourcesContext = createContext<Ctx | null>(null);
+export const SourcesContext = createContext<Ctx | null>(null);
 
 /** Wrap an answer in this. Citation buttons and the source list open the same panel. */
 export function SourcesScope({
@@ -65,10 +65,10 @@ export function SourcesScope({
               e.preventDefault(); // we opened from buttons, not a Dialog.Trigger
               returnTo.current?.focus();
             }}
-            className="rh-panel no-print fixed inset-y-0 right-0 z-50 flex w-full max-w-xl flex-col overflow-y-auto border-l border-border bg-surface p-5 shadow-float"
+            className="rh-panel no-print fixed inset-y-0 right-0 z-50 flex w-full max-w-xl flex-col overflow-y-auto rounded-l-card bg-surface p-5 shadow-float"
           >
             <div className="mb-3 flex items-start justify-between gap-3">
-              <Dialog.Title className="font-heading text-2xl font-semibold">Sources</Dialog.Title>
+              <Dialog.Title className="font-heading text-2xl font-bold">Sources</Dialog.Title>
               <Dialog.Close asChild>
                 <Button icon="close" aria-label="Close sources">
                   Close
@@ -124,10 +124,10 @@ function SourceCard({ source: s, active }: { source: SourceOut; active: boolean 
   return (
     <div
       ref={ref}
-      className={`rounded-xl border p-4 ${active ? "border-2 border-primary" : "border-border"}`}
+      className={`rounded-card p-4 ${active ? "shadow-[inset_0_0_0_2px_var(--color-primary)]" : "shadow-card"}`}
     >
       <h3 className="font-heading text-base font-semibold">
-        <span className="mr-2 inline-flex h-7 min-w-7 items-center justify-center rounded-full bg-primary px-2 text-sm text-white">
+        <span className="mr-2 inline-flex h-7 min-w-7 items-center justify-center rounded-full bg-info-bg px-2 text-sm text-info">
           <span className="sr-only">Source </span>
           {s.n}
         </span>
@@ -156,7 +156,7 @@ export function Citation({ n }: { n: number }) {
       onClick={() => c.open(n)}
       aria-label={`Source ${n}: ${s.title}. Opens the exact passage.`}
       aria-haspopup="dialog"
-      className="inline-flex min-h-target min-w-target items-center justify-center rounded-full border-2 border-primary bg-surface px-2 font-bold text-primary hover:bg-bg"
+      className="inline-flex min-h-target min-w-target items-center justify-center rounded-full bg-info-bg px-2 font-bold text-info hover:bg-tint-2"
     >
       {n}
     </button>
@@ -180,16 +180,13 @@ export function SourceList() {
   const c = useContext(SourcesContext);
   if (!c || c.sources.length === 0) return null;
   return (
-    <aside
-      aria-labelledby="where-from"
-      className="rh-card rounded-2xl border border-border bg-surface p-5"
-    >
+    <aside aria-labelledby="where-from" className="rh-card rounded-card bg-surface p-5">
       <h2 id="where-from" className="font-heading text-lg font-semibold">
         Where this comes from
       </h2>
       <ol className="mt-3 flex flex-col gap-4">
         {c.sources.map((s) => (
-          <li key={s.n} className="border-t border-border pt-3 first:border-0 first:pt-0">
+          <li key={s.n} className="border-t border-line pt-3 first:border-0 first:pt-0">
             <p className="font-semibold">
               <span className="mr-1">{s.n}.</span>
               {s.title}

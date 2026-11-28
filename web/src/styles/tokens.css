@@ -1,33 +1,58 @@
-/* Design tokens from the v5 wireframes. Fonts are self-hosted via @fontsource (SIL OFL). */
+/* Design tokens: the Sky theme (docs/design/DESIGN_RULES.md). A theme change is a change to this file only.
+   Fonts are self-hosted via @fontsource (SIL OFL). Old token names are kept and mapped, new ones added. */
 :root {
-  --color-bg: #f4f6fa;
+  /* surfaces and text */
+  --color-bg: #f4f6fc;
   --color-surface: #ffffff;
-  --color-ink: #15233a;
-  --color-muted: #4a5872;
-  --color-border: #d9dfea;
-  --color-control-border: #66728a; /* 4.8:1 on white: boundary of buttons and fields */
-  --color-idea: #8a6a00; /* border of the "Idea for your class" card */
-  --color-primary: #1f4e8c;
-  --color-primary-hover: #163a69;
-  --color-highlight: #f5c842;
-  --color-notice-bg: #fdf3d3;
-  --color-notice-text: #4a3700;
-  --font-heading: "Lexend", system-ui, sans-serif;
-  --font-body: "Atkinson Hyperlegible", system-ui, sans-serif;
-  /* v2: warm surfaces, tinted panels, depth, motion (see docs/DESIGN_DIRECTION.md) */
-  --color-warm: #fbf5e8;
-  --color-warm-2: #f5e7c8;
-  --color-tint: #eaf0f9;
-  --color-tint-2: #d3e0f2;
-  --shadow-card: 0 1px 2px rgb(21 35 58 / 0.06), 0 4px 12px rgb(21 35 58 / 0.05);
-  --shadow-lift: 0 2px 4px rgb(21 35 58 / 0.08), 0 10px 24px rgb(21 35 58 / 0.1);
-  --shadow-float: 0 12px 40px rgb(21 35 58 / 0.25);
-  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --color-ink: #0b1033; /* text, dark cards, primary buttons */
+  --color-ink-soft: #2e3766; /* nav text */
+  --color-muted: #4b5383; /* secondary text, 7.3:1 on white; never lighter */
+  --color-line: #eef0f8; /* dividers */
+  --color-border: #dce1f3; /* hairlines and quiet outlines */
+  --color-control-border: #5f6794; /* boundary of buttons and fields: 5.6:1 on white */
+  /* brand */
+  --color-primary: #2032c4; /* links, accents, active states */
+  --color-primary-hover: #1a2799; /* also citation chip text */
+  --color-sky: #a9ddff; /* the one hero area per screen */
+  --color-sky-ink: #0b4f86; /* small labels on sky */
+  --color-tint: #e8f4ff; /* icon tiles, selected states */
+  --color-tint-2: #e8ebff;
+  --color-butter: #ffd86b; /* accents on navy, one CTA on navy */
+  --color-highlight: #ffd86b; /* quotes and decodable highlights */
+  --color-amber: #f59e0b; /* focus ring, live dot */
+  --color-coral: #ff8a6b; /* group marker, Wren cheeks */
+  --color-warm: #fff6dc; /* soft butter panels (was warm cream) */
+  --color-warm-2: #ffe9a8;
+  /* status: always paired with a word, never colour alone */
+  --color-ok: #0e5c3a;
+  --color-ok-bg: #ddf5ea;
+  --color-warn: #7a4a00;
+  --color-warn-bg: #fff1d2;
+  --color-info: #1a2799;
+  --color-info-bg: #e8ebff;
+  --color-notice-bg: #fff1d2;
+  --color-notice-text: #7a4a00;
+  --color-idea: #0b1033; /* the "Idea for your class" card */
+  /* type */
+  --font-heading: "Bricolage Grotesque", system-ui, sans-serif;
+  --font-body: "Hanken Grotesk", system-ui, sans-serif;
+  --text-base: 16px;
+  --line-height: 1.55;
+  /* shape and depth */
+  --radius-hero: 28px;
+  --radius-card: 24px;
+  --radius-row: 16px;
+  --radius-tile: 14px;
+  --shadow-card: inset 0 0 0 1px rgb(11 16 51 / 0.05);
+  --shadow-lift: 0 22px 40px -22px rgb(11 16 51 / 0.45);
+  --shadow-float: 0 12px 40px rgb(11 16 51 / 0.25);
+  /* motion */
+  --ease: cubic-bezier(0.23, 1, 0.32, 1);
   --dur-fast: 120ms;
   --dur-base: 200ms;
   --dur-slow: 320ms;
-  --text-base: 17px;
-  --line-height: 1.5;
+  --dur-page: 520ms;
+  /* targets (CLAUDE.md: at least 48px, 64px on the class board) */
   --target-min: 48px;
   --target-classroom: 64px;
 }
@@ -42,4 +67,6 @@ h1,
 h2,
 h3 {
   font-family: var(--font-heading);
+  font-weight: 700;
+  letter-spacing: -0.02em;
 }

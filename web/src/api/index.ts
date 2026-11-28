@@ -4,23 +4,49 @@ import * as real from "./client";
 import * as mock from "./mock";
 
 export * from "./types";
+import type { StoryRequest } from "./types";
 
 export const API_MODE: "mock" | "real" = import.meta.env.VITE_API_MODE === "real" ? "real" : "mock";
 export const IS_MOCK = API_MODE === "mock";
 
 import * as mockAuth from "./mockAuth";
+import * as mockGroups from "./mockGroups";
 
 const impl = IS_MOCK ? mock : real;
 const auth = IS_MOCK ? mockAuth : real;
 export const ask = impl.ask;
-export const getGroupPlan = impl.getGroupPlan;
-export const makeStory = impl.makeStory;
+export const makeStory = IS_MOCK
+  ? (req: StoryRequest) => mockGroups.storyForGroup(req, mock.makeStory)
+  : real.makeStory;
 export const diagnoseMistakes = impl.diagnoseMistakes;
 export const listTrainingTopics = impl.listTrainingTopics;
 export const getTrainingPlan = impl.getTrainingPlan;
 export const getRefresher = impl.getRefresher;
 export const checkDecodable = impl.checkDecodable;
 export const sendFeedback = impl.sendFeedback;
+
+const groups = IS_MOCK ? mockGroups : real;
+export const getGradeTopics = groups.getGradeTopics;
+export const listGroups = groups.listGroups;
+export const createGroup = groups.createGroup;
+export const getGroup = groups.getGroup;
+export const updateGroup = groups.updateGroup;
+export const deleteGroup = groups.deleteGroup;
+export const addGroupItem = groups.addGroupItem;
+export const updateGroupItem = groups.updateGroupItem;
+export const putGroupSkills = groups.putGroupSkills;
+export const getGroupNext = groups.getGroupNext;
+export const listTemplates = groups.listTemplates;
+export const draftLessonPlan = groups.draftLessonPlan;
+export const listPlans = groups.listPlans;
+export const getPlan = groups.getPlan;
+export const updatePlan = groups.updatePlan;
+export const deletePlan = groups.deletePlan;
+export const checkPlan = groups.checkPlan;
+export const exportPlanDocx = groups.exportPlanDocx;
+export const saveItem = groups.saveItem;
+export const getSavedItem = groups.getSavedItem;
+export const getLibraryTopics = groups.getLibraryTopics;
 
 export const signIn = auth.signIn;
 export const signOutApi = auth.signOutApi;
