@@ -39,7 +39,7 @@ def test_out_of_scope_questions_are_refused(question: str, reason: str) -> None:
         "Why do some children struggle to decode words?",
         "How do Tier 2 reading groups usually work?",
         "What do IEP teams look at when planning reading instruction?",
-        "What does research say about how often a group should meet for intervention?",
+        "What does research say about how often a reading group should meet for intervention?",
         "What apps or games might help with phonemic awareness, according to research?",
     ],
 )
