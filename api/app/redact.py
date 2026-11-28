@@ -26,6 +26,9 @@ _SCHOOL = re.compile(
     r"\b(?:[A-Z][\w'’.-]*\s+){1,4}(?:Elementary|Primary|Middle|High|Academy|School|District)\b"
 )
 _LONG_NUMBER = re.compile(r"\b\d{6,}\b")  # student / phone / ID numbers
+# Everyday school acronyms the spaCy model tags as organisations. They carry no personal data and
+# the router needs to see them ("write an IEP goal").
+_SCHOOL_TERMS = {"IEP", "IEPS", "RTI", "MTSS", "ELL", "ELLS", "EL", "ESL", "SPED", "PBIS", "SLP"}
 
 
 class Redactor(Protocol):
@@ -46,7 +49,11 @@ class PresidioRedactor:
         self._analyzer = AnalyzerEngine(nlp_engine=nlp, supported_languages=["en"])
 
     def redact(self, text: str) -> str:
-        hits = self._analyzer.analyze(text=text, language="en", entities=ENTITIES)
+        hits = [
+            h
+            for h in self._analyzer.analyze(text=text, language="en", entities=ENTITIES)
+            if text[h.start : h.end].strip().upper() not in _SCHOOL_TERMS
+        ]
         spans = sorted(((h.start, h.end, h.entity_type) for h in hits), key=lambda s: s[0])
         out: list[str] = []
         pos = 0

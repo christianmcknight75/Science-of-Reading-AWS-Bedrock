@@ -66,6 +66,10 @@ class Engine:
         self, req: AskRequest, redacted: str, meta: dict[str, Any]
     ) -> tuple[AnswerResponse, list[str]]:
         r = route(redacted)
+        if r.kind == "answer":  # redaction can hide a word the refusal rules look for
+            raw = route(req.question)
+            if raw.kind == "out_of_scope":
+                r = raw
         meta["route"] = r.kind
         if r.kind == "off_topic":
             meta["route_reason"] = r.reason

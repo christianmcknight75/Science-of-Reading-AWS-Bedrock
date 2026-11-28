@@ -1,13 +1,13 @@
 # Topics the research library covers, for the "no research found" screen (GET /api/library/topics).
 # `ask` is a ready-to-run question. tests/test_groups.py checks each `ask` really finds passages.
 topics:
-  - {id: phonemic-awareness, title: "Teaching phonemic awareness", ask: "How should I teach phonemic awareness in kindergarten?"}
-  - {id: phonics, title: "Explicit, systematic phonics", ask: "What does research say about explicit, systematic phonics instruction?"}
-  - {id: blending, title: "Blending sounds into words", ask: "How do I teach kindergartners to blend sounds into words?"}
-  - {id: decodable-texts, title: "Decodable texts", ask: "Do decodable texts help beginning readers?"}
-  - {id: fluency, title: "Reading fluency", ask: "What does research say about improving reading fluency?"}
-  - {id: vocabulary, title: "Vocabulary instruction", ask: "What does research say about teaching vocabulary in second grade?"}
-  - {id: comprehension, title: "Reading comprehension", ask: "How can I build reading comprehension with third graders?"}
-  - {id: english-learners, title: "Supporting English learners", ask: "How can I support English learners who are learning to read in English?"}
-  - {id: intervention, title: "Small-group intervention", ask: "How should small-group intervention be set up for struggling readers in the early grades?"}
-  - {id: spelling-writing, title: "Spelling and writing for reading", ask: "How can I help students use spelling and writing to strengthen their reading?"}
+  - {id: phonemic-awareness, about: "hearing and saying the separate sounds in spoken words, rhyming, segmenting", title: "Teaching phonemic awareness", ask: "How should I teach phonemic awareness in kindergarten?"}
+  - {id: phonics, about: "letter-sound patterns, decoding, sounding out words, systematic instruction", title: "Explicit, systematic phonics", ask: "What does research say about explicit, systematic phonics instruction?"}
+  - {id: blending, about: "blending letter sounds to read a word, sounding out and putting sounds together", title: "Blending sounds into words", ask: "How do I teach kindergartners to blend sounds into words?"}
+  - {id: decodable-texts, about: "decodable books and stories made of taught letter patterns for beginning readers", title: "Decodable texts", ask: "Do decodable texts help beginning readers?"}
+  - {id: fluency, about: "reading smoothly and accurately, repeated reading, reading aloud with expression, speed", title: "Reading fluency", ask: "What does research say about improving reading fluency?"}
+  - {id: vocabulary, about: "teaching word meanings, new words, talking about words, oral language growth", title: "Vocabulary instruction", ask: "What does research say about teaching vocabulary in second grade?"}
+  - {id: comprehension, about: "understanding what is read, asking questions, retelling, text structure, reading for meaning", title: "Reading comprehension", ask: "How can I build reading comprehension with third graders?"}
+  - {id: english-learners, about: "English learners, multilingual students, children who speak Spanish or another language at home", title: "Supporting English learners", ask: "How can I support English learners who are learning to read in English?"}
+  - {id: intervention, about: "struggling readers, response to intervention, small groups, extra support, progress monitoring", title: "Small-group intervention", ask: "How should small-group intervention be set up for struggling readers in the early grades?"}
+  - {id: spelling-writing, about: "spelling words, writing sentences, how writing helps reading", title: "Spelling and writing for reading", ask: "How can I help students use spelling and writing to strengthen their reading?"}

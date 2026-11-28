@@ -218,3 +218,50 @@ def test_real_redactor_refuses_names(name: str) -> None:
 
     with pytest.raises(BadInput):
         clean_text(get_redactor(), name, limit=60)
+
+
+# ---------------------------------------------------------------- library topics
+def test_library_topics_returns_at_most_three(session: Session) -> None:  # noqa: F811
+    c = session.as_(A)
+    plain = c.get("/api/library/topics").json()
+    assert [t["id"] for t in plain] == ["phonemic-awareness", "phonics", "blending"]
+    ranked = c.get("/api/library/topics", params={"q": "how do I teach fluency"}).json()
+    assert len(ranked) == 3 and all(t["ask"].endswith("?") for t in ranked)
+
+
+def test_library_topics_are_ranked_by_meaning() -> None:
+    from app.embedding import get_query_embedder
+    from app.library import rank
+
+    top = rank(get_query_embedder(), "kids who speak Spanish at home learning to read")
+    assert top[0].id == "english-learners"
+
+
+def test_every_library_topic_really_finds_passages() -> None:
+    import psycopg
+    from psycopg.rows import dict_row
+
+    from app import retrieval
+    from app.config import Settings
+    from app.embedding import get_query_embedder
+    from app.library import _topics
+
+    s = Settings()
+    try:
+        conn = psycopg.connect(s.database_url, row_factory=dict_row)
+    except psycopg.OperationalError:
+        pytest.skip("local Postgres not running")
+    with conn:
+        if not conn.execute("SELECT 1 FROM retrievable_passages LIMIT 1").fetchone():
+            pytest.skip("no corpus loaded")
+        emb = get_query_embedder()
+        for t in _topics():
+            found = retrieval.search(
+                conn,
+                t["ask"],
+                emb.embed_query(t["ask"]),
+                min_similarity=s.min_similarity,
+                top_k=3,
+                recent_years=s.recent_years,
+            )
+            assert found, f"library topic {t['id']} finds no passages"

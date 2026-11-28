@@ -7,6 +7,9 @@
 #   verify          – almost certainly fine, but no license statement found in the document itself.
 #   permission      – excellent content, but rights reserved. Ask the publisher/authors first.
 #   quote_only      – CC BY-NC-ND. Needs the team's no-derivatives decision.
+#   candidate       – suggested to fill a gap found by the eval (evals/reports/*-calibrate.md). NOT loaded
+#                     by `sor-ingest curated`. Aidan's licence review decides if it becomes `ready`.
+#                     URLs on candidates are from memory of the IES site and must be checked first.
 # jurisdiction lets answers say "U.S. federal guidance" vs "UK government guidance".
 
 sources:
@@ -233,3 +236,50 @@ sources:
   - { id: decodable_meta_2024, title: "The use of decodable texts in the teaching of reading in children without reading disabilities: a meta-analysis (Literacy)", license: "cc-by-nc-nd", status: quote_only }
   - { id: pennell_2024, title: "A Healthy Diet for Beginning Readers: Decodable Texts as Part of a Comprehensive Literacy Program", license: "cc-by-nc-nd-4.0", status: quote_only }
   - { id: beginning_texts_2024, title: "Enhancing Opportunities for Decoding and Knowledge Building through Beginning Texts", license: "cc-by-nc-nd", status: quote_only }
+
+  # ---------- Candidates (added 2026-11-28 from the retrieval eval; licence review pending) ----------
+  # Gaps seen when reading the top passages for the 92-question set (see docs/DECISIONS.md, 2026-11-28):
+  #   - spelling and writing instruction (c03, q16)
+  #   - multisyllabic words, morphology and prefixes/suffixes, grades 2-3 (c01, c02, l08, l13): the only
+  #     hits are family-facing activity sheets (src_0123) and generic phonics
+  #   - comprehension strategies and retelling in grades 1-3 (l19): only the 2000 National Reading Panel
+  #   - students with reading disabilities or dyslexia in the regular classroom (c08, l11)
+  #   - reading rate norms (n12): nothing; the router and verifier must keep saying "no research"
+  - id: ies_writing_2012
+    title: "Teaching Elementary School Students to Be Effective Writers (NCEE 2012-4058)"
+    publisher: "What Works Clearinghouse, IES, U.S. Department of Education"
+    year: 2012
+    url: "https://ies.ed.gov/ncee/wwc/PracticeGuide/17"
+    license: "public-domain (U.S. government work), to confirm"
+    status: candidate
+    jurisdiction: US
+    source_type: practice_guide
+    used_for: "spelling and writing in K-3 (gap: c03)"
+
+  - id: ies_english_learners_2007
+    title: "Effective Literacy and English Language Instruction for English Learners in the Elementary Grades (NCEE 2007-4011)"
+    publisher: "What Works Clearinghouse, IES, U.S. Department of Education"
+    year: 2007
+    url: "https://ies.ed.gov/ncee/wwc/PracticeGuide/6"
+    license: "public-domain (U.S. government work), to confirm"
+    status: candidate
+    jurisdiction: US
+    source_type: practice_guide
+    used_for: "older than the 2014 English learners guide already loaded; check recency rule first (foundational allow-list?)"
+
+  - id: ies_adolescent_literacy_2008
+    title: "Improving Adolescent Literacy: Effective Classroom and Intervention Practices (NCEE 2008-4027)"
+    publisher: "What Works Clearinghouse, IES, U.S. Department of Education"
+    year: 2008
+    url: "https://ies.ed.gov/ncee/wwc/PracticeGuide/8"
+    license: "public-domain (U.S. government work), to confirm"
+    status: candidate
+    jurisdiction: US
+    source_type: practice_guide
+    used_for: "word study and multisyllabic words; written for grades 4-12, so only useful for grade 3 and needs an SME call"
+
+  # Not yet specific sources. Next searches to run with the open-access filters (no scraping):
+  #   OpenAlex / ERIC (is_oa, license cc-by): "morphological instruction" + "elementary", "multisyllabic word reading",
+  #   "reading intervention dyslexia grades 1-3"; Semantic Scholar open-access PDFs on the same terms.
+  #   IES/REL (REL Southeast covers Mississippi): free reports on early literacy, search ies.ed.gov/ncee/edlabs.
+  #   PubMed Central: only if the paper is CC BY.

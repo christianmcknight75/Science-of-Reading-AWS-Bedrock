@@ -129,3 +129,16 @@ sources:
     conn.execute("UPDATE sources SET attribution='Edited by hand' WHERE curated_id='t_a'")
     load_curated(conn, f)
     assert get("t_a")[0] == "Edited by hand"
+
+
+def test_candidate_entries_are_suggestions_and_never_loaded(
+    conn: psycopg.Connection[Any], tmp_path: Path
+) -> None:
+    f = tmp_path / "c.yaml"
+    f.write_text(
+        "sources:\n  - {id: cand_1, title: 'A suggested guide', status: candidate, url: 'https://x.gov/a.pdf'}\n"
+    )
+    before = conn.execute("SELECT count(*) FROM sources").fetchone()
+    report = load_curated(conn, f)
+    after = conn.execute("SELECT count(*) FROM sources").fetchone()
+    assert report["suggested"] == ["cand_1"] and before == after

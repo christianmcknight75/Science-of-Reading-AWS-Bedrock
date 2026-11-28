@@ -68,7 +68,8 @@ _LITERACY = re.compile(
     r"\b(read\w*|phon\w+|phoneme\w*|sound\w*|letter\w*|word\w*|decod\w+|blend\w*|segment\w*|"
     r"vocabular\w*|comprehen\w+|fluen\w+|fluent|spell\w*|syllab\w*|digraph\w*|grapheme\w*|"
     r"text|texts|stor(y|ies)|literacy|dyslex\w*|alphabet\w*|print|rhym\w*|oral language|"
-    r"sight words?|heart words?|phonics|writing|sequenc\w+)\b",
+    r"sight words?|heart words?|phonics|writing|sequenc\w+|vowel\w*|consonant\w*|prefix\w*|"
+    r"suffix\w*|affix\w*|morpholog\w+|phonolog\w+|retell\w*|cvc|silent e|word parts?)\b",
     re.I,
 )
 
