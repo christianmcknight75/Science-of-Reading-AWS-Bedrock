@@ -39,6 +39,7 @@ def get_llm(s: Annotated[Settings, Depends(get_settings)]) -> LLM:
         profile=s.aws_profile,
         guardrail_id=s.guardrail_id,
         guardrail_version=s.guardrail_version,
+        prompt_caching=modelconfig.prompt_caching(),
     )
 
 

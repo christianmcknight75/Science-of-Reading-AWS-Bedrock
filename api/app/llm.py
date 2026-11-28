@@ -40,6 +40,7 @@ class BedrockLLM:
         profile: str = "",
         guardrail_id: str = "",
         guardrail_version: str = "DRAFT",
+        prompt_caching: bool = False,
     ) -> None:
         if client is None:
             import boto3
@@ -47,6 +48,7 @@ class BedrockLLM:
             session = boto3.Session(profile_name=profile or None, region_name=region)
             client = session.client("bedrock-runtime")
         self._client = client
+        self._cache = prompt_caching
         self._guardrail = (
             {"guardrailIdentifier": guardrail_id, "guardrailVersion": guardrail_version}
             if guardrail_id
@@ -58,7 +60,10 @@ class BedrockLLM:
     ) -> LLMResult:
         request: dict[str, Any] = {
             "modelId": model_id,
-            "system": [{"text": system}],
+            "system": [
+                {"text": system},
+                *([{"cachePoint": {"type": "default"}}] if self._cache else []),
+            ],
             "messages": [{"role": "user", "content": [{"text": user}]}],
             "inferenceConfig": {"maxTokens": max_tokens, "temperature": 0},
             "toolConfig": {

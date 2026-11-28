@@ -7,15 +7,16 @@ from __future__ import annotations
 import math
 from functools import cache
 from pathlib import Path
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
+import psycopg
 import yaml
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel
 
 from .auth import require_user
 from .embedding import QueryEmbedder
-from .qa import get_embedder
+from .qa import conn_dep, get_embedder
 
 router = APIRouter(prefix="/api")
 PATH = Path(__file__).resolve().parents[2] / "config" / "library_topics.yaml"
@@ -63,6 +64,33 @@ def rank(embedder: QueryEmbedder, q: str | None) -> list[LibraryTopic]:
         scored = [(-_cos(qv, vectors[t["id"]]), i, t) for i, t in enumerate(topics)]
         topics = [t for _, _, t in sorted(scored, key=lambda x: (x[0], x[1]))]
     return [LibraryTopic(id=t["id"], title=t["title"], ask=t["ask"]) for t in topics[:MAX_TOPICS]]
+
+
+class StandardOut(BaseModel):
+    code: str
+    grade: str
+    strand: str
+    text: str
+
+
+@router.get("/standards", response_model=list[StandardOut])
+def standards(
+    user: Annotated[str, Depends(require_user)],
+    conn: Annotated[psycopg.Connection[dict[str, Any]], Depends(conn_dep)],
+    grade: Annotated[Literal["K", "1", "2", "3"] | None, Query()] = None,
+) -> list[StandardOut]:
+    """The loaded state standards (empty until the Mississippi file arrives, OPEN_QUESTIONS 3)."""
+    rows = conn.execute(
+        "SELECT standard_id, grade, domain, description FROM standards "
+        "WHERE (%s::text IS NULL OR grade = %s) ORDER BY grade, standard_id",
+        (grade, grade),
+    ).fetchall()
+    return [
+        StandardOut(
+            code=r["standard_id"], grade=r["grade"], strand=r["domain"], text=r["description"]
+        )
+        for r in rows
+    ]
 
 
 @router.get("/library/topics", response_model=list[LibraryTopic])

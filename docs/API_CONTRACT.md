@@ -125,3 +125,60 @@ See `docs/OPEN_QUESTIONS.md` 20-26.
 
 ## Where the model is involved (so the frontend knows what can vary)
 `group-plan`, `story`, `stuck`, `training/topics/{id}`, `refresher/today` and `ask` call the model through the same guarded path (kill switch, rate limit, retrieval, verifier). `decodable/check`, `training/topics`, `feedback` and the account endpoints never call a model and keep working when the kill switch is off.
+
+## Groups, lesson plans and saved items (added 2026-11-28; fake model only, never run live)
+All of these need `Authorization: Bearer`. A teacher sees only their own rows (another teacher's id is `404`). Every free-text field is redacted and name-checked: text that looks like it holds a name is refused with `422` and `detail` "Please leave out names of children, schools and people. Describe the group instead, for example 'Tier 2 group'." No endpoint accepts or stores anything about an individual child. CORS allows `GET, POST, PUT, DELETE`.
+
+```ts
+type Color = "sky" | "coral" | "butter" | "mint" | "violet" | "navy";
+type Outcome = "worked" | "so_so" | "not_yet";
+type SkillStatus = "taught" | "in_progress" | "not_yet";
+type ItemType = "lesson_plan" | "story" | "answer";
+interface Topic { id: string; name: string; area: string; graphemes: string[] }
+interface Skill { skill_key: string; status: SkillStatus; updated_at: string }
+interface Group { id: number; name: string; grade: Grade; color: Color; focus_skills: string[];
+  skills: Skill[]; item_count: number; created_at: string; updated_at: string }
+interface GroupItem { id: number; item_type: ItemType; item_id: number; title: string; used_on: string; outcome: Outcome | null; note: string | null }
+interface GroupDetail extends Group { items: GroupItem[] }
+```
+| Endpoint | Body -> response |
+|---|---|
+| `GET /api/grades/{grade}/topics` | -> `{grade, label: "Typical topics", note, topics: Topic[]}` (typical, not the standards) |
+| `GET /api/groups?grade=` / `POST /api/groups` | `{name (1-60), grade, color?, focus_skills?: string[] (<= 8)}` -> `Group[]` / `201 Group` (max 30 groups) |
+| `GET /api/groups/{id}` / `PUT` / `DELETE` | -> `GroupDetail` / `Group` (same body as POST) / `204` |
+| `POST /api/groups/{id}/items` | `{item_type, item_id, used_on?, outcome?, note? (<= 200)}` -> `201 GroupItem` (the item must be yours; a repeat updates nothing) |
+| `PUT /api/groups/{id}/items/{item_id}` | `{outcome?, note?}` -> `GroupItem` |
+| `PUT /api/groups/{id}/skills` | `{skills: [{skill_key, status}]}` (replaces the list) -> `Skill[]` |
+| `GET /api/groups/{id}/next` | -> `{topic: Topic \| null, review: [{item_type, item_id, title, used_on}], reason}`. Rules only, no model. |
+| `POST /api/saved-items` | `{kind: "story" \| "answer", title, payload}` -> `201 {id, kind, title, payload, created_at}`. The payload must be a `Story` or `AnswerResponse` whose sources match the library word for word, else `422`. |
+| `GET /api/saved-items/{id}` | -> the same |
+| `POST /api/story` | now also `group_id?`: with no `sounds` the sounds come from the group; the story is saved to the group and `saved_item_id` is returned. `sounds` may be empty only with a group that has taught sounds. |
+| `GET /api/library/topics?q=` | -> up to 3 `{id, title, ask}` the library covers (for the "no research" screen), ranked by meaning when `q` is given |
+| `GET /api/standards?grade=` | -> `{code, grade, strand, text}[]` (empty until the Mississippi file is loaded, OPEN_QUESTIONS 3) |
+
+### Lesson plans
+```ts
+type Profile = "whole_class" | "tier2" | "tier3" | "iep" | "english_learners" | "advanced";
+interface PlanRequest { template_id: string; grade?: Grade; skill?: string (<= 80); standard_code?: string (<= 30, free text);
+  minutes?: number (5-90, default 20); materials?: string[]; profiles?: Profile[]; group_id?: number }
+// With group_id: grade and focus skills come from the group; skill is optional (the group's next topic is used).
+interface PlanSection { id: string; section_id: string | null; heading: string; kind: "research" | "suggestion";
+  type: string; text: string; minutes: number | null; citations: number[] }
+interface Change { type: "accommodation" | "modification"; text: string; note: string | null } // modifications: "Check with the IEP team."
+interface Adaptation { profile: Profile; label: string; note: string; changes: Change[] }
+interface LessonPlan { id: number; template_id: string; template_name: string; title: string; grade: Grade; skill: string;
+  standard_code: string | null; minutes: number; profiles: Profile[]; group_id: number | null; built_from: string; saved: boolean;
+  sections: PlanSection[]; adaptations: Adaptation[]; evidence_label: EvidenceLabel; mixed: boolean;
+  research_says: ResearchClaim[]; sources: SourceOut[]; disclaimer: string; content_last_updated: string | null; query_id: number | null;
+  created_at: string; updated_at: string }
+interface CheckItem { id: "objective" | "standard" | "release" | "formative" | "early_finishers"; label: string; status: "pass" | "warning" | "missing"; fix: string }
+```
+| Endpoint | Body -> response |
+|---|---|
+| `GET /api/lesson-templates` | -> `{id, name, description, sections: [{id, heading, help, type, minutes, group, layout, role, research_slot}]}[]` |
+| `POST /api/lesson-plans/draft` | `PlanRequest` -> `LessonPlan` (a **draft**, `saved: false`). `422` bad input or out of scope; `503` when no research supports it. Behind the kill switch and rate limit. |
+| `GET /api/lesson-plans?group_id=` | -> saved plans only: `{id, title, template_id, grade, skill, group_id, evidence_label, updated_at}[]` |
+| `GET/PUT/DELETE /api/lesson-plans/{id}` | PUT `{title?, sections?: {sectionId: text}, saved?}`: only suggestion steps can be edited (research steps are server-written, `422` otherwise). `saved: true` keeps the plan and, when it has a group, adds it to the group's items. |
+| `POST /api/lesson-plans/{id}/check` | -> `{items: CheckItem[], note, disclaimer}`. Rules only; works with the kill switch off. |
+| `GET /api/lesson-plans/{id}/export.docx` | -> a Word file (footer "Draft made with Reading Helper. Review before use."). `bda`, `gradual_release`, otherwise a simple layout. |
+Research steps (`kind: "research"`) are verified claims with `citations` (numbers into `sources`); each sits just before the step it supports, or first when `section_id` is null. Everything else is `suggestion` (our idea, never research).

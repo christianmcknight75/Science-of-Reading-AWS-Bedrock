@@ -465,3 +465,36 @@ def test_saving_an_answer_needs_real_sources(session: Session, db: Any) -> None:
     ).json()["id"]
     it = c.post(f"/api/groups/{gid}/items", json={"item_type": "answer", "item_id": sid})
     assert it.status_code == 201 and it.json()["title"] == "Again" and r_id == sid
+
+
+# ---------------------------------------------------------------- standards (structure only)
+def test_standards_list_is_empty_until_the_file_is_loaded_and_codes_stay_free_text(
+    session: Session,  # noqa: F811
+    db: Any,  # noqa: F811
+) -> None:
+    from pathlib import Path
+
+    from app.seed import load_standards
+
+    seed = Path(__file__).resolve().parents[1] / "seed" / "standards" / "ms_ccr_ela_k3.csv"
+    assert seed.read_text().strip() == "standard_id,state,grade,domain,description"  # header only
+    c = session.as_(A)
+    assert c.get("/api/standards").json() == []
+    use_llm(LocalFakeLLM())
+    free = c.post("/api/lesson-plans/draft", json=body(standard_code="MY.CODE.1")).json()
+    assert next(s for s in free["sections"] if s["id"] == "standard")["text"] == "MY.CODE.1"
+    # a TEST row (rolled back): the plan then shows the official wording
+    db.execute(
+        "INSERT INTO standards VALUES ('TEST.2.1', 'XX', '2', 'Test strand', 'Test wording only.')"
+    )
+    got = c.get("/api/standards", params={"grade": "2"}).json()
+    assert got == [
+        {"code": "TEST.2.1", "grade": "2", "strand": "Test strand", "text": "Test wording only."}
+    ]
+    assert c.get("/api/standards", params={"grade": "1"}).json() == []
+    plan = c.post("/api/lesson-plans/draft", json=body(standard_code="test.2.1")).json()
+    assert (
+        next(s for s in plan["sections"] if s["id"] == "standard")["text"]
+        == "TEST.2.1: Test wording only."
+    )
+    assert callable(load_standards)
