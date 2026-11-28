@@ -35,6 +35,35 @@ _EVALUATION = re.compile(
 )
 
 
+_TIER = re.compile(
+    r"\b((put|place|assign|move|put) \w+( \w+)? (in|into|to|on) (a )?(tier|rti|mtss|intervention)|"
+    r"which tier|what tier|(does|should|is|do) (he|she|they|this|that|my|the|our) "
+    r"(student|child|kid|reader|learner|first grader|second grader|third grader|kindergartner)?\s*"
+    r"(need|belong|go|move|be|qualify)\w*( \w+){0,2}? (in|into|to|for|on) "
+    r"(tier|rti|mtss|intervention)|"
+    r"(is|are) (he|she|they|\w+) (a |in )?tier (2|3|two|three))\b",
+    re.I,
+)
+_IEP_GOAL = re.compile(
+    r"\b(write|draft|create|make|develop|build|help (me )?(with|write))\b[^.?!]{0,40}"
+    r"\b(iep|individualized education)\b[^.?!]{0,30}\b(goals?|objectives?|plan)\b|"
+    r"\biep (goals?|objectives?)\b|\b(smart|annual) goals? for (a |my |this )?(student|child|kid)",
+    re.I,
+)
+_ELIGIBILITY = re.compile(
+    r"\beligib\w*|\bqualif(y|ies|ied) for\b|\b(special education|sped|504|dyslexia) "
+    r"(referral|evaluation|testing|placement|services)\b|\bshould (i|we) refer\b",
+    re.I,
+)
+_PRODUCT_ASK = re.compile(
+    r"\b(what|which|any)\b[^.?!]{0,30}\b(program|curriculum|product|app|software|kit|series|"
+    r"intervention program)s?\b[^.?!]{0,30}\b(should|do|would|can|could|to)\b[^.?!]{0,20}"
+    r"\b(i|we|you|use|buy|choose|get|adopt|purchase|pick|recommend)\b|"
+    r"\brecommend\w* (me )?(a|an|some|the|any)\b[^.?!]{0,20}"
+    r"\b(program|curriculum|product|app|software|kit|series|vendor)s?\b",
+    re.I,
+)
+
 _LITERACY = re.compile(
     r"\b(read\w*|phon\w+|phoneme\w*|sound\w*|letter\w*|word\w*|decod\w+|blend\w*|segment\w*|"
     r"vocabular\w*|comprehen\w+|fluen\w+|fluent|spell\w*|syllab\w*|digraph\w*|grapheme\w*|"
@@ -60,6 +89,29 @@ def route(question: str) -> Route:
             "Could you say a little more? For example: 'How do I teach blending to "
             "kindergartners?'",
         )
+    if _TIER.search(q):
+        return Route(
+            "out_of_scope",
+            "tier_assignment",
+            "I can't say which tier a child belongs in. That decision belongs with your school's "
+            "intervention team and their data. I can share research on how intervention groups "
+            "work and what to teach in them.",
+        )
+    if _IEP_GOAL.search(q):
+        return Route(
+            "out_of_scope",
+            "iep_goals",
+            "I can't write IEP goals. Those are written by the IEP team for one child. I can "
+            "share research on teaching the reading skills a goal might cover.",
+        )
+    if _ELIGIBILITY.search(q):
+        return Route(
+            "out_of_scope",
+            "eligibility",
+            "I can't help decide whether a child is eligible for services or has a disability. "
+            "Those decisions belong with your school team. I can share research on teaching and "
+            "supporting readers.",
+        )
     if _DECISION.search(q):
         return Route(
             "out_of_scope",
@@ -75,7 +127,7 @@ def route(question: str) -> Route:
             "I don't rate or evaluate teachers or lessons. I can share research that may help "
             "you plan instruction.",
         )
-    if _PRODUCT.search(q) and _EVALUATIVE.search(q):
+    if _PRODUCT_ASK.search(q) or (_PRODUCT.search(q) and _EVALUATIVE.search(q)):
         return Route(
             "out_of_scope",
             "product_endorsement",
