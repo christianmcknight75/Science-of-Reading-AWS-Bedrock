@@ -45,8 +45,8 @@ Rules:
 
 ## Layout
 - Sidebar (236–250px) + main (max-width 1180px). Under 760px the sidebar stacks full width and decorative Wren hides.
-- Sidebar: logo (small Wren) with "K–3 reading"; nav (Home, Ask the research, Lesson plans, Stories, Why is a kid stuck?); **My groups** list with "+"; Learn (My training, Research library); Text size & read aloud card.
-- Top bar: page title or breadcrumb (left), ⌘K search (right).
+- Sidebar: logo (small Wren) with "Grades K–3" (the logo is the Home link); nav (Ask a question, Lesson plans, Classroom activities, Reading behaviors); **My classes** list with "+"; **one** "My learning" item (its three tabs, Saved answers, Trainings I’ve done and Research library, are pages at /learning/saved, /learning/trainings, /learning/library and are never also in the sidebar); Text size & read aloud card.
+- Top bar: page title or breadcrumb (left); class switcher, ⌘K search and the user menu (assistant name, text size, read aloud, high contrast, language, grades and helper, sign out) on the right.
 - One sky banner per screen at the top; one navy card at most per row.
 
 ## Motion
@@ -76,3 +76,13 @@ Real `<button>`/`<a>`/`<label>`; visible amber focus ring; targets ≥ 44px; axe
 - **Layout under 760px** (Tailwind `md`): the sidebar stacks above the content and the decorative Wren hides. Long labels need `min-w-0` or a `min-w` on the flexible child; selects need `max-w-full`.
 - **Tokens only:** colours come from `tokens.css`; a new theme is a one-file change. Status chips use `Badge` tones (`ok`, `warn`, `info`, `plain`, `ink`).
 - **Tabs and chips** are real `role="tab"` (arrow keys) or `aria-pressed` buttons. The group picker is a native `<select>` for keyboard and screen-reader use.
+
+## Added 2026-11-29 (teammate wireframes)
+- **Source of truth:** the teammate wireframes in `docs/design/teammate/` give each screen's layout; this file gives tokens, Wren and accessibility. Conflicts are listed in the PR.
+- **Helper colour:** Midnight `#0B1033`, Pine `#14614A`, Plum `#6A3C9C`, Cinnamon `#85400D`, Cobalt `#2032C4`. Each is ≥ 4.5:1 (WCAG) and ≥ Lc 60 (APCA) on white and on sky (`api/tests/test_settings.py`). Wren follows the name and colour everywhere and sits only on white or sky, never on a background of its own colour. A Cobalt Wren gets midnight wings and book so they do not blend into the body.
+- **Voice input** ("Say it", "Ask out loud", "Talk instead of typing") is built but off (`VOICE_INPUT_ENABLED=false`). While off the controls are not rendered at all.
+- **Charts:** every bar carries its number, one hue only, the busiest bar is outlined *and* named in words, and a text summary and a screen-reader table sit with the chart.
+- **Class board:** dark page, rem-based type (text size still works, plus A-/A+ on the board), buttons ≥ 64px, keys: space or → next, ← back, R spelling, Esc leave. In two-screen mode the script and answers stay on the teacher view; the board shows only the word and the walls, and the answer only after "Show the spelling".
+- **Support counts:** never show a count under 3: "a few", or the label alone.
+- **Text-size buttons** show "A-" and "A+" as visible text with the words after them for screen readers (an `aria-label` that differs from the visible text fails axe `label-content-name-mismatch`).
+- **One link per destination in a view:** the sidebar and a page's own tabs never repeat a label (tested).

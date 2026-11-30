@@ -1,4 +1,4 @@
-import { useCurrentClass, gradeName } from "../lib/currentClass";
+import { useCurrentClass } from "../lib/currentClass";
 import { GroupMarker } from "./GroupMarker";
 
 /** "Planning for: Grade 2 Homeroom". Answers, plans and activities are written for this class. */
@@ -16,7 +16,7 @@ export function ClassSwitcher() {
       >
         {classes.map((c) => (
           <option key={c.id} value={c.id}>
-            {c.name} ({gradeName(c.grade)})
+            {c.name}
           </option>
         ))}
       </select>

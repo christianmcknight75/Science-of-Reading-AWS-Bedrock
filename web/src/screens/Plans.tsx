@@ -14,6 +14,9 @@ export default function Plans() {
   return (
     <>
       <TopBar />
+      <PageTitle className="font-heading text-3xl font-extrabold leading-tight">
+        Lesson plans
+      </PageTitle>
       <SchoolTemplate />
       <section aria-labelledby="what-h" className="rh-rise">
         <h2 id="what-h" className="mb-2 font-heading text-lg font-bold">
@@ -40,9 +43,7 @@ export default function Plans() {
           </Link>
         </div>
       </section>
-      <PageTitle className="font-heading text-2xl font-extrabold" title="Lesson plans">
-        Your saved lesson plans
-      </PageTitle>
+      <h2 className="font-heading text-2xl font-extrabold">Your saved lesson plans</h2>
       {error && <ErrorMessage onRetry={retry}>{error}</ErrorMessage>}
       {loading && (
         <p role="status" className="text-muted">

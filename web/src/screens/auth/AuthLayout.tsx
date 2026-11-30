@@ -17,22 +17,20 @@ export function DisplayControls() {
       <button
         type="button"
         className={btn}
-        aria-label="Smaller text"
         aria-describedby="ts-label"
         disabled={at === 0}
         onClick={() => set("textSize", sizes[at - 1])}
       >
-        A-
+        A-<span className="sr-only"> smaller text</span>
       </button>
       <button
         type="button"
         className={btn}
-        aria-label="Bigger text"
         aria-describedby="ts-label"
         disabled={at === 2}
         onClick={() => set("textSize", sizes[at + 1])}
       >
-        A+
+        A+<span className="sr-only"> bigger text</span>
       </button>
       <button
         type="button"

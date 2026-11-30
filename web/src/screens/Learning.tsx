@@ -292,7 +292,10 @@ function Trainings() {
       )}
       <p className="text-sm">
         Want a training topic as this week’s plan?{" "}
-        <Link to="/training" className="font-semibold text-primary underline">
+        <Link
+          to="/training"
+          className="inline-flex min-h-target items-center font-semibold text-primary underline"
+        >
           Turn a training topic into a plan
         </Link>
       </p>

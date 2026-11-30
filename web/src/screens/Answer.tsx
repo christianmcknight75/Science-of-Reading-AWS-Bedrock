@@ -185,7 +185,7 @@ export function AnswerBody({ a, q }: { a: AskResult; q: string }) {
         title={`“${q}”`}
         actions={
           <>
-            <ReadAloud text={speech} />
+            <ReadAloud text={speech} label="Listen to this answer" />
             <SaveToGroup
               kind="answer"
               title={q.length > 100 ? `${q.slice(0, 97)}…` : q}
@@ -273,6 +273,14 @@ export function AnswerBody({ a, q }: { a: AskResult; q: string }) {
                 >
                   Add to a lesson plan
                 </LinkButton>
+                <LinkButton
+                  to="/activities"
+                  query={{ on: q.slice(0, 80) }}
+                  icon="book"
+                  className="!bg-white/15 !text-white hover:!bg-white/25"
+                >
+                  Make this a class activity
+                </LinkButton>
                 <Button
                   icon="print"
                   className="!bg-white/15 !text-white !shadow-none hover:!bg-white/25"
@@ -292,6 +300,26 @@ export function AnswerBody({ a, q }: { a: AskResult; q: string }) {
             <strong className="text-ink">How we made this answer.</strong> Searched the approved
             sources, {a.sources.length} matched. Every sentence is checked against a source.
           </p>
+          <details className="rounded-card bg-surface p-4 text-sm shadow-card">
+            <summary className="inline-flex min-h-target cursor-pointer items-center font-semibold">
+              How “very sure” is decided
+            </summary>
+            <p className="text-muted">
+              Counted by rule, not guessed. Two or more guides or reviews that agree is Very sure,
+              one good study is Fairly sure, thin or mixed is Not sure yet. A source that disagrees
+              lowers it. When nothing matches we say so instead of answering.
+            </p>
+          </details>
+          <details className="rounded-card bg-surface p-4 text-sm shadow-card">
+            <summary className="inline-flex min-h-target cursor-pointer items-center font-semibold">
+              How sources are chosen
+            </summary>
+            <p className="text-muted">
+              Peer-reviewed work from the last ten years, plus a short list of foundational federal
+              documents kept regardless of age and labelled as such. Nothing is pulled from the open
+              web.
+            </p>
+          </details>
         </div>
       </div>
     </SourcesScope>

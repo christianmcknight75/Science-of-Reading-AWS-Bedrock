@@ -10,7 +10,7 @@ import {
 } from "./helpers";
 
 const PUBLIC: { name: string; hash: string; h1: string }[] = [
-  { name: "Sign in", hash: "#/signin", h1: "Sign in to Reading Helper" },
+  { name: "Sign in", hash: "#/signin", h1: "Welcome back" },
   { name: "Request access", hash: "#/request-access", h1: "Request access" },
   { name: "Request received", hash: "#/request-received", h1: "We've got your request" },
   { name: "Forgot password", hash: "#/forgot-password", h1: "Forgot your password?" },
@@ -32,11 +32,11 @@ for (const s of PUBLIC) {
 test("every app route needs sign-in, then returns you where you were going", async ({ page }) => {
   await anon(page);
   await page.goto("/#/teaching/classes");
-  await expect(page).toHaveURL(/#\/signin\?next=%2Fteaching%2Fgroups/);
+  await expect(page).toHaveURL(/#\/signin\?next=%2Fteaching%2Fclasses/);
   await page.getByLabel("School email address").fill("demo.teacher@example.org");
   await page.getByLabel("Password", { exact: true }).fill("example-password-1");
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page).toHaveURL(/#\/teaching\/groups$/);
+  await expect(page).toHaveURL(/#\/teaching\/classes$/);
   await expect(page.getByRole("heading", { level: 1 })).toContainText("My classes");
 });
 
@@ -44,7 +44,7 @@ test("signed-out visitors cannot reach any teacher screen", async ({ page }) => 
   await anon(page);
   for (const h of ["#/", "#/ask?q=x", "#/training", "#/settings", "#/board", "#/admin"]) {
     await page.goto(`/${h}`);
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Sign in to Reading Helper");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Welcome back");
   }
 });
 
@@ -81,17 +81,18 @@ test("teacher: signs in, has no Admin link, cannot open admin, signs out", async
   await page.getByLabel("School email address").fill("demo.teacher@example.org");
   await page.getByLabel("Password", { exact: true }).fill("example-password-1");
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("What are we teaching today?");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Let’s find what you need");
   const nav = page.getByRole("navigation", { name: "Main" });
   await expect(nav.getByRole("link", { name: "Admin" })).toHaveCount(0);
   await page.goto("/#/admin");
   await expect(page.getByRole("heading", { level: 1 })).toContainText("don't have access");
   await expectNoSeriousViolations(page);
+  await page.getByRole("button", { name: /Demo Teacher/ }).click();
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page).toHaveURL(/#\/signin\?signedout=1/);
   await expect(page.getByText("You have signed out.")).toBeVisible();
   await page.goto("/#/");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Sign in to Reading Helper");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Welcome back");
 });
 
 test("request access: validates, then confirms; no public sign-up", async ({ page }) => {
@@ -99,13 +100,16 @@ test("request access: validates, then confirms; no public sign-up", async ({ pag
   await page.goto("/#/request-access");
   await page.getByRole("button", { name: "Send request" }).click();
   const alert = page.getByRole("alert");
-  await expect(alert).toContainText("Enter your name");
-  await expect(alert).toContainText("Choose your role");
+  await expect(alert).toContainText("Enter your first name");
+  await expect(alert).toContainText("Tick the box to say you understand");
   await expectNoSeriousViolations(page);
-  await page.getByLabel("Your name").fill("Example Person");
-  await page.getByLabel("School email address").fill("example.person@example.org");
-  await page.getByLabel("District or school").fill("Example Elementary");
+  await page.getByLabel("First name").fill("Example");
+  await page.getByLabel("Last name").fill("Person");
+  await page.getByLabel("School email").fill("example.person@example.org");
+  await page.getByLabel("District", { exact: true }).fill("Example district");
   await page.getByLabel("Your role").selectOption("Classroom teacher");
+  await page.getByRole("button", { name: "2" }).click();
+  await page.getByLabel(/I understand Reading Helper gives advisory drafts/).check();
   await page.getByRole("button", { name: "Send request" }).click();
   await expect(page).toHaveURL(/#\/request-received/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("We've got your request");
@@ -161,10 +165,12 @@ test("full invite loop: request -> admin approves -> new teacher sets a password
 }) => {
   await anon(page);
   await page.goto("/#/request-access");
-  await page.getByLabel("Your name").fill("Loop Person");
-  await page.getByLabel("School email address").fill("loop.person@example.org");
-  await page.getByLabel("District or school").fill("Loop School");
+  await page.getByLabel("First name").fill("Loop");
+  await page.getByLabel("Last name").fill("Person");
+  await page.getByLabel("School email").fill("loop.person@example.org");
+  await page.getByLabel("District", { exact: true }).fill("Loop district");
   await page.getByLabel("Your role").selectOption("Reading coach or interventionist");
+  await page.getByLabel(/I understand Reading Helper gives advisory drafts/).check();
   await page.getByRole("button", { name: "Send request" }).click();
   await expect(page).toHaveURL(/request-received/);
 
@@ -175,12 +181,13 @@ test("full invite loop: request -> admin approves -> new teacher sets a password
   await page.getByRole("link", { name: "Admin" }).click();
   await page.getByRole("tab", { name: "Access requests" }).click();
   // The job role is its own field now (not squeezed into the district text).
-  await expect(page.getByText("Loop School (Reading coach or interventionist)")).toBeVisible();
+  await expect(page.getByText(/Loop district/)).toBeVisible();
   await page.getByRole("button", { name: "Approve Loop Person" }).click();
   const note = await page.getByRole("status").filter({ hasText: "Invite code:" }).textContent();
   const code = /Invite code: (\S+)\./.exec(note ?? "")?.[1];
   expect(code).toBeTruthy();
 
+  await page.getByRole("button", { name: /Demo Admin/ }).click();
   await page.getByRole("button", { name: "Sign out" }).click();
   await page.getByRole("link", { name: "I have an invite code" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Set your password");
@@ -188,7 +195,7 @@ test("full invite loop: request -> admin approves -> new teacher sets a password
   await page.getByLabel("Invite code").fill(code!);
   await page.getByLabel("New password").fill("a-long-new-password");
   await page.getByRole("button", { name: "Set password and sign in" }).click();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("What are we teaching today?");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Let’s find what you need");
 });
 
 test("no sign-in form asks for a student", async ({ page }) => {

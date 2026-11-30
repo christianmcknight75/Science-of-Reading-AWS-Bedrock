@@ -46,7 +46,7 @@ export default function Groups() {
             <li key={g.id} className="rh-rise">
               <Card
                 as="article"
-                className="flex flex-wrap items-start justify-between gap-4"
+                className="flex flex-col items-stretch gap-4 sm:flex-row sm:items-start sm:justify-between"
                 aria-labelledby={`class-${g.id}`}
               >
                 <div className="min-w-0 flex-1">
@@ -96,7 +96,7 @@ export default function Groups() {
                     </div>
                   )}
                 </div>
-                <div className="flex min-w-[170px] flex-col items-stretch gap-1">
+                <div className="flex w-full flex-col items-stretch gap-1 sm:w-auto sm:min-w-[170px]">
                   {inUse ? (
                     <Button aria-pressed="true" className="bg-tint-2 text-info" disabled>
                       In use

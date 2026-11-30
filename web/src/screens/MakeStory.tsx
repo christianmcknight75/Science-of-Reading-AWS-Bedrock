@@ -115,7 +115,7 @@ export default function MakeStory() {
           </h2>
           <div className="mt-3">
             <label htmlFor="story-group" className="block text-sm font-semibold">
-              For group
+              For class
             </label>
             <select
               id="story-group"
@@ -123,7 +123,7 @@ export default function MakeStory() {
               onChange={(e) => setGroupId(e.target.value ? Number(e.target.value) : null)}
               className="mt-1 min-h-target w-full rounded-row bg-surface px-3 shadow-[inset_0_0_0_1px_var(--color-control-border)]"
             >
-              <option value="">No group</option>
+              <option value="">No class</option>
               {groups.map((g) => (
                 <option key={g.id} value={g.id}>
                   {g.name}, {g.grade === "K" ? "kindergarten" : `grade ${g.grade}`}

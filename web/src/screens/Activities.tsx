@@ -15,7 +15,7 @@ import { Citations, SourceList, SourcesScope } from "../components/Sources";
 import { VoiceButton } from "../components/VoiceButton";
 import { Badge, Button, Card, ErrorMessage, ExampleChip } from "../components/ui";
 import { apiMessage } from "../lib/apiMessage";
-import { gradeName, useCurrentClass } from "../lib/currentClass";
+import { useCurrentClass } from "../lib/currentClass";
 import { readersText } from "../lib/supports";
 import { useTopics } from "../lib/useTopics";
 
@@ -229,7 +229,7 @@ export default function Activities() {
               >
                 {(classes ?? []).map((c) => (
                   <option key={c.id} value={c.id}>
-                    {[c.name, readersText(c)].filter(Boolean).join(" · ")} ({gradeName(c.grade)})
+                    {[c.name, readersText(c)].filter(Boolean).join(" · ")}
                   </option>
                 ))}
               </select>
@@ -343,7 +343,7 @@ export default function Activities() {
                 Saved in {result.class_name}’s history.{" "}
                 <Link
                   to={`/classes/${result.class_id}`}
-                  className="font-semibold text-primary underline"
+                  className="inline-flex min-h-target items-center font-semibold text-primary underline"
                 >
                   Open it there
                 </Link>

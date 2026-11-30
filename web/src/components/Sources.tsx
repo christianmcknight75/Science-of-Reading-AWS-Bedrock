@@ -3,6 +3,7 @@ import {
   createContext,
   useContext,
   useEffect,
+  useId,
   useMemo,
   useRef,
   useState,
@@ -178,10 +179,11 @@ export function Citations({ ns }: { ns: number[] }) {
 /** "Where this comes from": the always-visible list beside (or under) the answer. */
 export function SourceList() {
   const c = useContext(SourcesContext);
+  const id = useId();
   if (!c || c.sources.length === 0) return null;
   return (
-    <aside aria-labelledby="where-from" className="rh-card rounded-card bg-surface p-5">
-      <h2 id="where-from" className="font-heading text-lg font-semibold">
+    <aside aria-labelledby={id} className="rh-card rounded-card bg-surface p-5">
+      <h2 id={id} className="font-heading text-lg font-semibold">
         Where this comes from
       </h2>
       <ol className="mt-3 flex flex-col gap-4">
@@ -204,6 +206,16 @@ export function SourceList() {
             >
               Show exact passage
             </Button>
+            <details className="mt-1 text-sm">
+              <summary className="inline-flex min-h-target cursor-pointer items-center font-semibold text-primary underline">
+                Why this source<span className="sr-only"> ({s.n})</span>
+              </summary>
+              <p className="text-muted">
+                It is a {typeLabel(s.source_type).toLowerCase()}
+                {s.year ? ` from ${s.year}` : ""} in our approved library: its licence was checked
+                and a person approved it before it could be used in any answer.
+              </p>
+            </details>
           </li>
         ))}
       </ol>

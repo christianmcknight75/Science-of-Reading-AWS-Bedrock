@@ -44,7 +44,7 @@ export function SaveToGroup({
     try {
       const item = await saveItem({ kind, title, payload });
       await addGroupItem(gid, { item_type: kind, item_id: item.id });
-      setDone(groups?.find((g) => g.id === gid)?.name ?? "your group");
+      setDone(groups?.find((g) => g.id === gid)?.name ?? "your class");
       groupsChanged();
       setOpen(false);
     } catch (e) {
@@ -74,12 +74,12 @@ export function SaveToGroup({
             </p>
             {groups && groups.length === 0 ? (
               <p className="mt-4">
-                You have no groups yet. Make one from <strong>My classes</strong> first.
+                You have no classes yet. Make one from <strong>My classes</strong> first.
               </p>
             ) : (
               <div className="mt-4">
                 <label htmlFor="save-group" className="block text-sm font-semibold">
-                  Which group?
+                  Which class?
                 </label>
                 <select
                   id="save-group"

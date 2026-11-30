@@ -313,7 +313,10 @@ export default function Behaviors() {
       )}
       <p className="text-sm">
         Have specific words a child got wrong?{" "}
-        <Link to="/teaching/stuck" className="font-semibold text-primary underline">
+        <Link
+          to="/teaching/stuck"
+          className="inline-flex min-h-target items-center font-semibold text-primary underline"
+        >
           Check a few words
         </Link>
       </p>

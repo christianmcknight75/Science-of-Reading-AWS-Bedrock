@@ -7,7 +7,7 @@ import SignIn from "./screens/auth/SignIn";
 import RequestAccess from "./screens/auth/RequestAccess";
 import { AcceptInvite, ForgotPassword, ForgotSent, RequestReceived } from "./screens/auth/Simple";
 import { flags } from "./app/flags";
-import { Shell } from "./app/Shell";
+import { Shell, TopBar } from "./app/Shell";
 import { href, Link, match, PageTitle, useLocation } from "./app/router";
 import { SettingsProvider } from "./app/settings";
 import { lazy, Suspense } from "react";
@@ -181,7 +181,12 @@ function Routes() {
     );
   }
   if (path === "/admin")
-    return <Shell>{user.role === "admin" ? <AdminPage /> : <NoAccess />}</Shell>;
+    return (
+      <Shell>
+        <TopBar />
+        {user.role === "admin" ? <AdminPage /> : <NoAccess />}
+      </Shell>
+    );
   const { node, board, dark } = route(path, query);
   return (
     <Shell board={board} dark={dark}>

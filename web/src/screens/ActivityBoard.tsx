@@ -105,7 +105,7 @@ function Keys({ onNext, onBack, onReveal, onLeave }: Record<string, () => void>)
 
 function Kbd({ children }: { children: ReactNode }) {
   return (
-    <kbd className="rounded-md bg-white/15 px-2 py-0.5 text-sm font-bold text-white">
+    <kbd className="rounded-md bg-black/15 px-2 py-0.5 text-sm font-bold text-inherit">
       {children}
     </kbd>
   );
@@ -264,14 +264,14 @@ export function BoardView({ id }: { id: number }) {
     const hit = s.reveal && correct === w;
     return (
       <div
-        className={`flex min-w-[9rem] flex-col items-center justify-center gap-2 rounded-[28px] p-6 ${
+        className={`flex min-w-[9rem] flex-col items-center justify-center gap-3 rounded-[40px] px-10 py-8 ${
           hit
             ? "bg-[#3A3340] shadow-[inset_0_0_0_6px_#FFD86B]"
             : "bg-[#141B4D] shadow-[inset_0_0_0_1px_#5F6794]"
         }`}
       >
         <span
-          className={`font-heading text-[clamp(3rem,8vw,6rem)] font-extrabold leading-none ${hit ? "text-butter" : "text-white"}`}
+          className={`font-heading text-[clamp(4rem,11vw,14rem)] font-extrabold leading-none ${hit ? "text-butter" : "text-white"}`}
         >
           {w}
         </span>
@@ -298,7 +298,7 @@ export function BoardView({ id }: { id: number }) {
         onLeave={leave}
       />
       <div className="flex flex-wrap items-center justify-between gap-3 px-6 pt-5">
-        <PageTitle className="text-xl font-bold text-[#D5DBF7]" title={a.title}>
+        <PageTitle className="text-2xl font-bold text-[#D5DBF7] outline-none" title={a.title}>
           {walls.length ? walls.join(" or ") : a.title}
         </PageTitle>
         <div className="flex flex-wrap items-center gap-2">
@@ -309,16 +309,11 @@ export function BoardView({ id }: { id: number }) {
           >
             {clock(left)}
           </span>
-          <button
-            type="button"
-            className={quiet}
-            aria-label="Smaller text"
-            onClick={() => step(-1)}
-          >
-            A-
+          <button type="button" className={quiet} onClick={() => step(-1)}>
+            A-<span className="sr-only"> smaller text</span>
           </button>
-          <button type="button" className={quiet} aria-label="Bigger text" onClick={() => step(1)}>
-            A+
+          <button type="button" className={quiet} onClick={() => step(1)}>
+            A+<span className="sr-only"> bigger text</span>
           </button>
           <button
             type="button"
@@ -344,7 +339,7 @@ export function BoardView({ id }: { id: number }) {
               <Word
                 word={item.word}
                 mark={correct}
-                className="font-heading text-[clamp(4rem,14vw,10rem)] font-extrabold leading-none"
+                className="font-heading text-[clamp(5rem,16vw,20rem)] font-extrabold leading-none"
               />
               <span className="inline-flex min-h-[3.5rem] items-center gap-2 rounded-full bg-butter px-6 text-2xl font-bold text-ink">
                 <Icon name="check" className="h-6 w-6" />
@@ -355,7 +350,7 @@ export function BoardView({ id }: { id: number }) {
             <>
               <span
                 aria-hidden="true"
-                className="font-heading text-[clamp(4rem,14vw,9rem)] font-extrabold leading-none text-[#5F6794]"
+                className="font-heading text-[clamp(5rem,16vw,16rem)] font-extrabold leading-none text-[#5F6794]"
               >
                 ?
               </span>

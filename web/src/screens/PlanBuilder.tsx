@@ -127,8 +127,8 @@ export default function PlanBuilder() {
             </Field>
             <Field
               id="plan-group"
-              label="For which group?"
-              hint="The grade, taught skills and what worked come from the group."
+              label="For which class?"
+              hint="The grade, taught skills and what worked come from the class."
             >
               <select
                 id="plan-group"
@@ -136,7 +136,7 @@ export default function PlanBuilder() {
                 onChange={(e) => setGroupId(e.target.value ? Number(e.target.value) : null)}
                 className={inputClass()}
               >
-                <option value="">No group (choose a grade)</option>
+                <option value="">No class (choose a grade)</option>
                 {groups.map((x) => (
                   <option key={x.id} value={x.id}>
                     {x.name}, {gradeLabel(x.grade).toLowerCase()}

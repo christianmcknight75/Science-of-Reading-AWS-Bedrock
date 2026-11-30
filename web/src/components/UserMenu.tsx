@@ -7,9 +7,9 @@ import { Icon } from "./Icon";
 import { Mascot } from "./Mascot";
 
 const SIZES = [
-  ["normal", "A-", "Smaller text"],
-  ["large", "A", "Bigger text"],
-  ["xl", "A+", "Biggest text"],
+  ["normal", "A-", "smaller text"],
+  ["large", "A", "bigger text"],
+  ["xl", "A+", "biggest text"],
 ] as const;
 
 function Row({
@@ -151,7 +151,6 @@ export function UserMenu() {
                 <button
                   key={v}
                   type="button"
-                  aria-label={label}
                   aria-pressed={settings.textSize === v}
                   onClick={() => set("textSize", v)}
                   className={`min-h-target min-w-target rounded-tile text-sm font-bold ${
@@ -161,6 +160,7 @@ export function UserMenu() {
                   }`}
                 >
                   {t}
+                  <span className="sr-only"> {label}</span>
                 </button>
               ))}
             </div>

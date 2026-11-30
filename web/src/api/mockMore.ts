@@ -137,7 +137,7 @@ export async function getGrades(): Promise<{ enabled: Grade[] }> {
 }
 export async function getSettings(): Promise<Settings> {
   await delay();
-  return load().settings;
+  return { ...load().settings };
 }
 export async function putSettings(b: SettingsBody): Promise<Settings> {
   await delay();
@@ -157,7 +157,7 @@ export async function putSettings(b: SettingsBody): Promise<Settings> {
   if (b.voice_input !== undefined && voiceOn()) m.settings.voice_input = b.voice_input;
   if (b.helper_name || b.helper_color || b.answer_style) m.helper_saved = true;
   save();
-  return m.settings;
+  return { ...m.settings };
 }
 export async function getOnboarding(): Promise<Onboarding> {
   await delay();
@@ -225,14 +225,17 @@ function weeksOf(first: Date, pattern: readonly number[], scale: number): Week[]
   let i = 0;
   while (start <= last) {
     const toSunday = (7 - start.getDay()) % 7; // days until Sunday
-    const end = new Date(Math.min(+new Date(start.getTime() + toSunday * 864e5), +last));
+    const end = new Date(start);
+    end.setDate(end.getDate() + toSunday); // calendar days, so a clock change cannot shift a week
+    if (end > last) end.setTime(last.getTime());
     const mon = start.toLocaleDateString("en-US", { month: "short" });
     out.push({
       label: `${mon} ${start.getDate()}${end > start ? `–${end.getDate()}` : ""}`,
-      start: start.toISOString().slice(0, 10),
+      start: `${start.getFullYear()}-${String(start.getMonth() + 1).padStart(2, "0")}-${String(start.getDate()).padStart(2, "0")}`,
       count: Math.round(pattern[i % pattern.length] * scale),
     });
-    start = new Date(end.getTime() + 864e5);
+    start = new Date(end);
+    start.setDate(start.getDate() + 1);
     i++;
   }
   return out;

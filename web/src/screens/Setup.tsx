@@ -90,11 +90,11 @@ function SetupForm({ onboarding, reload }: { onboarding: Onboarding; reload: () 
               key={v}
               type="button"
               aria-pressed={settings.textSize === v}
-              aria-label={["Smaller text", "Bigger text", "Biggest text"][i]}
               onClick={() => set("textSize", v)}
               className={`min-h-target min-w-target rounded-tile text-sm font-bold ${settings.textSize === v ? "bg-ink text-white" : "hover:bg-tint"}`}
             >
               {["A-", "A", "A+"][i]}
+              <span className="sr-only"> {["smaller", "bigger", "biggest"][i]} text</span>
             </button>
           ))}
           <span className="px-2 font-semibold text-ink">English</span>
