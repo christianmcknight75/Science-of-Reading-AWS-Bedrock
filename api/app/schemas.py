@@ -34,6 +34,9 @@ class Passage:
     randomized: bool | None = None
     sample_size: int | None = None
     has_comparison_group: bool | None = None
+    # CC BY-NC-ND sources (decision 2026-11-29): usable only as an exact quotation with credit.
+    quote_only: bool = False
+    attribution: str | None = None
 
 
 @dataclass(frozen=True)
@@ -41,6 +44,7 @@ class Claim:
     text: str
     passage_ids: list[str]
     quote: str
+    quote_only: bool = False  # text is the passage's exact words in quotation marks + attribution
 
 
 @dataclass(frozen=True)
@@ -66,6 +70,7 @@ class AskRequest(BaseModel):
 class ResearchClaim(BaseModel):
     text: str
     citations: list[int]
+    quote_only: bool = False  # text is an exact quotation, shown in quotation marks with credit
 
 
 class SourceOut(BaseModel):
@@ -78,6 +83,8 @@ class SourceOut(BaseModel):
     page: str | None
     passage_text: str
     quote: str | None = None
+    quote_only: bool = False  # CC BY-NC-ND: only ever shown as an exact quotation
+    attribution: str | None = None
 
 
 class StepOut(BaseModel):

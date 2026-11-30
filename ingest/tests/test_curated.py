@@ -142,3 +142,106 @@ def test_candidate_entries_are_suggestions_and_never_loaded(
     report = load_curated(conn, f)
     after = conn.execute("SELECT count(*) FROM sources").fetchone()
     assert report["suggested"] == ["cand_1"] and before == after
+
+
+def test_quote_only_goes_to_the_review_queue_but_permission_stays_on_hold(
+    conn: psycopg.Connection[Any], tmp_path: Path
+) -> None:
+    f = tmp_path / "c.yaml"
+    f.write_text(
+        """
+sources:
+  - {id: t_qo, title: "Quote Only Paper", license: "cc-by-nc-nd", status: quote_only}
+  - {id: t_perm, title: "Permission Paper", status: permission, contact: "Publisher"}
+"""
+    )
+    rep = load_curated(conn, f)
+    qo = rows(conn, "t_qo")
+    assert qo[0] == "candidate" and qo[5] == "quote_only"  # waits for a person; never auto-approved
+    assert rep["added"] == ["t_qo -> " + _sid(conn, "t_qo")]
+    perm = rows(conn, "t_perm")
+    assert perm[0] == "rejected" and perm[5] == "permission"  # still can never reach the corpus
+    assert len(rep["on_hold"]) == 1
+
+
+def _sid(conn: psycopg.Connection[Any], curated_id: str) -> str:
+    r = conn.execute(
+        "SELECT source_id FROM sources WHERE curated_id = %s", (curated_id,)
+    ).fetchone()
+    assert r is not None
+    return str(r[0])
+
+
+def test_explicit_pdf_url_is_used_when_the_link_is_a_landing_page(
+    conn: psycopg.Connection[Any], tmp_path: Path
+) -> None:
+    f = tmp_path / "c.yaml"
+    f.write_text(
+        """
+sources:
+  - {id: t_pdf, title: "Guide With Landing Page", url: "https://x.gov/guide/17",
+     pdf_url: "https://x.gov/docs/guide17.pdf", status: ready, source_type: practice_guide}
+"""
+    )
+    load_curated(conn, f)
+    r = rows(conn, "t_pdf")
+    assert r[2] == "https://x.gov/docs/guide17.pdf" and r[3] == "https://x.gov/guide/17"
+
+
+def _entry(license: str) -> str:
+    return (
+        "sources:\n"
+        f"  - {{id: t_lic, title: 'Licence Paper', publisher: 'Pub', year: 2024, "
+        f"url: 'https://x.gov/p', license: '{license}', status: ready}}\n"
+    )
+
+
+def _license_and_attribution(conn: psycopg.Connection[Any]) -> tuple[Any, Any]:
+    r = conn.execute(
+        "SELECT license, attribution FROM sources WHERE curated_id = 't_lic'"
+    ).fetchone()
+    assert r is not None
+    return r[0], r[1]
+
+
+def test_rerun_refreshes_licence_text_for_sources_nobody_has_decided(
+    conn: psycopg.Connection[Any], tmp_path: Path
+) -> None:
+    f = tmp_path / "c.yaml"
+    f.write_text(_entry("not confirmed"))
+    load_curated(conn, f)
+    f.write_text(_entry("CC BY-NC 4.0"))
+    load_curated(conn, f)
+    lic, attribution = _license_and_attribution(conn)
+    assert lic == "CC BY-NC 4.0"
+    assert attribution.endswith("Licence: CC BY-NC 4.0.")  # the loader's own text stays current
+
+
+def test_rerun_keeps_an_attribution_a_person_edited(
+    conn: psycopg.Connection[Any], tmp_path: Path
+) -> None:
+    f = tmp_path / "c.yaml"
+    f.write_text(_entry("not confirmed"))
+    load_curated(conn, f)
+    conn.execute("UPDATE sources SET attribution = 'My own credit line.' WHERE curated_id='t_lic'")
+    f.write_text(_entry("CC BY-NC 4.0"))
+    load_curated(conn, f)
+    assert _license_and_attribution(conn) == ("CC BY-NC 4.0", "My own credit line.")
+
+
+def test_rerun_never_touches_the_licence_of_a_source_a_person_decided_then_reopened(
+    conn: psycopg.Connection[Any], tmp_path: Path
+) -> None:
+    f = tmp_path / "c.yaml"
+    f.write_text(_entry("not confirmed"))
+    load_curated(conn, f)
+    store.audit_context(conn, "tester", "simulate a decision")
+    conn.execute("UPDATE sources SET status = 'rejected' WHERE curated_id = 't_lic'")
+    store.audit_context(conn, "tester", "reopen it")
+    conn.execute(
+        "UPDATE sources SET status = 'candidate', license = 'Reviewer wrote this' "
+        "WHERE curated_id = 't_lic'"
+    )
+    f.write_text(_entry("CC BY-NC 4.0"))
+    load_curated(conn, f)
+    assert _license_and_attribution(conn)[0] == "Reviewer wrote this"

@@ -4,10 +4,12 @@ Nothing here approves anything, and a decision a human already made is never cha
 is already approved or rejected only gets its curation metadata attached (and any disagreement is
 reported). A human still attaches the license snapshot and clicks Approve in the admin page.
 
-  ready / verify      -> status 'candidate' (shows in the review queue)
+  ready / verify / quote_only -> status 'candidate' (shows in the review queue). quote_only
+                         (CC BY-NC-ND, decision 2026-11-29) keeps curation_status 'quote_only':
+                         once a person approves it, answers may only quote it word for word.
   candidate           -> NOT loaded. Only suggested; licence review decides if 'ready'
-  permission / quote_only -> status 'rejected' with an ON HOLD note, so they can never reach the
-                         corpus but stay visible. Re-open them by deciding the question, then
+  permission          -> status 'rejected' with an ON HOLD note, so it can never reach the
+                         corpus but stays visible. Re-open it by getting permission, then
                          changing the status in the YAML and re-running.
 """
 
@@ -25,10 +27,9 @@ import yaml
 from .store import audit_context
 
 CURATED_FILE = Path(__file__).resolve().parent.parent / "curated_sources.yaml"
-HOLD = {"permission", "quote_only"}
+HOLD = {"permission"}
 HOLD_TEXT = {
     "permission": "ON HOLD: rights reserved. Ask the publisher/authors for permission first.",
-    "quote_only": "ON HOLD: CC BY-NC-ND. Waiting on the team's no-derivatives decision.",
 }
 
 
@@ -75,12 +76,33 @@ def default_attribution(entry: dict[str, Any]) -> str:
 
 def _prefill(conn: psycopg.Connection[Any], entry: dict[str, Any]) -> None:
     """Fill the review form's attribution and reviewer notes for a source still waiting for review.
-    Never overwrites text a person already wrote; never touches decided sources."""
+    Never overwrites text a person already wrote; never touches decided sources.
+
+    For a source nobody has ever decided, the licence text is also refreshed from the list (it is
+    only a pre-fill until a person approves), and so is an attribution that is still exactly the
+    text this loader generated from the old values. Anything a person edited stays as it is."""
     conn.execute(
         """UPDATE sources SET attribution = COALESCE(NULLIF(attribution, ''), %s),
              reviewer_notes = COALESCE(NULLIF(reviewer_notes, ''), %s)
            WHERE curated_id = %s AND status = 'candidate'""",
         (default_attribution(entry), entry.get("review_note") or None, entry["id"]),
+    )
+    row = conn.execute(
+        """SELECT source_id, title, publisher, year, url, license, attribution FROM sources
+           WHERE curated_id = %s AND status = 'candidate'
+             AND NOT EXISTS (SELECT 1 FROM source_audit a WHERE a.source_id = sources.source_id
+                             AND a.from_status IN ('approved', 'rejected'))""",
+        (entry["id"],),
+    ).fetchone()
+    if row is None or not entry.get("license"):
+        return
+    sid, title, publisher, year, url, old_license, attribution = row
+    old = {"title": title, "publisher": publisher, "year": year, "url": url, "license": old_license}
+    if attribution == default_attribution(old):  # still the loader's own text: keep it current
+        attribution = default_attribution(entry)
+    conn.execute(
+        "UPDATE sources SET license = %s, attribution = %s WHERE source_id = %s",
+        (entry["license"], attribution, sid),
     )
 
 
@@ -112,13 +134,14 @@ def load_curated(conn: psycopg.Connection[Any], path: Path = CURATED_FILE) -> di
                               "conflicts": []}  # fmt: skip
     for e in entries:
         cur = e["status"]
-        if cur not in {"ready", "verify", "candidate"} | HOLD:
+        if cur not in {"ready", "verify", "candidate", "quote_only"} | HOLD:
             raise ValueError(f"{e['id']}: unknown status {cur!r}")
         if cur == "candidate":  # only suggested: nothing is loaded until the licence review
             report.setdefault("suggested", []).append(e["id"])
             continue
         title = html.unescape(e["title"])
         url, pdf_url, doi = _url_fields(e.get("url"))
+        pdf_url = e.get("pdf_url") or pdf_url  # an explicit PDF link wins over a landing-page url
         held = cur in HOLD
         role = e.get("evidence_role") or (
             "summary" if e.get("source_type") == "government_guide" else "primary"
