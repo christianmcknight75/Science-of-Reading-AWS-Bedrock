@@ -52,11 +52,11 @@ export class ApiError extends Error {
 
 async function check(r: Response): Promise<Response> {
   if (r.ok) return r;
-  let problems = [`Request failed (${r.status})`];
   if (r.status === 401) {
     clearToken(); // expired or signed out: the app returns to the sign-in screen
     window.dispatchEvent(new Event("rh-signed-out"));
   }
+  let problems = [`Request failed (${r.status})`];
   try {
     const body = await r.json();
     if (Array.isArray(body.detail)) {

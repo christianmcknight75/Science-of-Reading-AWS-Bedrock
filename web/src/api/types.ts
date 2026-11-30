@@ -339,6 +339,8 @@ export interface PlanSection {
   text: string;
   minutes: number | null;
   citations: number[];
+  /** A short script to say aloud: timed suggestion steps only, never research. */
+  say_this?: string | null;
 }
 export interface Change {
   type: "accommodation" | "modification";

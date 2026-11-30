@@ -246,3 +246,6 @@ Step 0 result: no teammate frontend code exists anywhere (Christian McKnight's c
 - **Wireframe vs rules:** Home has no Home nav item (logo is Home); wireframe "Grades K-5" is now "Grades K-3"; wireframe says "Wren" colour as four pastel dots, ours are the five checked colours; wireframe shows the school name beside the teacher's name.
 - **Two-screen board** uses a BroadcastChannel between two windows on the same computer; nothing leaves the device.
 
+## 2026-11-30 - Plan page and real-mode run (frontend)
+- **Say this and jump list.** A timed plan step shows its script in a separate "Say this" block with Hear it (browser voice); never inside a "Research says" block. "Sections in your template" lists every section; an empty one says "(empty)" in words, not only colour. A chip moves focus to that section's heading.
+- **Bug fixed (found only in real mode).** The class list loaded once at start-up while signed out, so after a normal sign-in the sidebar, class switcher and "Build the activity" stayed empty until a refresh. It now loads for the signed-in teacher and is dropped on sign-out. Mock mode hid it because the mock list needs no token; the real-mode e2e now checks it.
