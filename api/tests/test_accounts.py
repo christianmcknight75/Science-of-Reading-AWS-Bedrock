@@ -291,7 +291,7 @@ def test_approval_is_audited_and_the_invite_is_stored_only_as_a_hash(
         == 409
     )
     done = client.get("/api/admin/access-requests?status=approved", headers=admin).json()
-    assert done[0]["decided_by"] == ADMIN_EMAIL
+    assert next(d for d in done if d["request_id"] == rid)["decided_by"] == ADMIN_EMAIL
 
 
 def test_deny_needs_a_reason_and_is_audited(client: TestClient, db: Any) -> None:
