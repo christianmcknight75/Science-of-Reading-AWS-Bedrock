@@ -237,6 +237,59 @@ sources:
   - { id: pennell_2024, title: "A Healthy Diet for Beginning Readers: Decodable Texts as Part of a Comprehensive Literacy Program", license: "cc-by-nc-nd-4.0", status: quote_only }
   - { id: beginning_texts_2024, title: "Enhancing Opportunities for Decoding and Knowledge Building through Beginning Texts", license: "cc-by-nc-nd", status: quote_only }
 
+  # ---------- Added 2026-11-29 (dyslexia and multicomponent reading intervention studies) ----------
+  # Licence evidence for these five: docs/license_snapshots/2026-11-29_licence_checks.md
+  - id: austin_2022_wr_wm_dyslexia
+    title: "Austin, Vaughn, Clemens, Pustejovsky & Boucher (2022). Scientific Studies of Reading 26(3), 204-222"
+    url: "https://doi.org/10.1080/10888438.2021.1947294"
+    license: "publisher copyright; the PMC copy is an author manuscript"
+    status: permission
+    jurisdiction: US
+    source_type: study
+    contact: "Taylor & Francis / the authors"
+    note: "Grades 4-5, out of scope until grades 4-5 are enabled (config/grades.yaml, OPEN_QUESTIONS 35). Publisher copyright; the PMC copy is an author manuscript."
+
+  - id: burke_2023_ebd_ld_review
+    title: "Burke, Boon, Bowman-Perrott & Hatton (2023). Learning Disabilities: A Contemporary Journal 21(2), 87-110"
+    url: "https://eric.ed.gov/?id=EJ1399547"
+    license: "none stated on ERIC"
+    status: permission
+    jurisdiction: US
+    source_type: study
+    contact: "Learning Disabilities Worldwide"
+    note: "No licence on ERIC. Ask Learning Disabilities Worldwide."
+
+  - id: lindstrom_sandahl_2023_phonics_rct
+    title: "Lindstrom-Sandahl, Elwer, Samuelsson & Danielsson (2023). Dyslexia: effects of a phonics intervention in a randomized controlled study in Swedish second-grade students at risk of reading difficulties"
+    url: "https://doi.org/10.1002/dys.1751"
+    license: "not confirmed. Publisher page blocked automated access (HTTP 403 on 2026-11-29). Crossref, deposited by the publisher, says CC BY-NC 4.0"
+    status: verify
+    jurisdiction: SE
+    source_type: study
+    note: "Swedish context: answers must say so. Stays verify: the publisher page could not be opened, and if Crossref is right the licence is non-commercial (CC BY-NC), which needs the team's decision, not a plain CC BY approval. Evidence: docs/license_snapshots/2026-11-29_licence_checks.md"
+
+  - id: downing_2026_multicomponent_rct
+    title: "Downing, Clark, Evans-Jones, Cartin, Smith, Hulme & Jones (2026). Decoding and vocabulary improvements mediate sustained gains in reading comprehension: a randomised controlled trial of a multicomponent reading intervention. Journal of Child Psychology and Psychiatry"
+    url: "https://doi.org/10.1111/jcpp.70159"
+    license: "not confirmed. Repository (https://eprints.whiterose.ac.uk/id/eprint/240078/) says CC-BY 2.5 and lists two versions (cc_by and CC-BY 2.5); Crossref says CC BY 4.0; publisher page blocked (HTTP 403 on 2026-11-29)"
+    status: verify
+    jurisdiction: UK
+    source_type: study
+    note: "UK study, ages 7-9: answers must say UK. Stays verify: the publisher page could not be opened and the repository and publisher metadata give different CC BY versions. Evidence: docs/license_snapshots/2026-11-29_licence_checks.md"
+
+  - id: rel_central_2026_dyslexic_characteristics
+    title: "Tip Sheet: Understanding and Teaching Students with Dyslexic Characteristics"
+    publisher: "REL Central, Institute of Education Sciences (NCEE), U.S. Department of Education"
+    year: 2026
+    url: "https://ies.ed.gov/sites/default/files/rel-central/document/2026/07/REL-CE-DyslexicCharacteristicsTips.pdf"
+    license: "public-domain (U.S. federal REL work; the IES page and the PDF state no restriction)"
+    status: ready
+    jurisdiction: US
+    source_type: government_guide
+    priority: 2
+    used_for: [qa, lesson_check]
+    note: "Licence checked 2026-11-29: IES resource page (https://ies.ed.gov/use-work/resource-library/resource/fact-sheetinfographicfaq/tip-sheet-understanding-and-teaching-students-dyslexic-characteristics) has no licence statement, so the federal-work rule applies. The PDF is dated July 2026, the page says August 2026. Snapshot note: docs/license_snapshots/2026-11-29_licence_checks.md"
+
   # ---------- Candidates (added 2026-11-28 from the retrieval eval; licence review pending) ----------
   # Gaps seen when reading the top passages for the 92-question set (see docs/DECISIONS.md, 2026-11-28):
   #   - spelling and writing instruction (c03, q16)
