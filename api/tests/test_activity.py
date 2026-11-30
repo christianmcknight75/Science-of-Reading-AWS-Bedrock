@@ -91,7 +91,7 @@ def test_no_admin_route_returns_a_teachers_activity(session: Session, db: Any) -
     seed(db, A, "question", datetime.now(UTC).strftime("%Y-%m-%d"), topics=["Secret topic"],
          standard=None)  # fmt: skip
     admin: TestClient = session.as_("admin@district.example")
-    paths = [p for r in app.routes if (p := getattr(r, "path", "")).startswith("/api/admin")]
+    paths = [p for p in app.openapi()["paths"] if p.startswith(("/admin", "/api/admin"))]
     assert paths, "expected admin routes"
     for path in paths:
         if "{" in path:
