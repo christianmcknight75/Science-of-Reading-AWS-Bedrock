@@ -559,6 +559,7 @@ class SavedIn(BaseModel):
     kind: Literal["story", "answer"]
     title: str = Field(min_length=1, max_length=120)
     payload: dict[str, Any]
+    grade: Grade | None = None  # for the grade filter in My learning
 
 
 class SavedOut(BaseModel):
@@ -570,12 +571,17 @@ class SavedOut(BaseModel):
 
 
 def save_item(
-    conn: psycopg.Connection[dict[str, Any]], owner: str, kind: str, title: str, payload: Any
+    conn: psycopg.Connection[dict[str, Any]],
+    owner: str,
+    kind: str,
+    title: str,
+    payload: Any,
+    grade: str | None = None,
 ) -> int:
     row = conn.execute(
-        "INSERT INTO saved_items (owner, kind, title, payload) VALUES (%s, %s, %s, %s::jsonb) "
-        "RETURNING id",
-        (owner, kind, title[:120], json.dumps(payload)),
+        "INSERT INTO saved_items (owner, kind, title, payload, grade) "
+        "VALUES (%s, %s, %s, %s::jsonb, %s) RETURNING id",
+        (owner, kind, title[:120], json.dumps(payload), grade),
     ).fetchone()
     if row is None:
         raise RuntimeError("the database returned no row")
@@ -608,7 +614,7 @@ def create_saved(body: SavedIn, user: User, conn: Conn, red: Red) -> SavedOut:
         raise HTTPException(422, "Please check what you entered and try again.") from exc
     if not _sources_match_library(conn, model.sources):
         raise HTTPException(422, "Those sources do not match my library, so I can't save them.")
-    sid = save_item(conn, user, body.kind, title, model.model_dump())
+    sid = save_item(conn, user, body.kind, title, model.model_dump(), body.grade)
     conn.commit()
     return get_saved(sid, user, conn)
 

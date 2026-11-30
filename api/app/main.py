@@ -15,6 +15,7 @@ from .config import get_settings
 from .features_api import router as features_router
 from .grades import router as grades_router
 from .groups import router as groups_router
+from .learning import router as learning_router
 from .library import router as library_router
 from .me import router as me_router
 from .plans import router as plans_router
@@ -38,6 +39,7 @@ app.include_router(library_router)
 app.include_router(check_mine_router)
 app.include_router(plans_router)
 app.include_router(me_router)
+app.include_router(learning_router)
 app.include_router(behaviors_router)
 app.include_router(activities_router)
 app.include_router(templates_router)
