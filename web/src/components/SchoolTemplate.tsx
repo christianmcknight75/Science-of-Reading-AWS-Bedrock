@@ -68,16 +68,13 @@ export function SchoolTemplate({ onChange }: { onChange?: (t: T | null) => void 
           id="school-file"
           type="file"
           accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-          className="sr-only"
+          hidden
+          tabIndex={-1}
           onChange={(e) => void pick(e.target.files?.[0])}
         />
-        <label
-          htmlFor="school-file"
-          className="inline-flex min-h-target cursor-pointer items-center gap-2 rounded-row bg-surface px-4 font-semibold shadow-[inset_0_0_0_1px_var(--color-control-border)] has-[:focus-visible]:outline"
-        >
-          <Icon name="plus" className="h-4 w-4" />
+        <Button icon="plus" onClick={() => input.current?.click()} disabled={busy}>
           {mine ? "Upload a different one" : "Upload your template"}
-        </label>
+        </Button>
         {mine && (
           <Button
             variant="quiet"

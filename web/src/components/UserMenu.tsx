@@ -110,7 +110,7 @@ export function UserMenu() {
         >
           {initials}
         </span>
-        <span className="hidden leading-tight sm:block">
+        <span className="sr-only leading-tight sm:not-sr-only sm:block">
           <span className="block text-sm font-bold">{user.name}</span>
           <span className="block text-xs text-muted">{user.district}</span>
         </span>

@@ -75,7 +75,7 @@ test("Behavior and Progress are off: not in the navigation, not on Home", async 
   await fast(page);
   await page.goto("/#/");
   const nav = page.getByRole("navigation", { name: "Main" });
-  await expect(nav.getByRole("link", { name: "Behavior" })).toHaveCount(0);
+  await expect(nav.getByRole("link", { name: "Behavior", exact: true })).toHaveCount(0);
   await expect(page.getByRole("link", { name: /progress/i })).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Behavior" })).toHaveCount(0);
 });
