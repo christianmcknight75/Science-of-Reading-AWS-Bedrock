@@ -612,6 +612,8 @@ const CHANGES: Record<string, [Adaptation["changes"][number]["type"], string][]>
     ["accommodation", "Have students write their own sentence with the target words."],
   ],
 };
+const sayThis = (k: string, step: string) =>
+  `For ${step.toLowerCase()}: today we are learning ${k || "a new pattern"}. Watch my mouth, then you try it.`;
 const TEXT: Record<string, (skill: string) => string> = {
   objective: (k) => `Students will read and spell words with ${k}, 8 of 10 correct.`,
   assessment: () => "Listen to each student read 4 words aloud, then have them spell 2.",
@@ -689,6 +691,7 @@ function buildPlan(id: number, req: PlanRequest, builtFrom: string): LessonPlan 
       text,
       minutes: ts.minutes,
       citations: [],
+      say_this: ts.minutes && text ? sayThis(skill, ts.heading) : null,
     });
   }
   const profiles = req.profiles?.length ? req.profiles : ["whole_class" as Profile];

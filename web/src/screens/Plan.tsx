@@ -16,6 +16,7 @@ import { navigate } from "../app/router";
 import { TopBar } from "../app/Shell";
 import { Icon } from "../components/Icon";
 import { PageHero } from "../components/PageHero";
+import { ReadAloud } from "../components/ReadAloud";
 import { Citations, SourceList, SourcesScope } from "../components/Sources";
 import { BackLink, Badge, Button, Card, ErrorMessage, ExampleChip } from "../components/ui";
 import { apiMessage } from "../lib/apiMessage";
@@ -65,7 +66,11 @@ function StepCard({
       </span>
       <Card as="article" aria-labelledby={`step-${s.id}`} className="rh-rise min-w-0 flex-1 !p-5">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h3 id={`step-${s.id}`} className="font-heading text-lg font-bold tracking-[-0.01em]">
+          <h3
+            id={`step-${s.id}`}
+            tabIndex={-1}
+            className="scroll-mt-24 font-heading text-lg font-bold tracking-[-0.01em] outline-offset-4"
+          >
             <span className="sr-only">Step {n}: </span>
             {s.heading}
           </h3>
@@ -120,6 +125,15 @@ function StepCard({
               <p className="mt-2 whitespace-pre-line text-[15px] leading-relaxed">{s.text}</p>
             ) : (
               <p className="mt-2 text-muted">Nothing here yet. Add your own.</p>
+            )}
+            {s.say_this && (
+              <div className="mt-3 rounded-row bg-warm p-3">
+                <p className="flex items-center justify-between gap-3 text-xs font-bold uppercase tracking-wide text-notice-text">
+                  <span>Say this</span>
+                  <ReadAloud text={s.say_this} label="Hear it" />
+                </p>
+                <p className="mt-1 text-[15px] leading-relaxed">“{s.say_this}”</p>
+              </div>
             )}
             <div className="mt-3 flex flex-wrap items-center gap-2">
               <Badge tone="plain">Our suggestion</Badge>
@@ -185,6 +199,48 @@ function Check({ result }: { result: CheckResult | null }) {
           <p className="mt-3 text-sm text-muted">{result.note}</p>
         </>
       )}
+    </Card>
+  );
+}
+
+/** "Sections in your template": jump to a step; an empty one is named, not only coloured. */
+function SectionsJump({ steps }: { steps: PlanSection[] }) {
+  function jump(id: string) {
+    const el = document.getElementById(`step-${id}`);
+    if (!el) return;
+    el.scrollIntoView({ block: "start" }); // instant: no motion to switch off
+    el.focus({ preventScroll: true });
+  }
+  const empty = steps.filter((s) => !s.text.trim()).length;
+  return (
+    <Card aria-labelledby="jump-h" className="rh-rise no-print">
+      <h2 id="jump-h" className="font-heading text-xl font-extrabold tracking-[-0.02em]">
+        Sections in your template
+      </h2>
+      <p className="mt-1 text-sm text-muted">
+        All {steps.length} are kept in your order.{" "}
+        {empty > 0
+          ? `${empty} ${empty === 1 ? "is" : "are"} empty. Choose one to jump to it.`
+          : "Choose one to jump to it."}
+      </p>
+      <ul className="mt-3 flex flex-wrap gap-2">
+        {steps.map((s) => {
+          const none = !s.text.trim();
+          return (
+            <li key={s.id}>
+              <button
+                type="button"
+                onClick={() => jump(s.id)}
+                className={`inline-flex min-h-target items-center gap-1 rounded-full px-3 text-sm font-semibold ${none ? "bg-warn-bg text-warn" : "bg-tint-2 text-ink-soft hover:bg-tint"}`}
+              >
+                {none && <Icon name="warn" className="h-4 w-4" />}
+                {s.heading}
+                {none && <span className="font-normal"> (empty)</span>}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
     </Card>
   );
 }
@@ -443,6 +499,7 @@ export default function Plan({ id }: { id: number }) {
 
         <div className="flex flex-col gap-[14px]">
           <Check result={check} />
+          {!adapt && <SectionsJump steps={steps} />}
           <Card aria-labelledby="tpl-h" className="rh-rise">
             <h2 id="tpl-h" className="font-heading text-xl font-extrabold tracking-[-0.02em]">
               Template

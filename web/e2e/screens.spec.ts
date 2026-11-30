@@ -351,6 +351,31 @@ test("Plan a lesson from a group: built from, research vs suggestion, check, edi
   await expect(page.getByRole("link", { name: /vowel teams ai and ay/ })).toBeVisible();
 });
 
+test("Plan: Say this cards and the sections jump list (keyboard, empty sections named)", async ({
+  page,
+}) => {
+  await fast(page);
+  await page.goto("/#/plans/1");
+  // a Say this script sits inside a step, apart from the research block, with a Hear it button
+  const say = page.getByText("Say this", { exact: true }).first();
+  await expect(say).toBeVisible();
+  await expect(page.getByRole("button", { name: "Hear it" }).first()).toBeVisible();
+  await expect(page.locator(".bg-info-bg").getByText("Say this")).toHaveCount(0); // never research
+  // the jump list names every section; empty ones say so in words
+  const jump = page.getByRole("heading", { name: "Sections in your template" });
+  await expect(jump).toBeVisible();
+  const card = page.locator("section, div").filter({ has: jump }).last();
+  const empty = card.getByRole("button", { name: /\(empty\)/ }).first();
+  await expect(empty).toBeVisible();
+  // keyboard: Enter on a chip moves focus to that section's heading
+  const first = card.getByRole("button").first();
+  await first.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("h3:focus")).toHaveCount(1);
+  await expectNoSeriousViolations(page);
+  await expectTargets(page);
+});
+
 test("Plan: Word export explains itself in example mode", async ({ page }) => {
   await fast(page);
   await page.goto("/#/plans/1");
