@@ -172,10 +172,13 @@ export function TopBar({ children }: { children?: ReactNode }) {
 export function Shell({
   children,
   board = false,
+  dark = false,
   bare = false,
 }: {
   children: ReactNode;
   board?: boolean;
+  /** the projector board: its own dark page with its own disclaimer line */
+  dark?: boolean;
   /** public pages (sign in etc.): logo only, no navigation */
   bare?: boolean;
 }) {
@@ -198,26 +201,14 @@ export function Shell({
         <main id="main" tabIndex={-1} className="flex flex-1 flex-col outline-none">
           {children}
         </main>
-        <Footer compact />
+        {!dark && <Footer compact />}
       </div>
     );
   if (bare)
     return (
       <div className="flex min-h-screen flex-col">
         {skip}
-        <header className="flex items-center gap-2.5 px-5 py-4">
-          <Link to="/" className="flex min-h-target items-center gap-2.5">
-            <Mascot size={38} bob={false} testId="mascot-logo" />
-            <span className="font-heading text-lg font-extrabold tracking-[-0.02em]">
-              Reading Helper
-            </span>
-          </Link>
-        </header>
-        <main
-          id="main"
-          tabIndex={-1}
-          className="mx-auto w-full max-w-5xl flex-1 px-4 py-4 outline-none sm:px-6"
-        >
+        <main id="main" tabIndex={-1} className="flex w-full flex-1 flex-col outline-none">
           {children}
         </main>
         <div className="mx-auto w-full max-w-5xl px-4 sm:px-6">

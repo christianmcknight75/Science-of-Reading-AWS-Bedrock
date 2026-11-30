@@ -297,3 +297,13 @@ summary,
 [role="dialog"] {
   overscroll-behavior: contain;
 }
+
+/* Word cards: only on paper */
+.print-only {
+  display: none;
+}
+@media print {
+  .print-only {
+    display: block;
+  }
+}

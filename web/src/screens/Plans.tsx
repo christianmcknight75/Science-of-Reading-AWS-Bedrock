@@ -1,10 +1,10 @@
 import { listPlans, type PlanSummary } from "../api";
-import { Link } from "../app/router";
+import { Link, PageTitle } from "../app/router";
 import { TopBar } from "../app/Shell";
 import { EvidenceLabel } from "../components/EvidenceLabel";
 import { Icon } from "../components/Icon";
-import { PageHero } from "../components/PageHero";
-import { Card, ErrorMessage, LinkButton } from "../components/ui";
+import { SchoolTemplate } from "../components/SchoolTemplate";
+import { Card, ErrorMessage } from "../components/ui";
 import { useAsync } from "../lib/useAsync";
 import { gradeLabel } from "../lib/useTopics";
 
@@ -14,19 +14,35 @@ export default function Plans() {
   return (
     <>
       <TopBar />
-      <PageHero
-        title="Lesson plans"
-        actions={
-          <LinkButton to="/plans/new" variant="primary" icon="plus">
-            Plan a lesson
-          </LinkButton>
-        }
-      >
-        <p>
-          Plans you’ve saved. Each one shows which steps come from research and which are our
-          suggestions.
-        </p>
-      </PageHero>
+      <SchoolTemplate />
+      <section aria-labelledby="what-h" className="rh-rise">
+        <h2 id="what-h" className="mb-2 font-heading text-lg font-bold">
+          What should I do with it?
+        </h2>
+        <div className="grid gap-[14px] sm:grid-cols-2">
+          <Link
+            to="/plans/new"
+            className="rh-card rh-interactive rh-press flex min-h-[110px] flex-col justify-center rounded-card bg-ink p-5 text-white"
+          >
+            <span className="font-heading text-xl font-bold">Draft it with me</span>
+            <span className="text-sm text-white/85">
+              I fill every section, you edit. Research-backed parts are marked.
+            </span>
+          </Link>
+          <Link
+            to="/plans/check"
+            className="rh-card rh-interactive rh-press flex min-h-[110px] flex-col justify-center rounded-card bg-surface p-5"
+          >
+            <span className="font-heading text-xl font-bold">Check what I wrote</span>
+            <span className="text-sm text-muted">
+              You paste your plan, I note what the research supports and what to look at.
+            </span>
+          </Link>
+        </div>
+      </section>
+      <PageTitle className="font-heading text-2xl font-extrabold" title="Lesson plans">
+        Your saved lesson plans
+      </PageTitle>
       {error && <ErrorMessage onRetry={retry}>{error}</ErrorMessage>}
       {loading && (
         <p role="status" className="text-muted">

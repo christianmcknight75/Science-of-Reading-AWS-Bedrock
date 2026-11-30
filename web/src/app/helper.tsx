@@ -40,12 +40,12 @@ const SIZE_OUT = { normal: "medium", large: "large", xl: "xlarge" } as const;
 export function HelperProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth();
   const { settings: local, set } = useSettings();
-  const [server, setServer] = useState<Settings | null>(null);
+  const [loaded, setServer] = useState<Settings | null>(null);
+  const server = user ? loaded : null; // signed out: back to the defaults
   const synced = useRef<string>("");
 
   useEffect(() => {
     if (!user) {
-      setServer(null);
       synced.current = "";
       return;
     }

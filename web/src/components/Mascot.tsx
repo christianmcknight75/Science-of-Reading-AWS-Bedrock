@@ -4,6 +4,7 @@
 // citation or evidence label. Only on sky or white, never on the app's own blues.
 export type MascotState = "idle" | "thinking" | "pointing" | "nothing";
 
+import { HELPER_COLORS } from "../api";
 import { useHelper } from "../app/helper";
 
 const NAVY = "#141B4D";
@@ -17,6 +18,7 @@ export function Mascot({
   className = "",
   bob = true,
   testId = "mascot",
+  color,
 }: {
   state?: MascotState;
   size?: number;
@@ -24,8 +26,12 @@ export function Mascot({
   /** off for the small logo, so it never moves on its own there */
   bob?: boolean;
   testId?: string;
+  /** preview a helper colour (set-up screen) instead of the saved one */
+  color?: string;
 }) {
-  const helper = useHelper();
+  const saved = useHelper();
+  const hex = color ? (HELPER_COLORS.find((c) => c.key === color)?.hex ?? saved.hex) : saved.hex;
+  const helper = { color: color ?? saved.color, hex };
   // The body follows the helper's colour. A Cobalt helper gets midnight wings so the book and
   // wings never blend into the body.
   const body = helper.color === "midnight" ? NAVY : helper.hex;

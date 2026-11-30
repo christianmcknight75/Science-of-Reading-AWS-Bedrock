@@ -42,14 +42,12 @@ export default function SignIn() {
 
   return (
     <AuthLayout
-      eyebrow="Welcome"
-      title={<PageTitle title="Sign in">Sign in to Reading Helper</PageTitle>}
-      intro={
-        <p>
-          Reading Helper is for K&ndash;3 teachers invited by their district. It gives
-          research-based ideas. It never evaluates you or your students.
-        </p>
+      title={
+        <PageTitle title="Sign in" className="">
+          Welcome back
+        </PageTitle>
       }
+      intro={<p>Sign in to pick up your plans and classes.</p>}
     >
       {query.get("signedout") && (
         <p role="status" className="rounded-xl bg-tint p-3 font-semibold">
@@ -116,7 +114,8 @@ export default function SignIn() {
           Don&apos;t have an account?
         </h2>
         <p className="mt-1">
-          Access is by invitation only. Request access and an administrator will review it.
+          Reading Helper is invite only during the pilot. If your district is taking part and you
+          don’t have an account yet, ask for one.
         </p>
         <Link
           to="/request-access"
@@ -134,6 +133,10 @@ export default function SignIn() {
           I have an invite code
         </Link>
       </Card>
+      <p className="text-sm text-muted">
+        Advisory only. Reading Helper never stores student names, scores or work. It does not
+        evaluate teachers.
+      </p>
       {IS_MOCK && (
         <Card aria-labelledby="examples" className="border-dashed">
           <h2 id="examples" className="font-heading text-base font-semibold">

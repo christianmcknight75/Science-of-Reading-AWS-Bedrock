@@ -8,17 +8,18 @@ import RequestAccess from "./screens/auth/RequestAccess";
 import { AcceptInvite, ForgotPassword, ForgotSent, RequestReceived } from "./screens/auth/Simple";
 import { flags } from "./app/flags";
 import { Shell } from "./app/Shell";
-import { Link, match, navigate, PageTitle, useLocation } from "./app/router";
+import { href, Link, match, PageTitle, useLocation } from "./app/router";
 import { SettingsProvider } from "./app/settings";
 import { lazy, Suspense } from "react";
 import Answer from "./screens/Answer";
 import Group from "./screens/Group";
 import Groups from "./screens/Groups";
-import Library from "./screens/Library";
 import NewGroup from "./screens/NewGroup";
 import Plan from "./screens/Plan";
 import PlanBuilder from "./screens/PlanBuilder";
 import Plans from "./screens/Plans";
+import Setup from "./screens/Setup";
+import PlanCheck from "./screens/PlanCheck";
 import SavedItem from "./screens/SavedItem";
 import Home from "./screens/Home";
 import Refreshers from "./screens/Refreshers";
@@ -28,6 +29,11 @@ import Stuck from "./screens/Stuck";
 import Training from "./screens/Training";
 import TrainingTopic from "./screens/TrainingTopic";
 import MakeStory from "./screens/MakeStory";
+import Activities from "./screens/Activities";
+import { ActivityPage, BoardSetup, BoardView, TeacherView } from "./screens/ActivityBoard";
+import Behaviors from "./screens/Behaviors";
+import Learning from "./screens/Learning";
+import YourActivity from "./screens/YourActivity";
 
 const DesignSheet = import.meta.env.DEV ? lazy(() => import("./dev/DesignSheet")) : null;
 
@@ -53,7 +59,10 @@ function FlaggedOff({ name }: { name: string }) {
   );
 }
 
-function route(path: string, query: URLSearchParams): { node: ReactNode; board?: boolean } {
+function route(
+  path: string,
+  query: URLSearchParams,
+): { node: ReactNode; board?: boolean; dark?: boolean } {
   void query;
   if (path === "/") return { node: <Home /> };
   if (DesignSheet && path === "/design")
@@ -64,6 +73,25 @@ function route(path: string, query: URLSearchParams): { node: ReactNode; board?:
         </Suspense>
       ),
     };
+  if (path === "/activities") return { node: <Activities /> };
+  const bs = match("/activities/:id/board", path);
+  if (bs) return { node: <BoardSetup id={Number(bs.id)} />, board: true, dark: true };
+  const bt = match("/activities/:id/board/teacher", path);
+  if (bt) return { node: <TeacherView id={Number(bt.id)} />, board: true };
+  const bv = match("/activities/:id/board/show", path);
+  if (bv) return { node: <BoardView id={Number(bv.id)} />, board: true, dark: true };
+  const ap = match("/activities/:id", path);
+  if (ap) return { node: <ActivityPage id={Number(ap.id)} /> };
+  if (path === "/behaviors") return { node: <Behaviors /> };
+  if (path === "/learning") return { node: <Redirect to="/learning/saved" /> };
+  const lt = match("/learning/:tab", path);
+  if (lt && ["saved", "trainings", "library"].includes(lt.tab))
+    return { node: <Learning tab={lt.tab as "saved" | "trainings" | "library"} /> };
+  if (path === "/activity") return { node: <YourActivity /> };
+  if (path === "/setup") return { node: <Setup /> };
+  const old = match("/groups/:rest", path);
+  if (path === "/groups" || old)
+    return { node: <Redirect to={`/classes${old ? `/${old.rest}` : ""}`} /> };
   if (path === "/classes" || path === "/teaching" || path === "/teaching/classes")
     return { node: <Groups /> };
   if (path === "/classes/new") return { node: <NewGroup /> };
@@ -72,12 +100,13 @@ function route(path: string, query: URLSearchParams): { node: ReactNode; board?:
   const grp = match("/classes/:id", path);
   if (grp) return { node: <Group id={Number(grp.id)} key={grp.id} /> };
   if (path === "/plans") return { node: <Plans /> };
+  if (path === "/plans/check") return { node: <PlanCheck /> };
   if (path === "/plans/new") return { node: <PlanBuilder /> };
   const pl = match("/plans/:id", path);
   if (pl) return { node: <Plan id={Number(pl.id)} key={pl.id} /> };
   const sv = match("/saved/:id", path);
   if (sv) return { node: <SavedItem id={Number(sv.id)} /> };
-  if (path === "/library") return { node: <Library /> };
+  if (path === "/library") return { node: <Redirect to="/learning/library" /> };
   if (path === "/settings") return { node: <SettingsScreen /> };
   if (path === "/board") return { node: <ClassBoard />, board: true };
   if (path === "/training") return { node: <Training /> };
@@ -118,7 +147,8 @@ function NoAccess() {
 
 function Redirect({ to, query }: { to: string; query?: Record<string, string> }) {
   const q = JSON.stringify(query ?? {});
-  useEffect(() => navigate(to, JSON.parse(q)), [to, q]);
+  // replace, so the back button does not return to the address that only redirects
+  useEffect(() => window.location.replace(href(to, JSON.parse(q))), [to, q]);
   return null;
 }
 
@@ -152,8 +182,12 @@ function Routes() {
   }
   if (path === "/admin")
     return <Shell>{user.role === "admin" ? <AdminPage /> : <NoAccess />}</Shell>;
-  const { node, board } = route(path, query);
-  return <Shell board={board}>{node}</Shell>;
+  const { node, board, dark } = route(path, query);
+  return (
+    <Shell board={board} dark={dark}>
+      {node}
+    </Shell>
+  );
 }
 
 export default function App() {
