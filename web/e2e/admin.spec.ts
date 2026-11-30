@@ -50,7 +50,6 @@ async function mockApi(
   reopened: string[] = [],
   decisionReply?: { status: number; body: unknown },
 ) {
-async function mockApi(page: Page, reopened: string[] = []) {
   await asAdmin(page); // the admin page needs an admin session
   await page.route("http://localhost:8000/**", async (route: Route) => {
     const req = route.request();

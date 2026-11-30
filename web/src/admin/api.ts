@@ -57,7 +57,6 @@ async function check(r: Response): Promise<Response> {
     clearToken(); // expired or signed out: the app returns to the sign-in screen
     window.dispatchEvent(new Event("rh-signed-out"));
   }
-  let msg = `Request failed (${r.status})`;
   try {
     const body = await r.json();
     if (Array.isArray(body.detail)) {
