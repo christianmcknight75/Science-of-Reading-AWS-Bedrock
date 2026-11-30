@@ -6,6 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from .accounts import router as accounts_router
+from .activities import router as activities_router
 from .activity import router as activity_router
 from .admin import router as admin_router
 from .check_mine import router as check_mine_router
@@ -36,6 +37,7 @@ app.include_router(library_router)
 app.include_router(check_mine_router)
 app.include_router(plans_router)
 app.include_router(me_router)
+app.include_router(activities_router)
 app.include_router(templates_router)
 app.include_router(activity_router)
 

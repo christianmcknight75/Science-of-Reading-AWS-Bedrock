@@ -112,7 +112,26 @@ def _plan_sections(properties: dict[str, Any]) -> dict[str, Any]:
     return {"sections": sections, "adaptations": adaptations}
 
 
+def _activity() -> dict[str, Any]:
+    return {
+        "title": f"{LABEL}Sound sort",
+        "summary": f"{LABEL}Sort words by the spelling you hear.",
+        "how_it_runs": ["Put up two signs.", "Say a word.", "Everyone points to the sign."],
+        "say_this": [f"{LABEL}Listen for the sound, then point to its team."],
+        "words": ["cat", "sat", "mat", "pin", "sit", "tin", "map", "dip", "ship", "tap"],
+        "walls": ["a", "i"],
+        "you_will_need": "Two signs and some tape",
+        "make_it_work": {
+            "finishing_early": "They call the next word.",
+            "english_learners": "Show a picture first.",
+            "cant_move_around": "Hands up for a, hands down for i.",
+        },
+    }
+
+
 def _idea(properties: dict[str, Any], user: str) -> dict[str, Any]:
+    if "how_it_runs" in properties:
+        return _activity()
     if "sections" in properties:
         return _plan_sections(properties)
     if "steps" in properties:

@@ -41,7 +41,7 @@ Grade = Annotated[str, AfterValidator(check_grade)]  # only grades switched on i
 Color = Literal["sky", "coral", "butter", "mint", "violet", "navy"]
 Outcome = Literal["worked", "so_so", "not_yet"]
 SkillStatus = Literal["taught", "in_progress", "not_yet"]
-ItemType = Literal["lesson_plan", "story", "answer"]
+ItemType = Literal["lesson_plan", "story", "answer", "activity"]
 TOPICS_PATH = Path(__file__).resolve().parents[2] / "config" / "grade_topics.yaml"
 MAX_GROUPS = 30
 BASIC_LETTERS = tuple("s a t p i n m d c o g b h r f l u e k".split())
@@ -244,16 +244,18 @@ def items_of(
     """Group items with their titles (and, for plans, the skill), newest first."""
     return conn.execute(
         """SELECT gi.id, gi.item_type, gi.item_id, gi.used_on, gi.outcome, gi.note,
-                  COALESCE(p.title, s.title, '(removed)') AS title,
+                  COALESCE(p.title, s.title, a.title, '(removed)') AS title,
                   p.skill AS plan_skill, p.template_id AS template_id
            FROM group_items gi
            LEFT JOIN lesson_plans p
              ON gi.item_type = 'lesson_plan' AND p.id = gi.item_id AND p.owner = %s
            LEFT JOIN saved_items s
-             ON gi.item_type <> 'lesson_plan' AND s.id = gi.item_id AND s.owner = %s
+             ON gi.item_type IN ('story', 'answer') AND s.id = gi.item_id AND s.owner = %s
+           LEFT JOIN activities a
+             ON gi.item_type = 'activity' AND a.id = gi.item_id AND a.owner = %s
            WHERE gi.group_id = %s
            ORDER BY gi.used_on DESC, gi.id DESC""",
-        (owner, owner, gid),
+        (owner, owner, owner, gid),
     ).fetchall()
 
 
@@ -450,9 +452,9 @@ def delete_group(gid: int, user: User, conn: Conn) -> Response:
 def _owns_item(
     conn: psycopg.Connection[dict[str, Any]], owner: str, item_type: str, item_id: int
 ) -> bool:
-    table = "lesson_plans" if item_type == "lesson_plan" else "saved_items"
+    table = {"lesson_plan": "lesson_plans", "activity": "activities"}.get(item_type, "saved_items")
     sql = f"SELECT 1 FROM {table} WHERE id = %s AND owner = %s"  # noqa: S608 (fixed table names)
-    if item_type != "lesson_plan":
+    if item_type in ("story", "answer"):
         sql += " AND kind = %s"
         return conn.execute(sql, (item_id, owner, item_type)).fetchone() is not None
     return conn.execute(sql, (item_id, owner)).fetchone() is not None

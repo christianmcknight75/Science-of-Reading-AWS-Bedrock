@@ -4,7 +4,21 @@ from __future__ import annotations
 
 from typing import Any
 
+import pytest
+
+from app import qa, retrieval
+from app.fake_llm import LocalFakeLLM
+from app.main import app
 from tests.dbfix import Session, db, session  # noqa: F401  (fixtures)
+from tests.fakes import passage
+
+
+@pytest.fixture(autouse=True)
+def _fake_model(monkeypatch: pytest.MonkeyPatch, session: Session) -> None:
+    """One retrieved passage and the local stand-in model, whatever LLM_MODE says."""
+    monkeypatch.setattr(retrieval, "search", lambda *a, **k: [passage()])
+    app.dependency_overrides[qa.get_llm] = lambda: LocalFakeLLM()
+
 
 A = "teacher-a@school.example"
 GOOD = """Objective: Students will read 8 of 10 vowel team words with 80% accuracy.
@@ -57,8 +71,8 @@ def test_research_sentences_are_looked_up_and_labelled_honestly(session: Session
     assert r.status_code == 200, r.text
     claims = r.json()["claims"]
     assert len(claims) == 1 and claims[0]["sentence"].startswith("Research shows")
-    assert claims[0]["status"] in {"library_says", "nothing_found"}
-    if claims[0]["status"] == "library_says":
+    assert claims[0]["status"] == "library_says"
+    if True:
         assert claims[0]["sources"] and claims[0]["research_says"]
         assert all(c["citations"] for c in claims[0]["research_says"])
         assert "not a verdict" in claims[0]["message"]

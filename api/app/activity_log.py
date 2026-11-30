@@ -37,11 +37,12 @@ def record(
     text: str = "",
     how: str | None = None,
     standard: str | None = None,
+    ref_id: int | None = None,
 ) -> None:
     """Count one thing the teacher did. `text` is used only to pick topics and is not stored."""
     topics, areas = classify(text)
     conn.execute(
-        "INSERT INTO activity_events (owner, kind, how, topics, areas, standard_code) "
-        "VALUES (%s, %s, %s, %s, %s, %s)",
-        (owner, kind, how, topics, areas, standard or None),
+        "INSERT INTO activity_events (owner, kind, how, topics, areas, standard_code, ref_id) "
+        "VALUES (%s, %s, %s, %s, %s, %s, %s)",
+        (owner, kind, how, topics, areas, standard or None, ref_id),
     )
