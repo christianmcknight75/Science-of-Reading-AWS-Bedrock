@@ -22,6 +22,10 @@ class Settings(BaseSettings):
     sign_in_window_minutes: int = 15
     request_access_per_hour: int = 3
 
+    # Voice input ("Say it") is built but OFF until MDE and the Hub approve a speech service
+    # (docs/OPEN_QUESTIONS.md 36). Browser speech recognition sends audio to the browser vendor.
+    voice_input_enabled: bool = False
+
     # Q&A engine. The kill switch is OFF until Viktoriia approves live model calls.
     qa_enabled: bool = False
     llm_mode: str = "bedrock"  # "fake" = local stand-in model (never with Cognito auth)

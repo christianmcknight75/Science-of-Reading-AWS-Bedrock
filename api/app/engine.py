@@ -37,6 +37,7 @@ from .schemas import (
     StepOut,
     WatchOut,
 )
+from .style import system_with_style
 from .verifier import verify
 
 NO_RESEARCH = "No research found"
@@ -51,6 +52,7 @@ class Engine:
     redactor: Redactor
     settings: Settings
     clock: Callable[[], float] = time.perf_counter
+    style: str = "straight"  # the teacher's answer style: wording only (style.py)
 
     def ask(self, req: AskRequest) -> AnswerResponse:
         started = self.clock()
@@ -128,7 +130,7 @@ class Engine:
         try:
             out = self.llm.converse(
                 model_id=modelconfig.model_id("generation"),
-                system=SYSTEM,
+                system=system_with_style(SYSTEM, self.style),
                 user=build_answer_prompt(redacted, found, grade),
                 max_tokens=self.settings.max_output_tokens,
                 tool=ANSWER_TOOL,

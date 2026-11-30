@@ -16,6 +16,7 @@ from .groups import _own, add_group_item, save_item, sounds_for_group
 from .llm import LLM
 from .qa import conn_dep, get_embedder, get_llm, get_redact, guard
 from .redact import Redactor
+from .style import style_of
 
 router = APIRouter(prefix="/api")
 Conn = Annotated[psycopg.Connection[dict[str, Any]], Depends(conn_dep)]
@@ -29,8 +30,9 @@ def _engine(
     llm: Annotated[LLM, Depends(get_llm)],
     embedder: Annotated[QueryEmbedder, Depends(get_embedder)],
     redactor: Annotated[Redactor, Depends(get_redact)],
+    user: Annotated[str, Depends(require_user)],
 ) -> Engine:
-    return Engine(conn, llm, embedder, redactor, s)
+    return Engine(conn, llm, embedder, redactor, s, style=style_of(conn, user))
 
 
 Eng = Annotated[Engine, Depends(_engine)]

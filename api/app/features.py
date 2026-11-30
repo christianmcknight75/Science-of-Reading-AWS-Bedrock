@@ -27,6 +27,7 @@ from .engine import Engine, cite, parse_draft, sources_out
 from .llm import LLMError, ToolSpec
 from .prompt import ANSWER_TOOL, SYSTEM, build_answer_prompt
 from .schemas import DISCLAIMER, Claim, ResearchClaim, SourceOut, StepOut
+from .style import system_with_style
 from .verifier import verify
 
 SEED = Path(__file__).resolve().parents[1] / "seed"
@@ -113,7 +114,7 @@ def ground(
     try:
         out = engine.llm.converse(
             model_id=modelconfig.model_id("generation"),
-            system=f"{SYSTEM}\n\n{instructions}\n{_CLAIM_RULES}",
+            system=system_with_style(f"{SYSTEM}\n\n{instructions}\n{_CLAIM_RULES}", engine.style),
             user=build_answer_prompt(query, found, grade),
             max_tokens=max_tokens or s.max_output_tokens,
             tool=tool,

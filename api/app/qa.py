@@ -20,6 +20,7 @@ from .llm import LLM, BedrockLLM
 from .ratelimit import RateLimiter
 from .redact import Redactor, get_redactor
 from .schemas import AnswerResponse, AskRequest
+from .style import style_of
 
 router = APIRouter(prefix="/api")
 
@@ -74,4 +75,5 @@ def ask(
     redactor: Annotated[Redactor, Depends(get_redact)],
 ) -> AnswerResponse:
     guard(user, s)
-    return Engine(conn, llm, embedder, redactor, s).ask(req)
+    engine = Engine(conn, llm, embedder, redactor, s, style=style_of(conn, user))
+    return engine.ask(req)
