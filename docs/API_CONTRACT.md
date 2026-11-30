@@ -165,7 +165,8 @@ interface PlanRequest { template_id: string; grade?: Grade; skill?: string (<= 8
   minutes?: number (5-90, default 20); materials?: string[]; profiles?: Profile[]; group_id?: number }
 // With group_id: grade and focus skills come from the group; skill is optional (the group's next topic is used).
 interface PlanSection { id: string; section_id: string | null; heading: string; kind: "research" | "suggestion";
-  type: string; text: string; minutes: number | null; citations: number[] }
+  type: string; text: string; minutes: number | null; citations: number[];
+  say_this: string | null } // say_this: a short script to say aloud, timed suggestion steps only; never research
 interface Change { type: "accommodation" | "modification"; text: string; note: string | null } // modifications: "Check with the IEP team."
 interface Adaptation { profile: Profile; label: string; note: string; changes: Change[] }
 interface LessonPlan { id: number; template_id: string; template_name: string; title: string; grade: Grade; skill: string;

@@ -64,6 +64,16 @@ def test_every_template_drafts_with_the_fake_model(session: Session, tid: str) -
     assert std["text"] == "RF.2.3"  # the model never writes standards
 
 
+def test_timed_steps_get_a_say_this_script_and_others_do_not(session: Session) -> None:  # noqa: F811
+    use_llm(LocalFakeLLM())
+    plan = session.as_(A).post("/api/lesson-plans/draft", json=body(template_id="bda")).json()
+    steps = [s for s in plan["sections"] if s["kind"] == "suggestion"]
+    timed = [s for s in steps if s["minutes"]]
+    assert timed and all(s["say_this"] for s in timed)
+    assert all(s["say_this"] is None for s in steps if not s["minutes"])
+    assert all(s["say_this"] is None for s in plan["sections"] if s["kind"] == "research")
+
+
 def test_research_steps_pass_the_verifier_and_bad_claims_are_dropped(session: Session) -> None:  # noqa: F811
     good = {"text": "Teach blending.", "passage_ids": ["src_0011_p001"], "quote": QUOTE}
     bad = {
