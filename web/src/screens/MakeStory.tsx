@@ -101,7 +101,7 @@ export default function MakeStory() {
   return (
     <>
       <TopBar>
-        <BackLink to={group ? `/groups/${group.id}` : "/"}>{group ? group.name : "Home"}</BackLink>
+        <BackLink to={group ? `/classes/${group.id}` : "/"}>{group ? group.name : "Home"}</BackLink>
       </TopBar>
       <PageHero title="Make a story they can read">
         <p>
@@ -132,7 +132,7 @@ export default function MakeStory() {
             </select>
             {group && (
               <p className="mt-1 text-sm text-muted">
-                Sounds below are filled in from this group’s skills.
+                Sounds below are filled in from this class’s skills.
               </p>
             )}
           </div>
@@ -269,7 +269,7 @@ export default function MakeStory() {
                     title={data.title}
                     payload={data}
                     defaultGroupId={group?.id}
-                    label={group ? `Save to ${group.name}` : "Save to a group"}
+                    label={group ? `Save to ${group.name}` : "Save to a class"}
                     variant="primary"
                   />
                 )}

@@ -31,13 +31,13 @@ for (const s of PUBLIC) {
 
 test("every app route needs sign-in, then returns you where you were going", async ({ page }) => {
   await anon(page);
-  await page.goto("/#/teaching/groups");
+  await page.goto("/#/teaching/classes");
   await expect(page).toHaveURL(/#\/signin\?next=%2Fteaching%2Fgroups/);
   await page.getByLabel("School email address").fill("demo.teacher@example.org");
   await page.getByLabel("Password", { exact: true }).fill("example-password-1");
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page).toHaveURL(/#\/teaching\/groups$/);
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("My groups");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("My classes");
 });
 
 test("signed-out visitors cannot reach any teacher screen", async ({ page }) => {

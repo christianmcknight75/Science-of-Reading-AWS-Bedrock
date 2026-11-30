@@ -6,8 +6,11 @@ import { Mascot } from "../components/Mascot";
 import { useGroupList } from "../lib/useGroupList";
 import { useAuth } from "./auth";
 import { flags } from "./flags";
-import { Link, navigate, useLocation } from "./router";
+import { Link, useLocation } from "./router";
 import { SearchButton, SearchProvider } from "./Search";
+import { ClassSwitcher } from "../components/ClassSwitcher";
+import { UserMenu } from "../components/UserMenu";
+import { useCurrentClass } from "../lib/currentClass";
 
 function formatDate(iso: string) {
   const d = new Date(`${iso}T12:00:00`);
@@ -59,8 +62,9 @@ function NavItem({
 
 function Sidebar() {
   const { path } = useLocation();
-  const { user, signOut } = useAuth();
+  const { user } = useAuth();
   const { groups } = useGroupList();
+  const { current, setCurrent } = useCurrentClass();
   const at = (p: string) => (p === "/" ? path === "/" : path === p || path.startsWith(`${p}/`));
   return (
     <nav
@@ -73,24 +77,21 @@ function Sidebar() {
           <span className="font-heading text-lg font-extrabold tracking-[-0.02em]">
             Reading Helper
           </span>
-          <span className="text-xs text-muted">K–3 reading</span>
+          <span className="text-xs text-muted">Grades K–3</span>
         </span>
       </Link>
       <div className="flex flex-col gap-0.5">
-        <NavItem to="/" active={at("/")} icon="home">
-          Home
-        </NavItem>
         <NavItem to="/ask" active={at("/ask")} icon="chat">
-          Ask the research
+          Ask a question
         </NavItem>
         <NavItem to="/plans" active={at("/plans")} icon="doc">
           Lesson plans
         </NavItem>
-        <NavItem to="/teaching/story" active={at("/teaching/story")} icon="book">
-          Stories
+        <NavItem to="/activities" active={at("/activities")} icon="book">
+          Classroom activities
         </NavItem>
-        <NavItem to="/teaching/stuck" active={at("/teaching/stuck")} icon="help">
-          Why is a kid stuck?
+        <NavItem to="/behaviors" active={at("/behaviors") || at("/teaching/stuck")} icon="help">
+          Reading behaviors
         </NavItem>
         {flags.behavior && (
           <NavItem to="/behavior" active={at("/behavior")}>
@@ -101,44 +102,38 @@ function Sidebar() {
       <div className="flex flex-col gap-0.5">
         <div className="flex items-center justify-between pl-3 pr-1">
           <Link
-            to="/groups"
+            to="/classes"
             className="inline-flex min-h-target items-center text-[13px] font-semibold text-muted hover:text-primary"
           >
-            My groups
+            My classes
           </Link>
           <Link
-            to="/groups/new"
-            aria-label="New group"
+            to="/classes/new"
+            aria-label="New class"
             className="inline-flex min-h-target min-w-target items-center justify-center rounded-tile bg-tint text-primary"
           >
             <Icon name="plus" className="h-4 w-4" />
           </Link>
         </div>
-        <ul aria-label="My groups" className="flex flex-col gap-0.5">
+        <ul aria-label="My classes" className="flex flex-col gap-0.5">
           {(groups ?? []).map((g) => (
             <li key={g.id}>
               <Link
-                to={`/groups/${g.id}`}
-                aria-current={at(`/groups/${g.id}`) ? "page" : undefined}
-                className={`${itemBase} ${at(`/groups/${g.id}`) ? "bg-tint" : "hover:bg-tint"}`}
+                to={`/classes/${g.id}`}
+                onClick={() => setCurrent(g.id)}
+                aria-current={at(`/classes/${g.id}`) ? "page" : undefined}
+                className={`${itemBase} ${at(`/classes/${g.id}`) || (current?.id === g.id && path === "/") ? "bg-tint" : "hover:bg-tint"}`}
               >
                 <GroupMarker color={g.color} />
                 <span className="flex-1 truncate">{g.name}</span>
-                <span className="text-xs text-muted">
-                  {g.grade === "K" ? "K" : `Gr ${g.grade}`}
-                </span>
               </Link>
             </li>
           ))}
         </ul>
       </div>
       <div className="flex flex-col gap-0.5">
-        <span className="pl-3 text-[13px] font-semibold text-muted">Learn</span>
-        <NavItem to="/training" active={at("/training")}>
-          My training
-        </NavItem>
-        <NavItem to="/library" active={at("/library")}>
-          Research library
+        <NavItem to="/learning" active={at("/learning") || at("/training")} icon="folder">
+          My learning
         </NavItem>
         {user?.role === "admin" && (
           <NavItem to="/admin" active={at("/admin")}>
@@ -156,18 +151,6 @@ function Sidebar() {
           Make everything bigger, or have answers read to you.
         </span>
       </Link>
-      {user && (
-        <button
-          type="button"
-          onClick={async () => {
-            await signOut();
-            navigate("/signin", { signedout: "1" });
-          }}
-          className="inline-flex min-h-target items-center justify-center rounded-row text-sm font-semibold text-ink-soft hover:bg-tint"
-        >
-          Sign out
-        </button>
-      )}
     </nav>
   );
 }
@@ -177,8 +160,10 @@ export function TopBar({ children }: { children?: ReactNode }) {
   return (
     <div className="no-print flex flex-wrap items-center justify-between gap-3">
       <div className="min-w-0">{children}</div>
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
+        <ClassSwitcher />
         <SearchButton />
+        <UserMenu />
       </div>
     </div>
   );

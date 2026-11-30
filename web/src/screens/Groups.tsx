@@ -1,116 +1,141 @@
-import { useState } from "react";
-import type { Grade, Group } from "../api";
 import { Link, PageTitle } from "../app/router";
 import { TopBar } from "../app/Shell";
-import { GroupMarker, colorHex } from "../components/GroupMarker";
+import { GroupMarker } from "../components/GroupMarker";
 import { Icon } from "../components/Icon";
-import { ErrorMessage, LinkButton } from "../components/ui";
-import { gradeLabel, useTopics } from "../lib/useTopics";
+import { Badge, Button, Card, ErrorMessage, LinkButton } from "../components/ui";
+import { gradeName, useCurrentClass } from "../lib/currentClass";
+import { readersText, supportText } from "../lib/supports";
 import { useGroupList } from "../lib/useGroupList";
+import { useTopics } from "../lib/useTopics";
 
-const FILTERS: (Grade | "all")[] = ["all", "K", "1", "2", "3"];
-
-function used(g: Group) {
-  const days = Math.floor((Date.now() - new Date(g.updated_at).getTime()) / 86400000);
-  return days <= 0 ? "Used today" : days === 1 ? "Used yesterday" : `Used ${days} days ago`;
-}
-
+/** My classes: pick the class you are planning for. Answers, plans and activities are written for it. */
 export default function Groups() {
   const { groups, error, reload } = useGroupList();
+  const { current, setCurrent } = useCurrentClass();
   const { name } = useTopics();
-  const [grade, setGrade] = useState<Grade | "all">("all");
-  const shown = (groups ?? []).filter((g) => grade === "all" || g.grade === grade);
   return (
     <>
       <TopBar>
-        <PageTitle className="font-heading text-2xl font-bold leading-tight">My groups</PageTitle>
-        <p className="text-sm text-muted">
-          Folders for the kids you teach: a whole class, a reading group or an intervention group.
+        <PageTitle className="font-heading text-3xl font-extrabold leading-tight">
+          My classes
+        </PageTitle>
+        <p className="max-w-xl text-sm text-muted">
+          Pick the class you are planning for. Answers, plans and activities are written for
+          whichever class is set here.
         </p>
       </TopBar>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div role="group" aria-label="Filter by grade" className="flex flex-wrap gap-2">
-          {FILTERS.map((f) => (
-            <button
-              key={f}
-              type="button"
-              aria-pressed={grade === f}
-              onClick={() => setGrade(f)}
-              className={`min-h-target rounded-full px-4 text-sm font-semibold ${
-                grade === f
-                  ? "bg-ink text-white"
-                  : "bg-surface text-ink shadow-[inset_0_0_0_1px_var(--color-control-border)] hover:bg-tint"
-              }`}
-            >
-              {f === "all" ? "All grades" : gradeLabel(f)}
-            </button>
-          ))}
-        </div>
-        <LinkButton to="/groups/new" variant="primary" icon="plus">
-          New group
-        </LinkButton>
-      </div>
-      {error && <ErrorMessage onRetry={reload}>We could not load your groups.</ErrorMessage>}
+      <p
+        role="note"
+        className="flex items-start gap-2 rounded-card bg-surface p-4 text-sm text-ink-soft shadow-card"
+      >
+        <Icon name="users" className="mt-0.5 h-5 w-5 shrink-0" />A class here is a group and what it
+        is working on. No student names, scores or records are stored, so these counts are only used
+        to pick the right supports. A count under 3 is shown as “a few” and never kept.
+      </p>
+      {error && <ErrorMessage onRetry={reload}>We could not load your classes.</ErrorMessage>}
       {groups === null && !error && (
         <p role="status" className="text-muted">
-          Loading your groups…
+          Loading your classes…
         </p>
       )}
-      <ul className="grid gap-[14px] sm:grid-cols-2 lg:grid-cols-3">
-        {shown.map((g) => (
-          <li key={g.id} className="rh-rise">
-            <Link
-              to={`/groups/${g.id}`}
-              className="rh-card rh-interactive rh-press flex h-full flex-col gap-4 overflow-hidden rounded-card bg-surface p-5 pt-6"
-              style={{ boxShadow: `inset 0 5px 0 ${colorHex(g.color)}, var(--shadow-card)` }}
-            >
-              <span className="flex items-start gap-3">
-                <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-tile bg-tint text-primary">
-                  <Icon name="folder" />
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block font-heading text-xl font-extrabold leading-tight tracking-[-0.02em]">
-                    {g.name}
-                  </span>
-                  <span className="text-sm text-muted">{gradeLabel(g.grade)}</span>
-                </span>
-                <GroupMarker color={g.color} size={14} />
-              </span>
-              <span className="flex flex-wrap gap-1.5">
-                {g.focus_skills.slice(0, 3).map((k) => (
-                  <span
-                    key={k}
-                    className="rounded-md bg-tint-2 px-2 py-1 text-xs font-semibold text-ink-soft"
+      <ul className="flex flex-col gap-[14px]">
+        {(groups ?? []).map((g) => {
+          const inUse = current?.id === g.id;
+          const readers = readersText(g);
+          return (
+            <li key={g.id} className="rh-rise">
+              <Card
+                as="article"
+                className="flex flex-wrap items-start justify-between gap-4"
+                aria-labelledby={`class-${g.id}`}
+              >
+                <div className="min-w-0 flex-1">
+                  <h2
+                    id={`class-${g.id}`}
+                    className="flex flex-wrap items-center gap-2 font-heading text-2xl font-extrabold tracking-[-0.02em]"
                   >
-                    {name(g.grade, k)}
-                  </span>
-                ))}
-              </span>
-              <span className="mt-auto flex items-center justify-between border-t border-line pt-3 text-sm text-muted">
-                <span className="tabular">
-                  {g.item_count === 1 ? "1 saved item" : `${g.item_count} saved items`}
-                </span>
-                <span>{used(g)}</span>
-              </span>
-            </Link>
-          </li>
-        ))}
-        <li>
-          <Link
-            to="/groups/new"
-            className="flex h-full min-h-[190px] flex-col items-center justify-center gap-2 rounded-card border-2 border-dashed border-control p-5 text-center text-primary"
-          >
-            <span className="inline-flex h-12 w-12 items-center justify-center rounded-tile bg-tint">
-              <Icon name="plus" />
-            </span>
-            <span className="font-heading font-bold">New group</span>
-            <span className="text-sm text-muted">Pick a grade, get topic ideas</span>
-          </Link>
-        </li>
+                    <GroupMarker color={g.color} size={14} />
+                    {g.name}
+                    {inUse && <Badge tone="ink">Answers use this class</Badge>}
+                  </h2>
+                  <p className="mt-1 text-sm text-muted">
+                    {[gradeName(g.grade), g.schedule_label, readers].filter(Boolean).join(" · ")}
+                  </p>
+                  {g.working_on.length > 0 && (
+                    <div className="mt-3">
+                      <p className="text-xs font-bold uppercase tracking-wide text-muted">
+                        Working on
+                      </p>
+                      <ul className="mt-1 flex flex-wrap gap-1.5">
+                        {g.working_on.map((k) => (
+                          <li
+                            key={k}
+                            className="rounded-full bg-tint-2 px-2.5 py-1 text-sm font-semibold text-info"
+                          >
+                            {name(g.grade, k)}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                  {g.supports.length > 0 && (
+                    <div className="mt-3">
+                      <p className="text-xs font-bold uppercase tracking-wide text-muted">
+                        Supports to build in
+                      </p>
+                      <ul className="mt-1 flex flex-wrap gap-1.5">
+                        {g.supports.map((s) => (
+                          <li
+                            key={s.label}
+                            className="rounded-full bg-notice-bg px-2.5 py-1 text-sm font-semibold text-notice-text"
+                          >
+                            {supportText(s)}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </div>
+                <div className="flex min-w-[170px] flex-col items-stretch gap-1">
+                  {inUse ? (
+                    <Button aria-pressed="true" className="bg-tint-2 text-info" disabled>
+                      In use
+                    </Button>
+                  ) : (
+                    <Button variant="primary" onClick={() => setCurrent(g.id)}>
+                      Use this class
+                    </Button>
+                  )}
+                  <Link
+                    to="/plans"
+                    query={{ group: String(g.id) }}
+                    className="inline-flex min-h-target items-center justify-center font-semibold text-primary underline"
+                  >
+                    Plan for this class
+                  </Link>
+                  <Link
+                    to={`/classes/${g.id}`}
+                    className="inline-flex min-h-target items-center justify-center font-semibold text-primary underline"
+                  >
+                    Open history and plans
+                  </Link>
+                  <Link
+                    to={`/classes/${g.id}/edit`}
+                    className="inline-flex min-h-target items-center justify-center font-semibold text-ink-soft underline"
+                  >
+                    Edit details
+                  </Link>
+                </div>
+              </Card>
+            </li>
+          );
+        })}
       </ul>
-      <p className="text-sm text-muted">
-        Group names describe sets of kids. Please don’t use student names.
-      </p>
+      <div>
+        <LinkButton to="/classes/new" icon="plus">
+          Add a class
+        </LinkButton>
+      </div>
     </>
   );
 }

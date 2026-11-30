@@ -41,7 +41,7 @@ export function Link({
   return <a href={href(to, query)} {...rest} />;
 }
 
-/** "/teaching/groups/:id" style matching. Returns params or null. */
+/** "/teaching/classes/:id" style matching. Returns params or null. */
 export function match(pattern: string, path: string): Record<string, string> | null {
   const a = pattern.split("/");
   const b = path.split("/");

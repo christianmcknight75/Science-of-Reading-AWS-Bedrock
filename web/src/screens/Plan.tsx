@@ -291,7 +291,7 @@ export default function Plan({ id }: { id: number }) {
   return (
     <SourcesScope sources={plan.sources} example={!!plan.example}>
       <TopBar>
-        <BackLink to={plan.group_id ? `/groups/${plan.group_id}` : "/plans"}>
+        <BackLink to={plan.group_id ? `/classes/${plan.group_id}` : "/plans"}>
           {groupName ?? "Lesson plans"}
         </BackLink>
       </TopBar>

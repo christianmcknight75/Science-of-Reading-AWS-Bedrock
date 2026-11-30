@@ -65,16 +65,16 @@ export default function Group({ id }: { id: number }) {
   if (g.loading)
     return (
       <p role="status" className="p-4">
-        Loading the group…
+        Loading the class…
       </p>
     );
   if (g.error || !g.data)
     return (
       <>
         <TopBar>
-          <BackLink to="/groups">My groups</BackLink>
+          <BackLink to="/classes">My classes</BackLink>
         </TopBar>
-        <ErrorMessage onRetry={g.retry}>{g.error ?? "We couldn't find that group."}</ErrorMessage>
+        <ErrorMessage onRetry={g.retry}>{g.error ?? "We couldn't find that class."}</ErrorMessage>
       </>
     );
   const group: GroupDetail = g.data;
@@ -112,12 +112,12 @@ export default function Group({ id }: { id: number }) {
   return (
     <>
       <TopBar>
-        <BackLink to="/groups">My groups</BackLink>
+        <BackLink to="/classes">My classes</BackLink>
       </TopBar>
       <PageHero
         eyebrow={
           <span className="inline-flex items-center gap-2">
-            <GroupMarker color={group.color} size={12} /> {gradeLabel(group.grade)} group
+            <GroupMarker color={group.color} size={12} /> {gradeLabel(group.grade)} class
           </span>
         }
         title={group.name}
@@ -127,7 +127,7 @@ export default function Group({ id }: { id: number }) {
               New story
             </LinkButton>
             <LinkButton to="/plans/new" query={{ group: String(id) }} variant="primary" icon="plus">
-              New lesson for this group
+              New lesson for this class
             </LinkButton>
           </>
         }
@@ -143,10 +143,10 @@ export default function Group({ id }: { id: number }) {
           ))}
           <li>
             <Link
-              to={`/groups/${id}/edit`}
+              to={`/classes/${id}/edit`}
               className="inline-flex min-h-target items-center px-2 text-sm font-semibold text-ink-soft underline"
             >
-              Edit group
+              Edit details
             </Link>
           </li>
         </ul>
@@ -187,7 +187,7 @@ export default function Group({ id }: { id: number }) {
         <Card aria-labelledby="used" className="rh-rise">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 id="used" className="font-heading text-xl font-extrabold tracking-[-0.02em]">
-              Used with this group
+              Used with this class
             </h2>
             <div role="tablist" aria-label="What to show" className="flex flex-wrap gap-1">
               {TABS.map(([k, label]) => (
@@ -219,7 +219,7 @@ export default function Group({ id }: { id: number }) {
           <div role="tabpanel" id="used-panel" aria-labelledby={`tab-${tab}`} className="mt-3">
             {items.length === 0 ? (
               <p className="py-4 text-muted">
-                Nothing here yet. Plans, stories and answers you save to this group show up here.
+                Nothing here yet. Plans, stories and answers you save to this class show up here.
               </p>
             ) : (
               <ul className="flex flex-col divide-y divide-line">
@@ -268,7 +268,7 @@ export default function Group({ id }: { id: number }) {
             Skills
           </h2>
           <p className="mt-1 text-sm text-muted">
-            What you’ve taught this group. Change any label yourself. These are typical topics for
+            What you’ve taught this class. Change any label yourself. These are typical topics for
             the grade, not the standards.
           </p>
           <ul className="mt-3 flex flex-col divide-y divide-line">

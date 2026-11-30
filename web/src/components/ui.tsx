@@ -151,7 +151,7 @@ export function Badge({
   );
 }
 
-/** "‹ My groups": one back link above the page banner. */
+/** "‹ My classes": one back link above the page banner. */
 export function BackLink({ to, children }: { to: string; children: ReactNode }) {
   return (
     <Link

@@ -52,7 +52,7 @@ export default function Training() {
 
       <section aria-labelledby="picks" className="mt-5">
         <h2 id="picks" className="font-heading text-xl font-semibold">
-          Good next picks for your groups
+          Good next picks for your classes
         </h2>
         <div aria-live="polite" className="mt-3">
           {loading && (

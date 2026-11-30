@@ -7,13 +7,13 @@ import { BackLink, Card, ErrorMessage } from "../components/ui";
 import { useAsync } from "../lib/useAsync";
 import { AnswerBody } from "./Answer";
 
-/** A story or answer someone saved to a group, shown as it was. */
+/** A story or answer someone saved to a class, shown as it was. */
 export default function SavedItem({ id }: { id: number }) {
   const { data, error, loading, retry } = useAsync(() => getSavedItem(id), `s${id}`);
   return (
     <>
       <TopBar>
-        <BackLink to="/groups">My groups</BackLink>
+        <BackLink to="/classes">My classes</BackLink>
       </TopBar>
       {loading && <p role="status">Loading…</p>}
       {error && <ErrorMessage onRetry={retry}>{error}</ErrorMessage>}

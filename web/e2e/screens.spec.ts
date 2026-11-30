@@ -11,9 +11,9 @@ import {
 // Every screen: heading, footer, 0 serious/critical axe issues, 48px targets, no sideways scroll.
 const SCREENS: { name: string; hash: string; h1: string | RegExp }[] = [
   { name: "Home", hash: "#/", h1: "What are we teaching today?" },
-  { name: "My groups", hash: "#/groups", h1: "My groups" },
-  { name: "New group", hash: "#/groups/new", h1: "New group" },
-  { name: "Group folder", hash: "#/groups/1", h1: "Vowel team crew" },
+  { name: "My classes", hash: "#/classes", h1: "My classes" },
+  { name: "New class", hash: "#/classes/new", h1: "New class" },
+  { name: "Group folder", hash: "#/classes/1", h1: "Vowel team crew" },
   { name: "Lesson plan", hash: "#/plans/1", h1: /Vowel teams ee and ea/ },
   { name: "Lesson plans", hash: "#/plans", h1: "Lesson plans" },
   { name: "Plan a lesson", hash: "#/plans/new?group=1", h1: "Plan a lesson" },
@@ -227,15 +227,15 @@ test("Make a story: a group fills in the sounds and the story can be saved to it
   await page.getByRole("button", { name: "Save to Vowel team crew" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByText("Saved to Vowel team crew.")).toBeVisible();
-  await page.goto("/#/groups/1");
+  await page.goto("/#/classes/1");
   await expect(page.getByRole("link", { name: /Story/ }).first()).toBeVisible();
 });
 
-test("My groups: list, grade filter, markers differ by shape, no student names", async ({
+test("My classes: list, grade filter, markers differ by shape, no student names", async ({
   page,
 }) => {
   await fast(page);
-  await page.goto("/#/groups");
+  await page.goto("/#/classes");
   await expect(page.getByRole("link", { name: /Vowel team crew/ }).first()).toBeVisible();
   await page.getByRole("button", { name: "Grade 1" }).click();
   await expect(page.getByRole("link", { name: /Vowel team crew/ }).last()).toBeVisible(); // still in the sidebar
@@ -248,11 +248,11 @@ test("My groups: list, grade filter, markers differ by shape, no student names",
   await expectTargets(page);
 });
 
-test("New group: topics follow the grade, a name is refused, a good group is created", async ({
+test("New class: topics follow the grade, a name is refused, a good group is created", async ({
   page,
 }) => {
   await fast(page);
-  await page.goto("/#/groups/new");
+  await page.goto("/#/classes/new");
   await page.getByText("Vowel teams (ee, ea, ai, oa)").waitFor();
   await page.getByLabel("Group name").fill("Jamal's group");
   await page.getByRole("button", { name: "Create group" }).click();
@@ -276,7 +276,7 @@ test("Group folder: suggested next lesson, outcomes, skills, tabs work by keyboa
   page,
 }) => {
   await fast(page);
-  await page.goto("/#/groups/1");
+  await page.goto("/#/classes/1");
   await expect(page.getByText("Suggested next lesson")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Vowel teams (ee, ea, ai, oa)" })).toBeVisible();
   await expect(page.getByText(/worked on/)).toBeVisible();
@@ -299,7 +299,7 @@ test("Plan a lesson from a group: built from, research vs suggestion, check, edi
   page,
 }) => {
   await fast(page);
-  await page.goto("/#/groups/1");
+  await page.goto("/#/classes/1");
   await page.getByRole("link", { name: "New lesson for this group" }).click();
   await page.getByLabel("Skill or topic").fill("vowel teams ai and ay");
   await page.getByRole("button", { name: "Whole class" }).waitFor();
@@ -531,8 +531,8 @@ test("Class board: projector view has 64px targets, steps through words, and a f
 const REFLOW = [
   "#/",
   "#/ask?q=My%20kids%20know%20letter%20sounds%20but%20can't%20read%20words",
-  "#/groups",
-  "#/groups/1",
+  "#/classes",
+  "#/classes/1",
   "#/plans/1",
   "#/plans/new",
   "#/teaching/story",

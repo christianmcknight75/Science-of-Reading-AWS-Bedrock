@@ -5,13 +5,13 @@ import { groupsChanged } from "../lib/useGroupList";
 import { GroupMarker } from "./GroupMarker";
 import { Button, ErrorMessage } from "./ui";
 
-/** "Save to a group": keeps a story or an answer in a group folder. Nothing here names a child. */
+/** "Save to a class": keeps a story or an answer in a group folder. Nothing here names a child. */
 export function SaveToGroup({
   kind,
   title,
   payload,
   defaultGroupId,
-  label = "Save to a group",
+  label = "Save to a class",
   variant = "secondary",
 }: {
   kind: "story" | "answer";
@@ -34,7 +34,7 @@ export function SaveToGroup({
         setGroups(g);
         setGid((cur) => cur ?? g[0]?.id ?? null);
       },
-      () => setError("We could not load your groups. Please try again."),
+      () => setError("We could not load your classes. Please try again."),
     );
   }, [open]);
   async function save() {
@@ -67,14 +67,14 @@ export function SaveToGroup({
             className="rh-rise no-print fixed left-1/2 top-[16vh] z-50 w-[min(92vw,28rem)] -translate-x-1/2 rounded-card bg-surface p-6 shadow-float"
             aria-describedby="save-help"
           >
-            <Dialog.Title className="font-heading text-xl font-bold">Save to a group</Dialog.Title>
+            <Dialog.Title className="font-heading text-xl font-bold">Save to a class</Dialog.Title>
             <p id="save-help" className="mt-1 text-sm text-muted">
               It goes in the group&apos;s folder so you can find it with the group&apos;s other
               work.
             </p>
             {groups && groups.length === 0 ? (
               <p className="mt-4">
-                You have no groups yet. Make one from <strong>My groups</strong> first.
+                You have no groups yet. Make one from <strong>My classes</strong> first.
               </p>
             ) : (
               <div className="mt-4">

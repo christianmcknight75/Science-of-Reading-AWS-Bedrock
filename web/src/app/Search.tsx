@@ -14,7 +14,7 @@ const PAGES = [
   { label: "Lesson plans", to: "/plans" },
   { label: "Make a story", to: "/teaching/story" },
   { label: "Why is a kid stuck?", to: "/teaching/stuck" },
-  { label: "My groups", to: "/groups" },
+  { label: "My classes", to: "/classes" },
   { label: "My training", to: "/training" },
   { label: "Research library", to: "/library" },
 ];
@@ -64,7 +64,7 @@ function SearchDialog({
           key: `g${g.id}`,
           label: g.name,
           hint: `Group, grade ${g.grade}`,
-          to: `/groups/${g.id}`,
+          to: `/classes/${g.id}`,
           group: g,
         })),
       ...plans

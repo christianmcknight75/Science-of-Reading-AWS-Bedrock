@@ -19,10 +19,11 @@ import { BackLink, Button, Card, ErrorMessage } from "../components/ui";
 import { apiMessage } from "../lib/apiMessage";
 import { groupsChanged, useGroupList } from "../lib/useGroupList";
 import { gradeLabel } from "../lib/useTopics";
+import { COMMON_SUPPORTS, readersText, supportText } from "../lib/supports";
 
 const GRADES: Grade[] = ["K", "1", "2", "3"];
 
-/** New group, or (with an id) edit one. A group is a set of kids and never holds a child's details. */
+/** New class, or (with an id) edit one. A group is a set of kids and never holds a child's details. */
 export default function NewGroup({ id }: { id?: number }) {
   const { groups } = useGroupList();
   const [name, setName] = useState("");
@@ -33,6 +34,11 @@ export default function NewGroup({ id }: { id?: number }) {
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [schedule, setSchedule] = useState("");
+  const [readers, setReaders] = useState("");
+  // support label -> count text ("" = label only). Only labels that are present are kept.
+  const [supports, setSupports] = useState<Record<string, string>>({});
+  const [custom, setCustom] = useState("");
   const [loaded, setLoaded] = useState(!id);
   const nameRef = useRef<HTMLInputElement>(null);
 
@@ -44,9 +50,15 @@ export default function NewGroup({ id }: { id?: number }) {
         setGrade(g.grade);
         setChosen(g.color);
         setPicked(g.focus_skills);
+        setSchedule(g.schedule_label ?? "");
+        setReaders(g.readers != null ? String(g.readers) : "");
+        // counts of 1 or 2 are never stored, so "a few" comes back as the label alone
+        setSupports(
+          Object.fromEntries(g.supports.map((x) => [x.label, x.count ? String(x.count) : ""])),
+        );
         setLoaded(true);
       },
-      () => setError("We couldn't find that group."),
+      () => setError("We couldn't find that class."),
     );
   }, [id]);
   // a new group gets the next colour that is not used yet, so groups differ by colour and shape
@@ -71,13 +83,24 @@ export default function NewGroup({ id }: { id?: number }) {
     e.preventDefault();
     setError(null);
     if (!name.trim()) {
-      setError("Please give the group a name.");
+      setError("Please give the class a name.");
       nameRef.current?.focus();
       return;
     }
     setBusy(true);
     try {
-      const body = { name: name.trim(), grade, color, focus_skills: valid };
+      const body = {
+        name: name.trim(),
+        grade,
+        color,
+        focus_skills: valid,
+        schedule_label: schedule.trim() || null,
+        readers: readers.trim() ? Number(readers) : null,
+        supports: Object.entries(supports).map(([label, c]) => ({
+          label,
+          count: c.trim() ? Number(c) : null,
+        })),
+      };
       const g = id ? await updateGroup(id, body) : await createGroup(body);
       if (!id && valid.length)
         await putGroupSkills(
@@ -85,7 +108,7 @@ export default function NewGroup({ id }: { id?: number }) {
           valid.map((k) => ({ skill_key: k, status: "not_yet" as const })),
         );
       groupsChanged();
-      navigate(`/groups/${g.id}`);
+      navigate(`/classes/${g.id}`);
     } catch (err) {
       setError(apiMessage(err));
       nameRef.current?.focus();
@@ -94,11 +117,11 @@ export default function NewGroup({ id }: { id?: number }) {
     }
   }
   async function remove() {
-    if (!id || !window.confirm("Remove this group and everything saved in it?")) return;
+    if (!id || !window.confirm("Remove this class and everything saved in it?")) return;
     try {
       await deleteGroup(id);
       groupsChanged();
-      navigate("/groups");
+      navigate("/classes");
     } catch (err) {
       setError(apiMessage(err));
     }
@@ -108,31 +131,31 @@ export default function NewGroup({ id }: { id?: number }) {
   return (
     <>
       <TopBar>
-        <BackLink to={id ? `/groups/${id}` : "/groups"}>
-          {id ? "Back to the group" : "My groups"}
+        <BackLink to={id ? `/classes/${id}` : "/classes"}>
+          {id ? "Back to the class" : "My classes"}
         </BackLink>
         <PageTitle className="font-heading text-2xl font-bold leading-tight">
-          {id ? "Edit group" : "New group"}
+          {id ? "Edit class" : "New class"}
         </PageTitle>
       </TopBar>
       <div className="grid items-start gap-[14px] lg:grid-cols-[minmax(0,1fr)_20rem]">
         <Card className="rh-rise">
           <form onSubmit={submit} className="flex flex-col gap-6" noValidate>
             <Field
-              id="group-name"
-              label="Group name"
-              hint="Describe the group, not the kids. Names like “Tuesday small group” work well."
+              id="class-name"
+              label="Class name"
+              hint="Describe the class, not the kids. Names like “Grade 2 Homeroom” or “Tuesday small group” work well."
               error={error ?? undefined}
             >
               <input
-                id="group-name"
+                id="class-name"
                 ref={nameRef}
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 maxLength={60}
                 autoComplete="off"
                 aria-invalid={error ? true : undefined}
-                aria-describedby={describedBy("group-name", "hint", error ?? undefined)}
+                aria-describedby={describedBy("class-name", "hint", error ?? undefined)}
                 className={inputClass(error ?? undefined)}
                 disabled={!loaded}
               />
@@ -161,6 +184,119 @@ export default function NewGroup({ id }: { id?: number }) {
                     <span className="sr-only">{gradeLabel(g)}</span>
                   </label>
                 ))}
+              </div>
+            </fieldset>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field
+                id="class-schedule"
+                label="When do you teach them? (optional)"
+                hint="For example Reading 9:15–10:30."
+              >
+                <input
+                  id="class-schedule"
+                  value={schedule}
+                  onChange={(e) => setSchedule(e.target.value)}
+                  maxLength={40}
+                  autoComplete="off"
+                  aria-describedby="class-schedule-hint"
+                  className={inputClass()}
+                />
+              </Field>
+              <Field
+                id="class-readers"
+                label="Number of readers (optional)"
+                hint="For one or two children, leave it blank. We show “a few” and never keep a number under 3."
+              >
+                <input
+                  id="class-readers"
+                  type="number"
+                  inputMode="numeric"
+                  min={0}
+                  max={60}
+                  value={readers}
+                  onChange={(e) => setReaders(e.target.value)}
+                  aria-describedby="class-readers-hint"
+                  className={inputClass()}
+                />
+              </Field>
+            </div>
+            <fieldset>
+              <legend className="font-semibold">Supports to build in</legend>
+              <p className="mb-2 text-sm text-muted">
+                Pick any that apply. Add a number if you like: numbers under 3 are shown as “a few”
+                and not kept.
+              </p>
+              <div className="grid gap-2 sm:grid-cols-2">
+                {[
+                  ...COMMON_SUPPORTS,
+                  ...Object.keys(supports).filter(
+                    (l) => !(COMMON_SUPPORTS as readonly string[]).includes(l),
+                  ),
+                ].map((label) => {
+                  const on = label in supports;
+                  return (
+                    <div
+                      key={label}
+                      className={`flex min-h-target items-center gap-3 rounded-row p-3 ${
+                        on
+                          ? "bg-tint shadow-[inset_0_0_0_2px_var(--color-primary)]"
+                          : "bg-surface shadow-[inset_0_0_0_1px_var(--color-control-border)]"
+                      }`}
+                    >
+                      <label className="flex flex-1 cursor-pointer items-center gap-3">
+                        <input
+                          type="checkbox"
+                          checked={on}
+                          onChange={() =>
+                            setSupports((m) => {
+                              const next = { ...m };
+                              if (label in next) delete next[label];
+                              else next[label] = "";
+                              return next;
+                            })
+                          }
+                          className="h-5 w-5 accent-[var(--color-primary)]"
+                        />
+                        <span className="font-semibold">{label}</span>
+                      </label>
+                      {on && (
+                        <input
+                          type="number"
+                          inputMode="numeric"
+                          min={0}
+                          max={60}
+                          aria-label={`How many: ${label} (optional)`}
+                          value={supports[label]}
+                          onChange={(e) => setSupports((m) => ({ ...m, [label]: e.target.value }))}
+                          className="min-h-target w-20 rounded-row bg-surface px-2 shadow-[inset_0_0_0_1px_var(--color-control-border)]"
+                        />
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+              <div className="mt-2 flex gap-2">
+                <label htmlFor="class-custom" className="sr-only">
+                  Add another support
+                </label>
+                <input
+                  id="class-custom"
+                  value={custom}
+                  maxLength={40}
+                  onChange={(e) => setCustom(e.target.value)}
+                  placeholder="Add another support"
+                  autoComplete="off"
+                  className={`${inputClass()} flex-1`}
+                />
+                <Button
+                  onClick={() => {
+                    const l = custom.trim();
+                    if (l) setSupports((m) => ({ ...m, [l]: "" }));
+                    setCustom("");
+                  }}
+                >
+                  Add
+                </Button>
               </div>
             </fieldset>
             <fieldset>
@@ -200,15 +336,15 @@ export default function NewGroup({ id }: { id?: number }) {
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-5">
               {id ? (
                 <Button icon="trash" onClick={remove}>
-                  Remove group
+                  Remove class
                 </Button>
               ) : (
                 <span />
               )}
               <span className="flex gap-2">
-                <Button onClick={() => navigate(id ? `/groups/${id}` : "/groups")}>Cancel</Button>
+                <Button onClick={() => navigate(id ? `/classes/${id}` : "/classes")}>Cancel</Button>
                 <Button type="submit" variant="primary" icon="check" disabled={busy || !loaded}>
-                  {id ? "Save group" : "Create group"}
+                  {id ? "Save class" : "Create class"}
                 </Button>
               </span>
             </div>
@@ -222,11 +358,33 @@ export default function NewGroup({ id }: { id?: number }) {
             <p className="text-sm font-semibold text-sky-ink">Preview</p>
             <p className="mt-2 flex items-center gap-2 font-heading text-2xl font-extrabold leading-tight tracking-[-0.02em]">
               <GroupMarker color={color} size={14} />
-              {name.trim() || "Your group"}
+              {name.trim() || "Your class"}
             </p>
             <p className="mt-2">
-              {gradeLabel(grade)}, {valid.length} {valid.length === 1 ? "topic" : "topics"}
+              {[
+                gradeLabel(grade),
+                schedule.trim(),
+                readersText({
+                  readers: Number(readers) >= 3 ? Number(readers) : null,
+                  readers_few: Number(readers) > 0 && Number(readers) < 3,
+                }),
+              ]
+                .filter(Boolean)
+                .join(", ")}
             </p>
+            <ul aria-label="Supports" className="mt-2 flex flex-wrap gap-1.5">
+              {Object.entries(supports).map(([label, c]) => {
+                const n = Number(c);
+                return (
+                  <li
+                    key={label}
+                    className="rounded-full bg-notice-bg px-2.5 py-1 text-xs font-semibold text-notice-text"
+                  >
+                    {supportText({ label, count: n >= 3 ? n : null, few: n > 0 && n < 3 })}
+                  </li>
+                );
+              })}
+            </ul>
             <ul className="mt-2 flex flex-wrap gap-1.5">
               {valid.map((k) => (
                 <li
@@ -242,15 +400,15 @@ export default function NewGroup({ id }: { id?: number }) {
             </div>
           </div>
           <Card className="rh-rise text-sm">
-            <h2 className="font-heading text-base font-bold">What a group folder keeps</h2>
+            <h2 className="font-heading text-base font-bold">What a class keeps</h2>
             <p className="mt-2 text-muted">
-              Lesson plans, stories and saved answers you use with this group, and which skills
+              Lesson plans, stories and saved answers you use with this class, and which skills
               you’ve taught. New lessons can build on it.
             </p>
             <p className="mt-2 text-muted">It never stores anything about individual children.</p>
             <p className="mt-2 text-muted">
               Marker: <GroupMarker color={color} /> <span>{COLOR_SHAPE[color]}</span>, different
-              from your other groups.
+              from your other classes.
             </p>
           </Card>
         </div>

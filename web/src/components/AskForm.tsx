@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { navigate } from "../app/router";
 import { Icon } from "./Icon";
+import { VoiceButton } from "./VoiceButton";
 
 /** The ask box: one input, one round button. Used on the Home banner and under an answer. */
 export function AskForm({
@@ -40,6 +41,7 @@ export function AskForm({
         placeholder={placeholder}
         className="min-h-target min-w-0 flex-1 rounded-row bg-transparent px-3.5 text-base text-ink placeholder:text-muted"
       />
+      <VoiceButton onText={(t) => setQ((x) => `${x} ${t}`.trim())} />
       <button
         type="submit"
         aria-label="Ask"

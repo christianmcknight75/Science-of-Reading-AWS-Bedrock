@@ -4,6 +4,8 @@
 // citation or evidence label. Only on sky or white, never on the app's own blues.
 export type MascotState = "idle" | "thinking" | "pointing" | "nothing";
 
+import { useHelper } from "../app/helper";
+
 const NAVY = "#141B4D";
 const INK = "#0A0F33";
 const BLUE = "#2032C4";
@@ -23,6 +25,12 @@ export function Mascot({
   bob?: boolean;
   testId?: string;
 }) {
+  const helper = useHelper();
+  // The body follows the helper's colour. A Cobalt helper gets midnight wings so the book and
+  // wings never blend into the body.
+  const body = helper.color === "midnight" ? NAVY : helper.hex;
+  const blue = helper.color === "cobalt" ? INK : BLUE;
+  const wing = helper.color === "cobalt" ? "#3A4A8C" : WING;
   const look =
     state === "thinking"
       ? { x: 3, y: -4 }
@@ -39,6 +47,7 @@ export function Mascot({
       height={size}
       className={className}
       data-testid={testId}
+      data-helper-color={helper.color}
       aria-hidden="true"
       focusable="false"
     >
@@ -46,10 +55,10 @@ export function Mascot({
       <g className={state === "idle" && bob ? "wren-bob" : undefined}>
         <g transform={`rotate(${tilt} 110 150)`}>
           {/* tail wing (left), body, crest, belly */}
-          <path d="M64 168c-18 6-34 2-44-8 18 2 30-4 38-12z" fill={BLUE} />
+          <path d="M64 168c-18 6-34 2-44-8 18 2 30-4 38-12z" fill={blue} />
           <path
             d="M110 52c42 0 68 30 68 74 0 44-30 70-68 70s-68-26-68-70c0-44 26-74 68-74z"
-            fill={NAVY}
+            fill={body}
           />
           <path
             d="M104 54c-2-10 2-18 10-20-1 6 1 10 4 12 3-6 9-8 14-6-5 3-7 9-8 16z"
@@ -92,7 +101,7 @@ export function Mascot({
           />
         </g>
         {/* open book */}
-        <path d="M60 156q26-10 50 4 24-14 50-4v34q-26-10-50 4-24-14-50-4z" fill={BLUE} />
+        <path d="M60 156q26-10 50 4 24-14 50-4v34q-26-10-50 4-24-14-50-4z" fill={blue} />
         <path d="M65 159q22-8 43 3v28q-21-10-43-3z" fill="#fff" />
         <path d="M155 159q-22-8-43 3v28q21-10 43-3z" fill="#fff" />
         <path
@@ -103,12 +112,12 @@ export function Mascot({
           fill="none"
         />
         {/* wings: the right one lifts to point */}
-        <path d="M58 140c-12 6-14 24-4 34 9 0 15-8 15-18 0-9-5-15-11-16z" fill={WING} />
+        <path d="M58 140c-12 6-14 24-4 34 9 0 15-8 15-18 0-9-5-15-11-16z" fill={wing} />
         <g transform={state === "pointing" ? "rotate(-48 158 146)" : undefined}>
-          <path d="M162 140c12 6 14 24 4 34-9 0-15-8-15-18 0-9 5-15 11-16z" fill={WING} />
+          <path d="M162 140c12 6 14 24 4 34-9 0-15-8-15-18 0-9 5-15 11-16z" fill={wing} />
         </g>
         {state === "thinking" && (
-          <g fill={BLUE}>
+          <g fill={blue}>
             <circle className="wren-dot" cx="168" cy="52" r="5" />
             <circle
               className="wren-dot"

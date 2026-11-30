@@ -95,7 +95,7 @@ export default function PlanBuilder() {
   return (
     <>
       <TopBar>
-        <BackLink to={group ? `/groups/${group.id}` : "/plans"}>
+        <BackLink to={group ? `/classes/${group.id}` : "/plans"}>
           {group ? group.name : "Lesson plans"}
         </BackLink>
       </TopBar>
@@ -163,7 +163,7 @@ export default function PlanBuilder() {
               label="Skill or topic"
               hint={
                 group
-                  ? "Leave it empty to use this group’s next topic."
+                  ? "Leave it empty to use this class’s next topic."
                   : "For example: vowel teams ai and ay."
               }
               error={error?.toLowerCase().includes("skill") ? error : undefined}

@@ -1,6 +1,8 @@
 import { useEffect, type ReactNode } from "react";
 import AdminPage from "./admin/AdminPage";
 import { AuthProvider, useAuth } from "./app/auth";
+import { HelperProvider } from "./app/helper";
+import { CurrentClassProvider } from "./lib/currentClass";
 import SignIn from "./screens/auth/SignIn";
 import RequestAccess from "./screens/auth/RequestAccess";
 import { AcceptInvite, ForgotPassword, ForgotSent, RequestReceived } from "./screens/auth/Simple";
@@ -62,12 +64,12 @@ function route(path: string, query: URLSearchParams): { node: ReactNode; board?:
         </Suspense>
       ),
     };
-  if (path === "/groups" || path === "/teaching" || path === "/teaching/groups")
+  if (path === "/classes" || path === "/teaching" || path === "/teaching/classes")
     return { node: <Groups /> };
-  if (path === "/groups/new") return { node: <NewGroup /> };
-  const edit = match("/groups/:id/edit", path);
+  if (path === "/classes/new") return { node: <NewGroup /> };
+  const edit = match("/classes/:id/edit", path);
   if (edit) return { node: <NewGroup id={Number(edit.id)} /> };
-  const grp = match("/groups/:id", path);
+  const grp = match("/classes/:id", path);
   if (grp) return { node: <Group id={Number(grp.id)} key={grp.id} /> };
   if (path === "/plans") return { node: <Plans /> };
   if (path === "/plans/new") return { node: <PlanBuilder /> };
@@ -158,7 +160,11 @@ export default function App() {
   return (
     <SettingsProvider>
       <AuthProvider>
-        <Routes />
+        <HelperProvider>
+          <CurrentClassProvider>
+            <Routes />
+          </CurrentClassProvider>
+        </HelperProvider>
       </AuthProvider>
     </SettingsProvider>
   );
