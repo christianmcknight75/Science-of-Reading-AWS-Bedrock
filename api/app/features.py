@@ -564,10 +564,12 @@ class MistakePair(BaseModel):
 
 
 class StuckRequest(BaseModel):
+    about: Literal["one_student", "small_group", "whole_class"] = "one_student"  # no names
     pairs: list[MistakePair] = Field(min_length=1, max_length=8)
 
 
 class MistakeResult(BaseModel):
+    about: Literal["one_student", "small_group", "whole_class"] = "one_student"
     kind: Literal["match", "no_match"]
     pattern: str = ""
     skill: str = ""
@@ -621,6 +623,7 @@ def diagnose(engine: Engine, req: StuckRequest) -> MistakeResult:
             {**meta, "outcome": "no_match"},
         )
         return MistakeResult(
+            about=req.about,
             kind="no_match",
             evidence_label="No research found",
             message="I cannot see one clear pattern in these words. Try 3 to 5 words, or listen "
@@ -667,6 +670,7 @@ def diagnose(engine: Engine, req: StuckRequest) -> MistakeResult:
     if found.total == 1:
         note += " This is based on a single word."
     return MistakeResult(
+        about=req.about,
         kind="match",
         pattern=found.pattern.name,
         skill=found.pattern.skill,

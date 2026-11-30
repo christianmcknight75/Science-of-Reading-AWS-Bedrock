@@ -9,6 +9,7 @@ from .accounts import router as accounts_router
 from .activities import router as activities_router
 from .activity import router as activity_router
 from .admin import router as admin_router
+from .behaviors import router as behaviors_router
 from .check_mine import router as check_mine_router
 from .config import get_settings
 from .features_api import router as features_router
@@ -37,6 +38,7 @@ app.include_router(library_router)
 app.include_router(check_mine_router)
 app.include_router(plans_router)
 app.include_router(me_router)
+app.include_router(behaviors_router)
 app.include_router(activities_router)
 app.include_router(templates_router)
 app.include_router(activity_router)
