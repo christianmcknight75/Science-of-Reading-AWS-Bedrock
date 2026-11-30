@@ -110,6 +110,12 @@ class FakeConn:
         if "UPDATE query_log" in sql:
             self.feedback.append(params)
             return Cursor([{"id": params[1]}] if params[1] in self.known_ids else [])
+        if "INSERT INTO activity_events" in sql:
+            self.activity = getattr(self, "activity", [])
+            self.activity.append(params)
+            return Cursor([])
+        if "FROM teacher_settings" in sql:
+            return Cursor([])
         if "FROM myths" in sql:
             return Cursor(self.myth_rows)
         if "max(approved_at)" in sql:

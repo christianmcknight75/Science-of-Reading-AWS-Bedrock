@@ -24,6 +24,7 @@ from pydantic import BaseModel, Field
 
 from . import features as f
 from . import lesson_templates as lt
+from .activity_log import record
 from .engine import Engine
 from .features_api import Cfg, Eng
 from .groups import (
@@ -652,6 +653,15 @@ def update_plan(pid: int, body: PlanUpdate, user: User, conn: Conn, red: Red) ->
     ).fetchone()
     if updated is None:
         raise RuntimeError("the database returned no row")
+    if saved and not row["saved"]:  # counted once, when the teacher keeps the plan
+        record(
+            conn,
+            user,
+            "plan",
+            text=updated["skill"],
+            how="drafted",
+            standard=updated["standard_code"],
+        )
     if saved and updated["group_id"] is not None:
         add_group_item(conn, updated["group_id"], "lesson_plan", pid)
         conn.execute("UPDATE groups SET updated_at = now() WHERE id = %s", (updated["group_id"],))

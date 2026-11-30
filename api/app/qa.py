@@ -10,6 +10,7 @@ import psycopg
 from fastapi import APIRouter, Depends, HTTPException
 
 from . import modelconfig
+from .activity_log import record
 from .auth import require_user
 from .config import Settings, get_settings
 from .db import get_conn
@@ -76,4 +77,7 @@ def ask(
 ) -> AnswerResponse:
     guard(user, s)
     engine = Engine(conn, llm, embedder, redactor, s, style=style_of(conn, user))
-    return engine.ask(req)
+    answer = engine.ask(req)
+    record(conn, user, "question", text=redactor.redact(req.question))  # counts only
+    conn.commit()
+    return answer

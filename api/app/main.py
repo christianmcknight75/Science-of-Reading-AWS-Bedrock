@@ -6,6 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from .accounts import router as accounts_router
+from .activity import router as activity_router
 from .admin import router as admin_router
 from .config import get_settings
 from .features_api import router as features_router
@@ -32,6 +33,7 @@ app.include_router(groups_router)
 app.include_router(library_router)
 app.include_router(plans_router)
 app.include_router(me_router)
+app.include_router(activity_router)
 
 
 @app.get("/health")
