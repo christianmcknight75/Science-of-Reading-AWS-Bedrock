@@ -426,7 +426,19 @@ def test_story_without_a_group_is_unchanged(session: Session) -> None:  # noqa: 
 
 
 def test_saving_an_answer_needs_real_sources(session: Session, db: Any) -> None:  # noqa: F811
-    row = db.execute("SELECT passage_id, text FROM passages LIMIT 1").fetchone()
+    # its own library rows (the test database may be empty); the fixture rolls them back
+    db.execute("INSERT INTO sources (source_id, title) VALUES ('src_9101', 'Fixture source')")
+    db.execute(
+        "INSERT INTO passages (passage_id, source_id, text) VALUES (%s, 'src_9101', %s)",
+        (
+            "src_9101_p001",
+            "Teach students to blend sounds into words, then give them many chances to practice.",
+        ),
+    )
+    row = db.execute(
+        "SELECT passage_id, text FROM passages WHERE passage_id = 'src_9101_p001'"
+    ).fetchone()
+    assert row is not None
     quote = " ".join(row["text"].split()[:5])
     src = {
         "n": 1,
