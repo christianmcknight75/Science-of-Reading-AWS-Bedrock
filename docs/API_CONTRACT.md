@@ -182,3 +182,28 @@ interface CheckItem { id: "objective" | "standard" | "release" | "formative" | "
 | `POST /api/lesson-plans/{id}/check` | -> `{items: CheckItem[], note, disclaimer}`. Rules only; works with the kill switch off. |
 | `GET /api/lesson-plans/{id}/export.docx` | -> a Word file (footer "Draft made with Reading Helper. Review before use."). `bda`, `gradual_release`, otherwise a simple layout. |
 Research steps (`kind: "research"`) are verified claims with `citations` (numbers into `sources`); each sits just before the step it supports, or first when `section_id` is null. Everything else is `suggestion` (our idea, never research).
+
+## Classes, settings, activity, templates, activities, behaviors, My learning (added 2026-11-29; fake model only)
+All need `Authorization: Bearer`; every free-text field is redacted and name-checked (`422`); a teacher sees only their own rows. Admin endpoints never return any of this.
+
+```ts
+interface Support { label: string; count: number | null; few: boolean }   // count is never 1 or 2; few = "a few"
+// Class = Group plus: working_on (same list as focus_skills), schedule_label, readers (null if < 3), readers_few, supports[]
+```
+| Endpoint | Body -> response |
+|---|---|
+| `GET /api/grades` | -> `{enabled: ["K","1","2","3"]}` (config/grades.yaml; 4 and 5 hidden) |
+| `/api/classes[...]` | Same as `/api/groups[...]` (kept, deprecated, for one release). Body adds `schedule_label?` (<= 40), `readers?` (0-60), `supports?: {label, count?}[]` (<= 8), `working_on?` (alias of `focus_skills`). `item_type` may be `activity`. |
+| `GET/PUT /api/me/settings` | `{helper_name (<= 20), helper_color: midnight\|pine\|plum\|cinnamon\|cobalt, answer_style: straight\|explain\|kid_friendly, text_size, read_aloud, high_contrast, language: "en", voice_input}` -> same + `voice_available` (false while `VOICE_INPUT_ENABLED` is off: hide the controls), `helper_colors[{key,label,hex}]`, `suggested_names`, `answer_styles`. Answer style changes wording only. |
+| `PUT /api/me/profile` | `{job_role?, grades?: string[]}` -> `Onboarding` |
+| `GET /api/me/onboarding` | -> `{steps: {id: details\|grades\|helper\|classes, label, done}[], done_count, total: 4, finished, next_step, banner: "finish_setup"\|null, grades, job_role}` |
+| `GET /api/me/activity?month=YYYY-MM` | -> `{month, label, previous_month, next_month, questions\|plans\|activities: {total, previous_total, weeks: {label, start, count}[], note, summary}, top_topics: {label, count}[], questions_total, standards: {code, plans}[], nothing_yet: string[], disclaimer}` |
+| `POST /api/templates` (multipart `file` = .docx, <= 2 MB) | -> `{id, name, sections: {id, heading, position}[], sections_found, file_stored, note, created_at}`; `GET /api/templates`; `DELETE /api/templates/{id}` |
+| `POST /api/lesson-plans/check-mine` | `{text (20-6000), grade?}` -> `{checklist: CheckResult, claims: {sentence, status: library_says\|nothing_found, evidence_label, mixed, research_says, sources, message}[], claims_note, found, disclaimer}` |
+| `POST /api/activities` | `{class_id, working_on, kind: whole_class\|partner\|moving\|print\|story, minutes: 5\|10\|15\|20, note?, variant?}` -> `201 ActivityOut {id, class_id, class_name, grade, title, kind_label, minutes, summary, how_it_runs[], say_this[], words_to_call[], checks[], all_checked, you_will_need, make_it_work: {finishing_early, english_learners, cant_move_around}, why_this_works: {text, citations, note}, evidence_label, mixed, research_says, sources, board: {walls: string[], items: {word, answer}[]}, tags[], ...}`. `GET /api/activities?class_id=`, `GET /api/activities/{id}`, `POST /api/activities/{id}/presented` (204), `DELETE`. |
+| `GET /api/behaviors/options` | -> `{id, label}[]` (the chips) |
+| `POST /api/behaviors` | `{about: one_student\|small_group\|whole_class, observed: string[] (<= 3), description?}` -> `{about, subject, suggestions: {behavior_id, rank, title, text, why_likely, evidence_label, mixed, evidence_note, research_says, sources}[], skipped[], follow_ups: {id, label}[], plainly, disclaimer}`. `POST /api/stuck` also takes/returns `about`. |
+| `GET /api/saved-items?kind=answer&grade=&topic=` | -> `{count, items: {id, title, summary, evidence_label, mixed, myth_flagged, grade, topics, created_at}[], grades, topics}`. `POST /api/saved-items` also takes `grade?`. |
+| `GET/POST /api/me/trainings`, `DELETE /api/me/trainings/{id}` | POST `{title (<= 80), provider_kind: state\|district\|school\|online\|other, when_label: "Spring 2024"}`. Own list only; never reported. |
+| `GET /api/library/sources` | -> `{total, current, foundational, recent_years, note, sources: {source_id, title, publisher, year, source_type, status: current\|foundational, passages}[]}` |
+| `GET /api/library/sources/{id}/passages?offset=&limit=` | -> `{source, total, offset, passages: {passage_id, section, page, text}[]}` |
