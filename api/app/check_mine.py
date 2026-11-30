@@ -23,7 +23,7 @@ from .config import Settings, get_settings
 from .engine import Engine
 from .features_api import Eng
 from .groups import Conn, User
-from .plan_check import CheckResult, check_plan
+from .plan_check import _EARLY, CheckResult, check_plan
 from .privacy import clean_text
 from .qa import guard
 from .schemas import DISCLAIMER, ResearchClaim, SourceOut
@@ -145,10 +145,8 @@ def check_mine(req: MineRequest, user: User, s: Cfg, conn: Conn, engine: Eng) ->
     lines = [ln for ln in lines if ln]
     tpl, content, found = _template(lines)
     code = next(iter(_STANDARD.findall(" ".join(lines))), None)
-    checklist = check_plan(tpl, content, code)
-    # the early-finisher rule reads the whole text, so give it the lines
-    mentioned = " ".join(lines)
-    content["sections"][-1]["text"] = mentioned
+    # only lines that talk about early finishers count for that item
+    content["sections"][-1]["text"] = " ".join(ln for ln in lines if _EARLY.search(ln))
     checklist = check_plan(tpl, content, code)
     claims: list[ClaimLook] = []
     sentences = claim_sentences("\n".join(lines))
