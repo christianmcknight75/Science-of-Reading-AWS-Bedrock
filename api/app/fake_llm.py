@@ -99,6 +99,7 @@ def _plan_sections(properties: dict[str, Any]) -> dict[str, Any]:
         entry: dict[str, Any] = {
             "id": sid,
             "text": f"{LABEL}Suggested text for {sid.replace('_', ' ')}.\nSecond line.",
+            "say_this": f"{LABEL}Listen, then tell your partner what you heard.",
         }
         if slot_ids and sid == slot_ids[0]:
             entry["claim_index"] = 0

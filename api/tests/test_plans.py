@@ -64,6 +64,16 @@ def test_every_template_drafts_with_the_fake_model(session: Session, tid: str) -
     assert std["text"] == "RF.2.3"  # the model never writes standards
 
 
+def test_timed_steps_get_a_say_this_script_and_others_do_not(session: Session) -> None:  # noqa: F811
+    use_llm(LocalFakeLLM())
+    plan = session.as_(A).post("/api/lesson-plans/draft", json=body(template_id="bda")).json()
+    steps = [s for s in plan["sections"] if s["kind"] == "suggestion"]
+    timed = [s for s in steps if s["minutes"]]
+    assert timed and all(s["say_this"] for s in timed)
+    assert all(s["say_this"] is None for s in steps if not s["minutes"])
+    assert all(s["say_this"] is None for s in plan["sections"] if s["kind"] == "research")
+
+
 def test_research_steps_pass_the_verifier_and_bad_claims_are_dropped(session: Session) -> None:  # noqa: F811
     good = {"text": "Teach blending.", "passage_ids": ["src_0011_p001"], "quote": QUOTE}
     bad = {
@@ -416,7 +426,19 @@ def test_story_without_a_group_is_unchanged(session: Session) -> None:  # noqa: 
 
 
 def test_saving_an_answer_needs_real_sources(session: Session, db: Any) -> None:  # noqa: F811
-    row = db.execute("SELECT passage_id, text FROM passages LIMIT 1").fetchone()
+    # its own library rows (the test database may be empty); the fixture rolls them back
+    db.execute("INSERT INTO sources (source_id, title) VALUES ('src_9101', 'Fixture source')")
+    db.execute(
+        "INSERT INTO passages (passage_id, source_id, text) VALUES (%s, 'src_9101', %s)",
+        (
+            "src_9101_p001",
+            "Teach students to blend sounds into words, then give them many chances to practice.",
+        ),
+    )
+    row = db.execute(
+        "SELECT passage_id, text FROM passages WHERE passage_id = 'src_9101_p001'"
+    ).fetchone()
+    assert row is not None
     quote = " ".join(row["text"].split()[:5])
     src = {
         "n": 1,

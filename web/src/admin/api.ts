@@ -41,21 +41,32 @@ export interface Checklist {
   third_party_content_checked: boolean;
 }
 
+/** A failed request. `problems` is the server's own list, one plain sentence per problem. */
+export class ApiError extends Error {
+  problems: string[];
+  constructor(problems: string[]) {
+    super(problems.join("; "));
+    this.problems = problems;
+  }
+}
+
 async function check(r: Response): Promise<Response> {
   if (r.ok) return r;
+  let problems = [`Request failed (${r.status})`];
   if (r.status === 401) {
     clearToken(); // expired or signed out: the app returns to the sign-in screen
     window.dispatchEvent(new Event("rh-signed-out"));
   }
-  let msg = `Request failed (${r.status})`;
   try {
     const body = await r.json();
-    if (Array.isArray(body.detail)) msg = body.detail.join("; ");
-    else if (typeof body.detail === "string") msg = body.detail;
+    if (Array.isArray(body.detail)) {
+      const list = body.detail.filter((d: unknown): d is string => typeof d === "string");
+      if (list.length > 0) problems = list;
+    } else if (typeof body.detail === "string") problems = [body.detail];
   } catch {
     /* keep default message */
   }
-  throw new Error(msg);
+  throw new ApiError(problems);
 }
 
 export async function listSources(status: Source["status"]): Promise<Source[]> {

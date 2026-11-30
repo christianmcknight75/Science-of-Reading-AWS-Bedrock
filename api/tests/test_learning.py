@@ -114,3 +114,27 @@ def test_library_lists_sources_with_status_and_passage_counts(session: Session, 
     more = session.as_(A).get("/api/library/sources/src_9100/passages?offset=1").json()
     assert more["passages"][0]["passage_id"] == "src_9100_p002"
     assert session.as_(A).get("/api/library/sources/src_0001/passages").status_code == 404
+
+
+def test_library_tags_quote_only_sources_and_leaves_out_permission_ones(
+    session: Session, db: Any
+) -> None:
+    db.execute(
+        "SELECT set_config('app.actor', 'test', true), set_config('app.reason', 'test', true)"
+    )
+    for sid, curation in (("src_9101", "quote_only"), ("src_9102", "permission")):
+        db.execute(
+            "INSERT INTO sources (source_id, title, year, source_type, status, approved_by, "
+            "approved_at, license, attribution, license_snapshot_url, license_checklist, "
+            "curation_status) VALUES (%s, 'Held test', 2024, 'study', 'approved', 'rev', now(), "
+            "'CC BY-NC-ND', 'x', 'u', '{}'::jsonb, %s)",
+            (sid, curation),
+        )
+        db.execute(
+            "INSERT INTO passages (passage_id, source_id, text) VALUES (%s, %s, 'Some text')",
+            (f"{sid}_p001", sid),
+        )
+    lib = session.as_(A).get("/api/library/sources").json()
+    by_id = {s["source_id"]: s for s in lib["sources"]}
+    assert by_id["src_9101"]["quote_only"] is True
+    assert "src_9102" not in by_id  # permission sources never appear, even when approved

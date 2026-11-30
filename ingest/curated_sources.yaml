@@ -6,10 +6,14 @@
 #   ready           – license confirmed open (public domain / OGL / CC BY). Human approval only.
 #   verify          – almost certainly fine, but no license statement found in the document itself.
 #   permission      – excellent content, but rights reserved. Ask the publisher/authors first.
-#   quote_only      – CC BY-NC-ND. Needs the team's no-derivatives decision.
+#   quote_only      – CC BY-NC-ND. Allowed as QUOTE-ONLY (decision 2026-11-29): loads into the review queue
+#                     like `ready`; once approved, answers may use it only as an exact quotation with its
+#                     attribution, never paraphrased (see docs/DECISIONS.md).
 #   candidate       – suggested to fill a gap found by the eval (evals/reports/*-calibrate.md). NOT loaded
 #                     by `sor-ingest curated`. Aidan's licence review decides if it becomes `ready`.
-#                     URLs on candidates are from memory of the IES site and must be checked first.
+#                     URLs on candidates must be checked against the publisher's page first.
+# Licence rules (decisions 2026-11-29): government works are public domain; CC BY-NC is allowed because the
+# app is free and non-commercial; CC BY-NC-ND is allowed as quote-only.
 # jurisdiction lets answers say "U.S. federal guidance" vs "UK government guidance".
 
 sources:
@@ -60,14 +64,14 @@ sources:
     publisher: "Regional Educational Laboratory Southeast, IES"
     year: 2016
     url: "https://ies.ed.gov/ncee/edLabs/regions/southeast/plc.asp"
-    license: "public-domain (IES/REL product) — confirm statement on the PDF's inside cover"
+    license: "public-domain (U.S. government work, IES/REL product); approved as a government work 2026-11-29"
     status: ready
     jurisdiction: US
     source_type: practice_guide
     priority: 1
     used_for: [training, activities, refreshers]
     evidence_role: summary
-    note: "team intends to include; awaiting Aidan's license sign-off. Built exactly for 'PD into practice'. Includes activity videos on syllables, rhyme, compound words, sentence segmentation, morphology. Ingest the PDFs; link the videos, don't ingest them."
+    note: "Built exactly for 'PD into practice'. Includes activity videos on syllables, rhyme, compound words, sentence segmentation, morphology. Ingest the PDFs; link the videos, don't ingest them."
 
   - id: rel_midwest_pa_phonics_rubric_2021
     title: "Phonological Awareness and Phonics Instructional Rubric"
@@ -114,14 +118,14 @@ sources:
     publisher: "National Institute for Literacy / NICHD / U.S. Department of Education (Partnership for Reading)"
     year: 2003   # 3rd edition reprinted ~2009; 1st ed. 2001
     url: "https://www.nichd.nih.gov/publications/pubs/Documents/PRFbooklet.pdf"
-    license: "public-domain (U.S. federal agency publication; no explicit statement in the PDF; team decision to include)"
+    license: "public-domain (U.S. government work; approved as a government work 2026-11-29)"
     status: ready
     jurisdiction: US
     source_type: foundational
     foundational_allow_list: true
     priority: 1
     used_for: [qa, training, refreshers]
-    note: "team intends to include; awaiting Aidan's license sign-off. Teacher-friendly K–3 summary of the NRP: phonemic awareness, phonics, fluency, vocabulary, comprehension. Written by CIERA under a federal award, so Aidan should confirm it's public domain."
+    note: "The PDF has no explicit licence statement; decision 2026-11-29: treated as a government work. Teacher-friendly K–3 summary of the NRP: phonemic awareness, phonics, fluency, vocabulary, comprehension. Written by CIERA under a federal award; approved as a government work 2026-11-29."
     evidence_role: summary   # summarizes the NRP; supports an answer but does not raise the label
 
   - id: ies_reading_comprehension_k3_2010
@@ -195,12 +199,12 @@ sources:
     publisher: "Centre for Education Statistics and Evaluation, NSW Department of Education"
     year: 2017
     url: "https://education.nsw.gov.au/about-us/education-data-and-research/cese/publications/literature-reviews/effective-reading-instruction-in-the-early-years-of-school"
-    license: "not stated in the PDF (NSW Government publication; team decision to include)"
+    license: "not stated in the PDF (NSW Government publication; approved as a government work 2026-11-29)"
     status: ready
     jurisdiction: AU
     source_type: government_guide
     priority: 2
-    note: "team intends to include; awaiting Aidan's license sign-off."
+    note: "NSW Government (Australia) literature review; approved as a government work 2026-11-29."
 
   # ---------- Studies already approved through the queue ----------
   - id: brooks_2025_vocab_pa
@@ -232,10 +236,11 @@ sources:
   - { id: vadasy_2023, title: "Cognitive flexibility + phonics intervention effects on reading gains", status: permission, contact: "Patricia Vadasy" }
   - { id: fletcher_2021_bowers, title: "A commentary on Bowers (2020) and the role of phonics instruction in reading", status: permission, contact: "Springer / authors" }
 
-  # ---------- Waiting on the no-derivatives decision ----------
-  - { id: decodable_meta_2024, title: "The use of decodable texts in the teaching of reading in children without reading disabilities: a meta-analysis (Literacy)", license: "cc-by-nc-nd", status: quote_only }
-  - { id: pennell_2024, title: "A Healthy Diet for Beginning Readers: Decodable Texts as Part of a Comprehensive Literacy Program", license: "cc-by-nc-nd-4.0", status: quote_only }
-  - { id: beginning_texts_2024, title: "Enhancing Opportunities for Decoding and Knowledge Building through Beginning Texts", license: "cc-by-nc-nd", status: quote_only }
+  # ---------- Quote-only (CC BY-NC-ND; decision 2026-11-29) ----------
+  # Allowed as quote-only: answers show the exact words in quotation marks with the attribution, never a paraphrase.
+  - { id: decodable_meta_2024, title: "The use of decodable texts in the teaching of reading in children without reading disabilities: a meta-analysis (Literacy)", license: "cc-by-nc-nd", status: quote_only, review_note: "Quote-only (CC BY-NC-ND), decision 2026-11-29. Answers may quote it word for word with this attribution; never paraphrase." }
+  - { id: pennell_2024, title: "A Healthy Diet for Beginning Readers: Decodable Texts as Part of a Comprehensive Literacy Program", license: "cc-by-nc-nd-4.0", status: quote_only, review_note: "Quote-only (CC BY-NC-ND), decision 2026-11-29. Answers may quote it word for word with this attribution; never paraphrase." }
+  - { id: beginning_texts_2024, title: "Enhancing Opportunities for Decoding and Knowledge Building through Beginning Texts", license: "cc-by-nc-nd", status: quote_only, review_note: "Quote-only (CC BY-NC-ND), decision 2026-11-29. Answers may quote it word for word with this attribution; never paraphrase." }
 
   # ---------- Added 2026-11-29 (dyslexia and multicomponent reading intervention studies) ----------
   # Licence evidence for these five: docs/license_snapshots/2026-11-29_licence_checks.md
@@ -262,20 +267,20 @@ sources:
   - id: lindstrom_sandahl_2023_phonics_rct
     title: "Lindstrom-Sandahl, Elwer, Samuelsson & Danielsson (2023). Dyslexia: effects of a phonics intervention in a randomized controlled study in Swedish second-grade students at risk of reading difficulties"
     url: "https://doi.org/10.1002/dys.1751"
-    license: "not confirmed. Publisher page blocked automated access (HTTP 403 on 2026-11-29). Crossref, deposited by the publisher, says CC BY-NC 4.0"
-    status: verify
+    license: "CC BY-NC 4.0 (per Crossref; publisher page not readable)"
+    status: ready
     jurisdiction: SE
     source_type: study
-    note: "Swedish context: answers must say so. Stays verify: the publisher page could not be opened, and if Crossref is right the licence is non-commercial (CC BY-NC), which needs the team's decision, not a plain CC BY approval. Evidence: docs/license_snapshots/2026-11-29_licence_checks.md"
+    note: "Swedish context: answers must say so. CC BY-NC is allowed (the app is free and non-commercial, decision 2026-11-29). Open the Wiley page in a browser and attach a snapshot of the licence line before approving: the licence text here comes from Crossref, deposited by the publisher, not from the publisher page (the Wiley page returned HTTP 403 on 2026-11-29 and 2026-11-30). Evidence: docs/license_snapshots/2026-11-29_licence_checks.md"
 
   - id: downing_2026_multicomponent_rct
     title: "Downing, Clark, Evans-Jones, Cartin, Smith, Hulme & Jones (2026). Decoding and vocabulary improvements mediate sustained gains in reading comprehension: a randomised controlled trial of a multicomponent reading intervention. Journal of Child Psychology and Psychiatry"
     url: "https://doi.org/10.1111/jcpp.70159"
-    license: "not confirmed. Repository (https://eprints.whiterose.ac.uk/id/eprint/240078/) says CC-BY 2.5 and lists two versions (cc_by and CC-BY 2.5); Crossref says CC BY 4.0; publisher page blocked (HTTP 403 on 2026-11-29)"
-    status: verify
+    license: "CC BY 4.0 per Crossref (repository says CC-BY 2.5; publisher page not readable)"
+    status: ready
     jurisdiction: UK
     source_type: study
-    note: "UK study, ages 7-9: answers must say UK. Stays verify: the publisher page could not be opened and the repository and publisher metadata give different CC BY versions. Evidence: docs/license_snapshots/2026-11-29_licence_checks.md"
+    note: "UK study, ages 7-9: answers must say UK. Both licence versions are CC BY (the permissions are the same), but open the Wiley page in a browser and attach a snapshot of its licence line before approving: the licence text here comes from Crossref (deposited by the publisher) and the White Rose repository, not from the publisher page (the Wiley page returned HTTP 403 on 2026-11-29 and 2026-11-30). Evidence: docs/license_snapshots/2026-11-29_licence_checks.md"
 
   - id: rel_central_2026_dyslexic_characteristics
     title: "Tip Sheet: Understanding and Teaching Students with Dyslexic Characteristics"
@@ -303,22 +308,30 @@ sources:
     publisher: "What Works Clearinghouse, IES, U.S. Department of Education"
     year: 2012
     url: "https://ies.ed.gov/ncee/wwc/PracticeGuide/17"
-    license: "public-domain (U.S. government work), to confirm"
-    status: candidate
+    pdf_url: "https://ies.ed.gov/ncee/WWC/Docs/PracticeGuide/WWC_Elem_Writing_PG_Dec182018.pdf"
+    license: "public-domain (U.S. government work; stated on p.4 of the PDF; checked 2026-11-30)"
+    status: ready
     jurisdiction: US
     source_type: practice_guide
-    used_for: "spelling and writing in K-3 (gap: c03)"
+    foundational_allow_list: true   # federal practice guide, older than 10 years (2012, revised 2018)
+    priority: 2
+    used_for: [qa, lesson_check, activities]
+    note: "Fills the spelling and writing gap (c03, q16). Licence proof: docs/license_snapshots/2026-11-30_ies_practice_guides.md"
 
   - id: ies_english_learners_2007
     title: "Effective Literacy and English Language Instruction for English Learners in the Elementary Grades (NCEE 2007-4011)"
     publisher: "What Works Clearinghouse, IES, U.S. Department of Education"
     year: 2007
     url: "https://ies.ed.gov/ncee/wwc/PracticeGuide/6"
-    license: "public-domain (U.S. government work), to confirm"
-    status: candidate
+    pdf_url: "https://ies.ed.gov/ncee/WWC/Docs/PracticeGuide/20074011.pdf"
+    license: "public-domain (U.S. government work; stated on p.4 of the PDF; checked 2026-11-30)"
+    status: ready
     jurisdiction: US
     source_type: practice_guide
-    used_for: "older than the 2014 English learners guide already loaded; check recency rule first (foundational allow-list?)"
+    foundational_allow_list: true   # federal practice guide from 2007: older than 10 years, so it needs the allow-list
+    priority: 3
+    used_for: [qa, lesson_check]
+    note: "The WWC page says this guide was updated in April 2014 by the English learners guide already in the library (ies_english_learners_2014), so this is the older version. Kept as a foundational IES practice guide. Licence proof: docs/license_snapshots/2026-11-30_ies_practice_guides.md"
 
   - id: ies_adolescent_literacy_2008
     title: "Improving Adolescent Literacy: Effective Classroom and Intervention Practices (NCEE 2008-4027)"

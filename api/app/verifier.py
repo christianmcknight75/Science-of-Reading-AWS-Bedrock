@@ -3,6 +3,9 @@
 (a) every cited passage_id was retrieved for this request (anything else is a fabricated citation);
 (b) the claim's quote appears verbatim in one of its cited passages;
 (c) a model check says each claim is supported by its cited passages.
+Quote-only sources (CC BY-NC-ND) get a stricter rule: a claim may rest on one only as an exact
+quotation. The quote must appear word for word in that passage; the claim text is then replaced by
+the passage's own words in quotation marks plus the attribution, so a paraphrase can never be shown.
 Unsupported claims are removed. If too little remains, the engine falls back to the honest
 "not enough research" reply. The checks fail closed: a failed or garbled model check removes the
 claims it could not confirm.
@@ -34,12 +37,48 @@ def quote_in(quote: str, passage_text: str) -> bool:
     return len(q.split()) >= MIN_QUOTE_WORDS and q in normalize(passage_text)
 
 
+def exact_span(quote: str, passage_text: str) -> str | None:
+    """The passage's own words for `quote` (same match rule as quote_in), or None.
+
+    Whitespace and typographic quote/dash variants count as equal for matching, but what is returned
+    is the source's text as written, so a quotation shows exactly what the source says."""
+    q = normalize(quote)
+    if len(q.split()) < MIN_QUOTE_WORDS:
+        return None
+    chars: list[str] = []
+    where: list[int] = []  # index in passage_text of each normalized character
+    gap = True  # collapses whitespace runs and drops leading whitespace, like normalize()
+    for i, ch in enumerate(passage_text.translate(_QUOTES)):
+        if ch.isspace():
+            if not gap:
+                chars.append(" ")
+                where.append(i)
+            gap = True
+        else:
+            chars.append(ch)
+            where.append(i)
+            gap = False
+    pos = "".join(chars).find(q)
+    if pos < 0:
+        return None
+    return passage_text[where[pos] : where[pos + len(q) - 1] + 1]
+
+
+def quote_only_text(span: str, p: Passage) -> str:
+    """How a quote-only source is shown: its exact words in quotation marks, then the credit."""
+    credit = p.attribution or f"{p.source_title} ({p.year})"
+    return f"\u201c{span}\u201d ({credit})"
+
+
 @dataclass
 class VerifierResult:
     kept: list[Claim] = field(default_factory=list)
     removed: list[dict[str, str]] = field(default_factory=list)
     fabricated_citations: int = 0
     quote_mismatches: int = 0
+    quote_only_paraphrases: int = (
+        0  # claims that tried to rest on a quote-only source without quoting it
+    )
     unsupported: int = 0
     contradicted_passage_ids: list[str] = field(default_factory=list)
     input_tokens: int = 0
@@ -57,6 +96,7 @@ class VerifierResult:
             "kept": len(self.kept),
             "fabricated_citations": self.fabricated_citations,
             "quote_mismatches": self.quote_mismatches,
+            "quote_only_paraphrases": self.quote_only_paraphrases,
             "unsupported": self.unsupported,
             "removed": self.removed,
         }
@@ -78,6 +118,22 @@ def verify(
         if not valid:
             res.removed.append({"claim": c.text, "reason": "no retrieved passage cited"})
             continue
+        quoted = [pid for pid in valid if retrieved[pid].quote_only]
+        if quoted:
+            plain = [pid for pid in valid if not retrieved[pid].quote_only]
+            if any(quote_in(c.quote, retrieved[pid].text) for pid in plain):
+                # our own wording stands on the open sources; the quote-only one is dropped
+                valid = plain
+            else:
+                shown = _quote_only_claim(c, quoted, retrieved)
+                if shown is not None:
+                    candidates.append(shown)
+                    continue
+                res.quote_only_paraphrases += 1
+                res.removed.append(
+                    {"claim": c.text, "reason": "quote-only source not quoted word for word"}
+                )
+                continue
         if not any(quote_in(c.quote, retrieved[pid].text) for pid in valid):
             res.quote_mismatches += 1
             res.removed.append({"claim": c.text, "reason": "quote not found verbatim"})
@@ -86,6 +142,16 @@ def verify(
     if candidates:
         _claim_check(candidates, retrieved, res, llm, model_id, max_tokens)
     return res
+
+
+def _quote_only_claim(c: Claim, quoted: list[str], retrieved: dict[str, Passage]) -> Claim | None:
+    """The claim as it will be shown: the exact words from a quote-only passage, in quotation marks
+    with the attribution. None when the claim's quote is not word for word in any of them."""
+    for pid in quoted:
+        span = exact_span(c.quote, retrieved[pid].text)
+        if span is not None:
+            return Claim(quote_only_text(span, retrieved[pid]), [pid], span, quote_only=True)
+    return None
 
 
 def _claim_check(
