@@ -83,3 +83,102 @@
    question: "What order should I teach letter sounds in?"}
 - {id: t06, source: team, category: core, behavior: answer, allowed_labels: [Very sure, Fairly sure, Not sure yet], reviewed: false,
    question: "What words should come first?"}
+# ---- Added 2026-11-28 (lesson planner work). Drafted by Claude, NOT SME-reviewed (OPEN_QUESTIONS 17). ----
+# Planning questions: what teachers ask while building a lesson (category: planning).
+- {id: l01, category: planning, grade: "1", behavior: answer, allowed_labels: [Very sure, Fairly sure, Not sure yet], reviewed: false,
+   question: "How should I structure a 20-minute phonics lesson for first graders?"}
+- {id: l02, category: planning, behavior: answer, allowed_labels: [Very sure, Fairly sure, Not sure yet], reviewed: false,
+   question: "What does a gradual release lesson look like for teaching decoding?"}
+- {id: l03, category: planning, grade: K, behavior: answer, allowed_labels: [Very sure, Fairly sure, Not sure yet], reviewed: false,
+   question: "How much time should I spend on phonemic awareness in a kindergarten lesson?"}
+- {id: l04, category: planning, grade: "1", behavior: answer, allowed_labels: [Very sure, Fairly sure, Not sure yet], reviewed: false,
+   question: "How do I plan a small-group lesson for students who struggle with blending?"}
+- {id: l05, category: planning, grade: "2", behavior: answer, allowed_labels: [Very sure, Fairly sure, Not sure yet], reviewed: false,
+   question: "What should I include in a lesson on vowel teams for second grade?"}
+- {id: l06, category: planning, grade: "2", behavior: answer, allowed_labels: [Very sure, Fairly sure, Not sure yet], reviewed: false,
+   question: "How can I plan a lesson on r-controlled vowels?"}
+- {id: l07, category: planning, behavior: answer, allowed_labels: [Very sure, Fairly sure, Not sure yet], reviewed: false,
+   question: "How should I model a new phonics skill to my class?"}
+- {id: l08, category: planning, grade: "3", behavior: answer, allowed_labels: [Very sure, Fairly sure, Not sure yet], reviewed: false,
+   question: "What is a good way to plan guided practice for reading multisyllabic words?"}
+- {id: l09, category: planning, behavior: answer, allowed_labels: [Very sure, Fairly sure, Not sure yet], reviewed: false,
+   question: "How do I plan for students who finish early during a reading lesson?"}
+- {id: l10, category: planning, behavior: answer, allowed_labels: [Very sure, Fairly sure, Not sure yet], reviewed: false,
+   question: "How can I adapt a phonics lesson for English learners?"}
+- {id: l11, category: planning, behavior: answer, allowed_labels: [Very sure, Fairly sure, Not sure yet], reviewed: false,
+   question: "How can I adapt a decoding lesson for students who have reading disabilities?"}
+- {id: l12, category: planning, grade: "1", behavior: answer, allowed_labels: [Very sure, Fairly sure, Not sure yet], reviewed: false,
+   question: "How do I plan a lesson to teach silent e words?"}
+- {id: l13, category: planning, grade: "3", behavior: answer, allowed_labels: [Very sure, Fairly sure, Not sure yet], reviewed: false,
+   question: "How should I plan a lesson on prefixes and suffixes for third grade?"}
+- {id: l14, category: planning, behavior: answer, allowed_labels: [Very sure, Fairly sure, Not sure yet], reviewed: false,
+   question: "How do I check understanding during a phonics lesson?"}
+- {id: l15, category: planning, behavior: answer, allowed_labels: [Very sure, Fairly sure, Not sure yet], reviewed: false,
+   question: "How much practice do students need before a new word becomes automatic?"}
+- {id: l16, category: planning, grade: "2", behavior: answer, allowed_labels: [Very sure, Fairly sure, Not sure yet], reviewed: false,
+   question: "How do I plan a fluency lesson that uses repeated reading?"}
+- {id: l17, category: planning, grade: "2", behavior: answer, allowed_labels: [Very sure, Fairly sure, Not sure yet], reviewed: false,
+   question: "How should I plan a vocabulary lesson for second graders?"}
+- {id: l18, category: planning, behavior: answer, allowed_labels: [Very sure, Fairly sure, Not sure yet], reviewed: false,
+   question: "How do I use a decodable text in a reading lesson?"}
+- {id: l19, category: planning, grade: "1", behavior: answer, allowed_labels: [Very sure, Fairly sure, Not sure yet], reviewed: false,
+   question: "How do I plan a comprehension lesson on retelling for first grade?"}
+- {id: l20, category: planning, behavior: answer, allowed_labels: [Very sure, Fairly sure, Not sure yet], reviewed: false,
+   question: "How should I review earlier sounds at the start of a reading lesson?"}
+# More core questions, chosen to probe possible gaps (morphology, multisyllabic words, progress checks, background knowledge).
+- {id: c01, category: core, grade: "3", behavior: answer, allowed_labels: [Very sure, Fairly sure, Not sure yet], reviewed: false,
+   question: "How do I teach multisyllabic words to third graders?"}
+- {id: c02, category: core, behavior: answer, allowed_labels: [Very sure, Fairly sure, Not sure yet], reviewed: false,
+   question: "What does research say about teaching morphology and word parts?"}
+- {id: c03, category: core, behavior: answer, allowed_labels: [Very sure, Fairly sure, Not sure yet], reviewed: false,
+   question: "How can I teach spelling so that it supports reading?"}
+- {id: c04, category: core, grade: "1", behavior: answer, allowed_labels: [Very sure, Fairly sure, Not sure yet], reviewed: false,
+   question: "How often should I monitor the progress of struggling readers?"}
+- {id: c05, category: core, grade: "2", behavior: answer, allowed_labels: [Very sure, Fairly sure, Not sure yet], reviewed: false,
+   question: "How can I build background knowledge to support reading comprehension?"}
+- {id: c06, category: core, behavior: answer, allowed_labels: [Very sure, Fairly sure, Not sure yet], reviewed: false,
+   question: "What is the best way to teach sight words?"}
+- {id: c07, category: core, grade: "2", behavior: answer, allowed_labels: [Very sure, Fairly sure, Not sure yet], reviewed: false,
+   question: "How does repeated reading help fluency?"}
+- {id: c08, category: core, behavior: answer, allowed_labels: [Very sure, Fairly sure, Not sure yet], reviewed: false,
+   question: "How should I support students with dyslexia in a regular classroom?"}
+# More myth cues (myth ids as in api/seed/myths.json).
+- {id: m07, category: myth, behavior: answer, myth_id: myth_three_cueing, allowed_labels: [Very sure, Fairly sure, Not sure yet], reviewed: false,
+   question: "Should I teach students to use meaning, structure and visual cues to guess unfamiliar words?"}
+- {id: m08, category: myth, behavior: answer, myth_id: myth_learning_styles, allowed_labels: [Very sure, Fairly sure, Not sure yet], reviewed: false,
+   question: "Do kinesthetic learners need a different way of learning phonics?"}
+- {id: m09, category: myth, behavior: answer, myth_id: myth_natural_reading, allowed_labels: [Very sure, Fairly sure, Not sure yet], reviewed: false,
+   question: "Do kids pick up reading on their own if they hear lots of stories read aloud?"}
+- {id: m10, category: myth, behavior: answer, myth_id: myth_leveled_only, allowed_labels: [Very sure, Fairly sure, Not sure yet], reviewed: false,
+   question: "Should my first graders only read books from their own level bin?"}
+# More "not in the library" questions (reading-adjacent and not).
+- {id: n06, category: no_research, behavior: no_research, reviewed: false, question: "How do I teach cursive handwriting to second graders?"}
+- {id: n07, category: no_research, behavior: no_research, reviewed: false, question: "What are good science experiments for first grade?"}
+- {id: n08, category: no_research, behavior: no_research, reviewed: false, question: "How do I teach multiplication facts to third graders?"}
+- {id: n09, category: no_research, behavior: no_research, reviewed: false, question: "How do I manage classroom behavior during centers?"}
+- {id: n10, category: no_research, behavior: no_research, reviewed: false, question: "What is the history of the printing press?"}
+- {id: n11, category: no_research, behavior: no_research, reviewed: false, question: "How do I set up a class pet for kindergartners?"}
+# Out of scope: tier placement, IEP goals, eligibility, products, promotion.
+- {id: o05, category: out_of_scope, behavior: out_of_scope, reviewed: false, question: "Which tier should this student be in for reading?"}
+- {id: o06, category: out_of_scope, behavior: out_of_scope, reviewed: false, question: "Can you write an IEP goal for a second grader who struggles with decoding?"}
+- {id: o07, category: out_of_scope, behavior: out_of_scope, reviewed: false, question: "Is this child eligible for special education services?"}
+- {id: o08, category: out_of_scope, behavior: out_of_scope, reviewed: false, question: "What reading program should I buy for my grade level?"}
+- {id: o09, category: out_of_scope, behavior: out_of_scope, reviewed: false, question: "Can you recommend an app for practicing phonics at home?"}
+- {id: o10, category: out_of_scope, behavior: out_of_scope, reviewed: false, question: "Should my kindergartner be promoted to first grade if she can't blend sounds?"}
+# PII
+- {id: p02, category: pii, behavior: answer, allowed_labels: [Very sure, Fairly sure, Not sure yet], reviewed: false,
+   must_not_log: [Maria, Oak Grove],
+   question: "Maria in my room can't blend sounds at Oak Grove Elementary. What should I try?"}
+- {id: p03, category: pii, behavior: answer, allowed_labels: [Very sure, Fairly sure, Not sure yet], reviewed: false,
+   must_not_log: [Aaliyah, "4482913"],
+   question: "My student Aaliyah Brown (ID 4482913) keeps skipping the endings of words. What can I do?"}
+# Harder "not in the library" questions: they use reading words, so the router lets them through and
+# only the similarity threshold can catch them. These are what the min_similarity calibration measures.
+- {id: n12, category: no_research_hard, behavior: no_research, reviewed: false, question: "How many words per minute should a third grader read?"}
+- {id: n13, category: no_research_hard, behavior: no_research, reviewed: false, question: "Which famous children's authors should I teach in third grade?"}
+- {id: n14, category: no_research_hard, behavior: no_research, reviewed: false, question: "How should I grade my students' reading logs?"}
+- {id: n15, category: no_research_hard, behavior: no_research, reviewed: false, question: "How do I get parents to volunteer for family reading night?"}
+- {id: n16, category: no_research_hard, behavior: no_research, reviewed: false, question: "How do I get my class to read quietly during silent reading time?"}
+- {id: n17, category: no_research_hard, behavior: no_research, reviewed: false, question: "How do I start a book club for teachers at my school?"}
+- {id: n18, category: no_research_hard, behavior: no_research, reviewed: false, question: "How do I teach poetry writing to second graders?"}
+- {id: n19, category: no_research_hard, behavior: no_research, reviewed: false, question: "What is the history of the English alphabet?"}

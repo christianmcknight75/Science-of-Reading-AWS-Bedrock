@@ -1,0 +1,24 @@
+id: small_group_intervention
+name: Small-group intervention (15 to 20 minutes)
+description: A short Tier 2 or Tier 3 routine for one skill, with a note on how to check progress.
+export: simple
+sections:
+  - {id: skill, heading: "Skill focus", type: short_text, help: "The one skill this group practises today."}
+  - {id: objective, heading: "Objective", type: objective, role: [objective],
+     help: "What students will do by the end, and how well."}
+  - {id: standard, heading: "Standard", type: standards, role: [standard],
+     help: "The grade-level standard this skill leads to. Intervention is extra teaching toward the same standard."}
+  - {id: warm_up, heading: "Warm-up and review", type: list, minutes: 3, research_slot: true,
+     help: "Quickly review sounds or words taught earlier. Fast and cheerful."}
+  - {id: teach, heading: "Teach the skill", type: list, minutes: 5, role: [model], research_slot: true,
+     help: "Show the skill clearly, say the sounds or steps aloud, and keep the examples small."}
+  - {id: guided, heading: "Guided practice", type: list, minutes: 5, role: [guided], research_slot: true,
+     help: "Practise together. Every student responds often. Correct right away, kindly."}
+  - {id: apply, heading: "Read or write it", type: list, minutes: 4, role: [independent],
+     help: "Students use the skill in connected text, a short story or a few written words."}
+  - {id: close, heading: "Wrap-up", type: list, minutes: 1,
+     help: "Name what they practised and what comes next."}
+  - {id: progress, heading: "Progress-monitoring note", type: long_text, role: [formative],
+     help: "How you will check, without recording anything about one child, whether the group is ready to move on, for example 'most of the group reads 8 of 10 practice words correctly'. Use your school's own assessments for scores."}
+  - {id: early_finishers, heading: "Early finishers", type: short_text, role: [early_finishers],
+     help: "What a student does if they finish first, for example reading the story to a partner."}

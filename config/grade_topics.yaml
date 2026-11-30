@@ -1,0 +1,36 @@
+# TYPICAL K-3 reading topics, in a typical teaching order. Shown to teachers as "typical topics".
+# This is a planning aid, not the Mississippi standards. It will be checked against the Mississippi CCR
+# standards file when docs/OPEN_QUESTIONS.md #3 is resolved. Draft by Claude; needs an SME pass (#27).
+# `graphemes` (optional) are the sounds a taught topic adds, used to pre-fill "Make a story".
+# They must be names the decodability checker knows (see api/app/decodable).
+label: "Typical topics"
+grades:
+  K:
+    - {id: rhyme, name: "Rhyme", area: "Phonological awareness"}
+    - {id: syllables, name: "Syllables", area: "Phonological awareness"}
+    - {id: onset-rime, name: "Onset and rime", area: "Phonological awareness"}
+    - {id: phonemes, name: "Hearing and saying single sounds", area: "Phonological awareness"}
+    - {id: letter-names-sounds, name: "Letter names and sounds", area: "Letters and sounds",
+       graphemes: [s, a, t, p, i, n, m, c, d]}
+    - {id: cvc-blending, name: "Blending CVC words", area: "Decoding", graphemes: [o, g, b, h, r]}
+    - {id: high-frequency-words, name: "High-frequency words", area: "Word recognition"}
+  "1":
+    - {id: short-vowels, name: "Short vowels", area: "Phonics", graphemes: [a, e, i, o, u]}
+    - {id: digraphs, name: "Digraphs (sh, ch, th, wh, ck)", area: "Phonics", graphemes: [sh, ch, th, ck]}
+    - {id: blends, name: "Consonant blends", area: "Phonics"}
+    - {id: cvce, name: "Silent e (CVCe)", area: "Phonics", graphemes: [a_e, i_e, o_e, u_e]}
+    - {id: endings, name: "Endings -s, -ed, -ing", area: "Word parts"}
+    - {id: decodable-fluency, name: "Fluency with decodable texts", area: "Fluency"}
+  "2":
+    - {id: vowel-teams, name: "Vowel teams (ee, ea, ai, oa)", area: "Phonics", graphemes: [ee, ea, ai, oa]}
+    - {id: r-controlled, name: "R-controlled vowels (ar, or, er, ir, ur)", area: "Phonics", graphemes: [ar, or, er, ir, ur]}
+    - {id: two-syllable, name: "Two-syllable words", area: "Word parts"}
+    - {id: prefixes-suffixes, name: "Prefixes and suffixes", area: "Word parts"}
+    - {id: fluency, name: "Fluency", area: "Fluency"}
+    - {id: vocabulary, name: "Vocabulary", area: "Language"}
+  "3":
+    - {id: multisyllabic, name: "Multisyllabic words", area: "Word parts"}
+    - {id: morphology, name: "Morphology (roots and word parts)", area: "Word parts"}
+    - {id: fluency, name: "Fluency", area: "Fluency"}
+    - {id: comprehension, name: "Comprehension", area: "Comprehension"}
+    - {id: vocabulary-context, name: "Vocabulary in context", area: "Language"}

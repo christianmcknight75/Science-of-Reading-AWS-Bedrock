@@ -5,6 +5,7 @@ is already approved or rejected only gets its curation metadata attached (and an
 reported). A human still attaches the license snapshot and clicks Approve in the admin page.
 
   ready / verify      -> status 'candidate' (shows in the review queue)
+  candidate           -> NOT loaded. Only suggested; licence review decides if 'ready'
   permission / quote_only -> status 'rejected' with an ON HOLD note, so they can never reach the
                          corpus but stay visible. Re-open them by deciding the question, then
                          changing the status in the YAML and re-running.
@@ -111,8 +112,11 @@ def load_curated(conn: psycopg.Connection[Any], path: Path = CURATED_FILE) -> di
                               "conflicts": []}  # fmt: skip
     for e in entries:
         cur = e["status"]
-        if cur not in {"ready", "verify"} | HOLD:
+        if cur not in {"ready", "verify", "candidate"} | HOLD:
             raise ValueError(f"{e['id']}: unknown status {cur!r}")
+        if cur == "candidate":  # only suggested: nothing is loaded until the licence review
+            report.setdefault("suggested", []).append(e["id"])
+            continue
         title = html.unescape(e["title"])
         url, pdf_url, doi = _url_fields(e.get("url"))
         held = cur in HOLD

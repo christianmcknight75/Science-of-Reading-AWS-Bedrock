@@ -1,0 +1,5 @@
+# Grades the product knows about, and the ones switched on. Grades 4 and 5 stay hidden everywhere
+# (sign-in, request access, onboarding, class and topic pickers) until research sources exist for
+# them (docs/OPEN_QUESTIONS.md 35). To switch them on, add "4" and "5" to enabled_grades.
+grades: [K, "1", "2", "3", "4", "5"]
+enabled_grades: [K, "1", "2", "3"]

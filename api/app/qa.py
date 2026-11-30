@@ -10,6 +10,7 @@ import psycopg
 from fastapi import APIRouter, Depends, HTTPException
 
 from . import modelconfig
+from .activity_log import record
 from .auth import require_user
 from .config import Settings, get_settings
 from .db import get_conn
@@ -20,6 +21,7 @@ from .llm import LLM, BedrockLLM
 from .ratelimit import RateLimiter
 from .redact import Redactor, get_redactor
 from .schemas import AnswerResponse, AskRequest
+from .style import style_of
 
 router = APIRouter(prefix="/api")
 
@@ -39,6 +41,7 @@ def get_llm(s: Annotated[Settings, Depends(get_settings)]) -> LLM:
         profile=s.aws_profile,
         guardrail_id=s.guardrail_id,
         guardrail_version=s.guardrail_version,
+        prompt_caching=modelconfig.prompt_caching(),
     )
 
 
@@ -73,4 +76,8 @@ def ask(
     redactor: Annotated[Redactor, Depends(get_redact)],
 ) -> AnswerResponse:
     guard(user, s)
-    return Engine(conn, llm, embedder, redactor, s).ask(req)
+    engine = Engine(conn, llm, embedder, redactor, s, style=style_of(conn, user))
+    answer = engine.ask(req)
+    record(conn, user, "question", text=redactor.redact(req.question))  # counts only
+    conn.commit()
+    return answer
