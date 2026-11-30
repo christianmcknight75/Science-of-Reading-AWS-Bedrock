@@ -8,6 +8,8 @@ a 404, never a 403, so ids cannot be probed. All free text goes through `privacy
 from __future__ import annotations
 
 import json
+from collections.abc import Callable
+from dataclasses import dataclass
 from datetime import date
 from functools import cache
 from pathlib import Path
@@ -16,13 +18,15 @@ from typing import Annotated, Any, Literal
 import psycopg
 import yaml
 from fastapi import APIRouter, Depends, HTTPException, Response
-from pydantic import BaseModel, Field
+from pydantic import AfterValidator, AliasChoices, BaseModel, Field
 
 from . import features as f
 from .auth import require_user
+from .counts import band
 from .decodable import DecodabilityChecker
 from .decodable.checker import UnknownGrapheme
 from .features import BadInput
+from .grades import check_grade
 from .privacy import clean_list, clean_text
 from .qa import conn_dep, get_redact
 from .redact import Redactor
@@ -33,7 +37,7 @@ Conn = Annotated[psycopg.Connection[dict[str, Any]], Depends(conn_dep)]
 User = Annotated[str, Depends(require_user)]
 Red = Annotated[Redactor, Depends(get_redact)]
 
-Grade = Literal["K", "1", "2", "3"]
+Grade = Annotated[str, AfterValidator(check_grade)]  # only grades switched on in config/grades.yaml
 Color = Literal["sky", "coral", "butter", "mint", "violet", "navy"]
 Outcome = Literal["worked", "so_so", "not_yet"]
 SkillStatus = Literal["taught", "in_progress", "not_yet"]
@@ -41,6 +45,19 @@ ItemType = Literal["lesson_plan", "story", "answer"]
 TOPICS_PATH = Path(__file__).resolve().parents[2] / "config" / "grade_topics.yaml"
 MAX_GROUPS = 30
 BASIC_LETTERS = tuple("s a t p i n m d c o g b h r f l u e k".split())
+
+
+def route(method: str, path: str, **kw: Any) -> Callable[[Callable[..., Any]], Callable[..., Any]]:
+    """Register a handler under /classes and, deprecated, under the old /groups name (kept for
+    one release)."""
+
+    def deco(fn: Callable[..., Any]) -> Callable[..., Any]:
+        register = getattr(router, method)
+        register(path.replace("/groups", "/classes", 1), **kw)(fn)
+        register(path, deprecated=True, **kw)(fn)
+        return fn
+
+    return deco
 
 
 # ------------------------------------------------------------------ grade topics
@@ -80,11 +97,30 @@ class SkillOut(SkillIn):
     updated_at: str
 
 
+class SupportIn(BaseModel):
+    label: str = Field(min_length=1, max_length=40)
+    count: int | None = Field(default=None, ge=0, le=60)
+
+
+class SupportOut(BaseModel):
+    label: str
+    count: int | None  # never 1 or 2
+    few: bool  # "a few": the count was 1 or 2 and is not stored
+
+
 class GroupIn(BaseModel):
+    """A class: a set of kids and what they are working on. `focus_skills` is "working on"
+    (also accepted as `working_on`). /api/groups is a deprecated alias for /api/classes."""
+
     name: str = Field(min_length=1, max_length=60)
     grade: Grade
     color: Color = "sky"
-    focus_skills: list[str] = Field(default=[], max_length=8)
+    focus_skills: list[str] = Field(
+        default=[], max_length=8, validation_alias=AliasChoices("focus_skills", "working_on")
+    )
+    schedule_label: str | None = Field(default=None, max_length=40)
+    readers: int | None = Field(default=None, ge=0, le=60)
+    supports: list[SupportIn] = Field(default=[], max_length=8)
 
 
 class ItemIn(BaseModel):
@@ -116,6 +152,11 @@ class GroupOut(BaseModel):
     grade: Grade
     color: str
     focus_skills: list[str]
+    working_on: list[str]  # the same list under the name the screens use
+    schedule_label: str | None
+    readers: int | None  # never 1 or 2
+    readers_few: bool
+    supports: list[SupportOut]
     skills: list[SkillOut]
     item_count: int
     created_at: str
@@ -167,6 +208,14 @@ def skills_of(conn: psycopg.Connection[dict[str, Any]], gid: int) -> list[SkillO
     ]
 
 
+def supports_of(conn: psycopg.Connection[dict[str, Any]], gid: int) -> list[SupportOut]:
+    rows = conn.execute(
+        "SELECT label, count, few FROM group_supports WHERE group_id = %s ORDER BY position, id",
+        (gid,),
+    ).fetchall()
+    return [SupportOut(label=r["label"], count=r["count"], few=r["few"]) for r in rows]
+
+
 def _group_out(conn: psycopg.Connection[dict[str, Any]], row: dict[str, Any]) -> GroupOut:
     n = conn.execute(
         "SELECT count(*) AS n FROM group_items WHERE group_id = %s", (row["id"],)
@@ -177,6 +226,11 @@ def _group_out(conn: psycopg.Connection[dict[str, Any]], row: dict[str, Any]) ->
         grade=row["grade"],
         color=row["color"],
         focus_skills=list(row["focus_skills"]),
+        working_on=list(row["focus_skills"]),
+        schedule_label=row["schedule_label"],
+        readers=row["readers"],
+        readers_few=row["readers_few"],
+        supports=supports_of(conn, row["id"]),
         skills=skills_of(conn, row["id"]),
         item_count=int(n["n"]) if n else 0,
         created_at=_iso(row["created_at"]),
@@ -289,7 +343,7 @@ def topics_for_grade(grade: Grade, user: User) -> GradeTopics:
     )
 
 
-@router.get("/groups", response_model=list[GroupOut])
+@route("get", "/groups", response_model=list[GroupOut])
 def list_groups(user: User, conn: Conn, grade: Grade | None = None) -> list[GroupOut]:
     rows = conn.execute(
         "SELECT * FROM groups WHERE owner = %s AND (%s::text IS NULL OR grade = %s) "
@@ -299,34 +353,68 @@ def list_groups(user: User, conn: Conn, grade: Grade | None = None) -> list[Grou
     return [_group_out(conn, r) for r in rows]
 
 
-@router.post("/groups", response_model=GroupOut, status_code=201)
+@route("post", "/groups", response_model=GroupOut, status_code=201)
 def create_group(body: GroupIn, user: User, conn: Conn, red: Red) -> GroupOut:
-    name, skills = _clean_group(body, red)
+    c = _clean_group(body, red)
     n = conn.execute("SELECT count(*) AS n FROM groups WHERE owner = %s", (user,)).fetchone()
     if n and int(n["n"]) >= MAX_GROUPS:
-        raise HTTPException(422, f"You can keep up to {MAX_GROUPS} groups. Remove one first.")
+        raise HTTPException(422, f"You can keep up to {MAX_GROUPS} classes. Remove one first.")
     row = conn.execute(
-        "INSERT INTO groups (owner, name, grade, color, focus_skills) "
-        "VALUES (%s, %s, %s, %s, %s) RETURNING *",
-        (user, name, body.grade, body.color, skills),
+        "INSERT INTO groups (owner, name, grade, color, focus_skills, schedule_label, readers, "
+        "readers_few) VALUES (%s, %s, %s, %s, %s, %s, %s, %s) RETURNING *",
+        (user, c.name, body.grade, body.color, c.skills, c.schedule, c.readers, c.readers_few),
     ).fetchone()
-    conn.commit()
     if row is None:
         raise RuntimeError("the database returned no row")
+    _store_supports(conn, row["id"], c.supports)
+    conn.commit()
     return _group_out(conn, row)
 
 
-def _clean_group(body: GroupIn, red: Redactor) -> tuple[str, list[str]]:
+@dataclass
+class CleanClass:
+    name: str
+    skills: list[str]
+    schedule: str | None
+    readers: int | None
+    readers_few: bool
+    supports: list[tuple[str, int | None, bool]]
+
+
+def _clean_group(body: GroupIn, red: Redactor) -> CleanClass:
+    """Name-check every free-text field and apply the support-count rule (never store 1 or 2)."""
     try:
         name = clean_text(red, body.name, limit=60)
         if not name:
-            raise BadInput("Please give the group a name.")
-        return name, clean_list(red, body.focus_skills)
+            raise BadInput("Please give the class a name.")
+        schedule = clean_text(red, body.schedule_label, limit=40) or None
+        supports: list[tuple[str, int | None, bool]] = []
+        for sp in body.supports:
+            label = clean_text(red, sp.label, limit=40)
+            if label:
+                count, few = band(sp.count)
+                supports.append((label, count, few))
+        readers, readers_few = band(body.readers)
+        return CleanClass(
+            name, clean_list(red, body.focus_skills), schedule, readers, readers_few, supports
+        )
     except BadInput as exc:
         raise HTTPException(422, str(exc)) from exc
 
 
-@router.get("/groups/{gid}", response_model=GroupDetail)
+def _store_supports(
+    conn: psycopg.Connection[dict[str, Any]], gid: int, supports: list[tuple[str, int | None, bool]]
+) -> None:
+    conn.execute("DELETE FROM group_supports WHERE group_id = %s", (gid,))
+    for i, (label, count, few) in enumerate(supports):
+        conn.execute(
+            "INSERT INTO group_supports (group_id, label, count, few, position) "
+            "VALUES (%s, %s, %s, %s, %s)",
+            (gid, label, count, few, i),
+        )
+
+
+@route("get", "/groups/{gid}", response_model=GroupDetail)
 def get_group(gid: int, user: User, conn: Conn) -> GroupDetail:
     row = _own(conn, gid, user)
     base = _group_out(conn, row)
@@ -334,22 +422,24 @@ def get_group(gid: int, user: User, conn: Conn) -> GroupDetail:
     return GroupDetail(**base.model_dump(), items=items)
 
 
-@router.put("/groups/{gid}", response_model=GroupOut)
+@route("put", "/groups/{gid}", response_model=GroupOut)
 def update_group(gid: int, body: GroupIn, user: User, conn: Conn, red: Red) -> GroupOut:
     _own(conn, gid, user)
-    name, skills = _clean_group(body, red)
+    c = _clean_group(body, red)
     row = conn.execute(
         "UPDATE groups SET name = %s, grade = %s, color = %s, focus_skills = %s, "
-        "updated_at = now() WHERE id = %s AND owner = %s RETURNING *",
-        (name, body.grade, body.color, skills, gid, user),
+        "schedule_label = %s, readers = %s, readers_few = %s, updated_at = now() "
+        "WHERE id = %s AND owner = %s RETURNING *",
+        (c.name, body.grade, body.color, c.skills, c.schedule, c.readers, c.readers_few, gid, user),
     ).fetchone()
-    conn.commit()
     if row is None:
         raise RuntimeError("the database returned no row")
+    _store_supports(conn, gid, c.supports)
+    conn.commit()
     return _group_out(conn, row)
 
 
-@router.delete("/groups/{gid}", status_code=204)
+@route("delete", "/groups/{gid}", status_code=204)
 def delete_group(gid: int, user: User, conn: Conn) -> Response:
     _own(conn, gid, user)
     conn.execute("DELETE FROM groups WHERE id = %s AND owner = %s", (gid, user))
@@ -375,7 +465,7 @@ def _note(red: Redactor, note: str | None) -> str | None:
         raise HTTPException(422, str(exc)) from exc
 
 
-@router.post("/groups/{gid}/items", response_model=ItemOut, status_code=201)
+@route("post", "/groups/{gid}/items", response_model=ItemOut, status_code=201)
 def add_item(gid: int, body: ItemIn, user: User, conn: Conn, red: Red) -> ItemOut:
     _own(conn, gid, user)
     note = _note(red, body.note)
@@ -395,7 +485,7 @@ def add_item(gid: int, body: ItemIn, user: User, conn: Conn, red: Red) -> ItemOu
     return _item_out(next(r for r in items_of(conn, gid, user) if r["id"] == iid))
 
 
-@router.put("/groups/{gid}/items/{item_id}", response_model=ItemOut)
+@route("put", "/groups/{gid}/items/{item_id}", response_model=ItemOut)
 def update_item(
     gid: int, item_id: int, body: ItemUpdate, user: User, conn: Conn, red: Red
 ) -> ItemOut:
@@ -413,7 +503,7 @@ def update_item(
     return _item_out(next(r for r in items_of(conn, gid, user) if r["id"] == item_id))
 
 
-@router.put("/groups/{gid}/skills", response_model=list[SkillOut])
+@route("put", "/groups/{gid}/skills", response_model=list[SkillOut])
 def put_skills(gid: int, body: SkillsUpdate, user: User, conn: Conn, red: Red) -> list[SkillOut]:
     _own(conn, gid, user)
     try:
@@ -433,7 +523,7 @@ def put_skills(gid: int, body: SkillsUpdate, user: User, conn: Conn, red: Red) -
     return skills_of(conn, gid)
 
 
-@router.get("/groups/{gid}/next", response_model=NextSuggestion)
+@route("get", "/groups/{gid}/next", response_model=NextSuggestion)
 def next_lesson(gid: int, user: User, conn: Conn) -> NextSuggestion:
     row = _own(conn, gid, user)
     return suggest_next(row["grade"], skills_of(conn, gid), items_of(conn, gid, user))
