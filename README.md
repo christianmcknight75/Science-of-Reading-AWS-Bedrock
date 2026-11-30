@@ -33,5 +33,11 @@ uv run python -m app.users create-admin --email you@example.org --name "You" --d
 Everything the fake model writes is labelled "[Fake model]". Endpoints: `docs/API_CONTRACT.md`. The Q&A kill switch
 (`QA_ENABLED`) is off by default. Evals: `make eval` (free, no model call).
 
+## Group folders and lesson plans (backend, fake model only)
+Teachers keep **groups** (a class, a reading group, an intervention group; never a child), draft a **lesson plan** from one of four templates
+(`config/lesson_templates/`), save it to a group, check it against a rule-based checklist and export it to Word. See
+`docs/API_CONTRACT.md` ("Groups, lesson plans and saved items"). Run `make migrate` (migration 0012) and use `LLM_MODE=fake`.
+To use the Hub's Claude 5.5 models later, follow `docs/BEDROCK_SWITCH.md`. Retrieval screen numbers: `cd api && uv run python ../evals/run.py --mode calibrate`.
+
 ## Layout
 `web/` React app · `api/` FastAPI · `ingest/` source search and ingestion · `infra/` AWS CDK (Python, later) · `evals/` · `docs/`

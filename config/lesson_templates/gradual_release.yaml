@@ -1,0 +1,23 @@
+id: gradual_release
+name: Gradual release (I do, We do, You do)
+description: Opening, I do, We do, You do and Closing, with objective, standard, assessment and audience.
+export: gradual_release
+sections:
+  - {id: standard, heading: "Standards of Learning", type: standards, role: [standard],
+     help: "The state standard this lesson teaches. Type the code, for example RF.1.3. Free text is fine until the standards file is loaded."}
+  - {id: audience, heading: "Grade level, student audience", type: short_text,
+     help: "Grade and the kind of group, for example 'Grade 1, Tier 2 group'. Describe the group, never a child."}
+  - {id: objective, heading: "Objective", type: objective, role: [objective],
+     help: "What students will be able to do by the end, so you can see it. Say what they do and how well."}
+  - {id: assessment, heading: "Lesson Assessment", type: long_text, role: [formative],
+     help: "How you will check, during or right after the lesson, whether students got it."}
+  - {id: opening, heading: "Opening", type: list, minutes: 3, research_slot: true,
+     help: "Tell students the purpose, connect to what they know, and get them ready."}
+  - {id: i_do, heading: "I Do", type: list, minutes: 5, role: [model], research_slot: true,
+     help: "You model the skill and think aloud while students watch and listen."}
+  - {id: we_do, heading: "We Do", type: list, minutes: 7, role: [guided], research_slot: true,
+     help: "Students practise with you. Give feedback right away."}
+  - {id: you_do, heading: "You Do", type: list, minutes: 7, role: [independent],
+     help: "Students practise on their own or with a partner while you watch."}
+  - {id: closing, heading: "Closing", type: list, minutes: 3,
+     help: "Bring students back to the objective and ask what they learned."}

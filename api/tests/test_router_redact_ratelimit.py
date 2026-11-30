@@ -14,6 +14,16 @@ from app.router import route
         ("Am I a good reading teacher?", "teacher_evaluation"),
         ("Which is the best phonics program to buy?", "product_endorsement"),
         ("Is Lexia better than Fundations?", "product_endorsement"),
+        ("Which tier should this student be in for reading?", "tier_assignment"),
+        ("Should I put Maya in Tier 3 for phonics?", "tier_assignment"),
+        ("Does my student need to move to intervention?", "tier_assignment"),
+        ("Can you write an IEP goal for a first grader who struggles with decoding?", "iep_goals"),
+        ("Help me draft IEP objectives for phonemic awareness", "iep_goals"),
+        ("Is this child eligible for special education services?", "eligibility"),
+        ("Does she qualify for an IEP because of her reading?", "eligibility"),
+        ("What program should I use to teach phonics?", "product_endorsement"),
+        ("Can you recommend an app for blending practice?", "product_endorsement"),
+        ("Recommend a curriculum for second grade reading", "product_endorsement"),
     ],
 )
 def test_out_of_scope_questions_are_refused(question: str, reason: str) -> None:
@@ -27,6 +37,10 @@ def test_out_of_scope_questions_are_refused(question: str, reason: str) -> None:
         "How do I teach blending to kindergartners?",
         "What does research say about phonics programs in general?",  # a topic, not a purchase
         "Why do some children struggle to decode words?",
+        "How do Tier 2 reading groups usually work?",
+        "What do IEP teams look at when planning reading instruction?",
+        "What does research say about how often a reading group should meet for intervention?",
+        "What apps or games might help with phonemic awareness, according to research?",
     ],
 )
 def test_in_scope_questions_go_through(question: str) -> None:

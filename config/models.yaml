@@ -21,3 +21,28 @@ models:
     env_override: EMBEDDING_MODEL_ID
     dimensions: 384           # changing it means a migration and re-embedding everything
     query_prefix: "Represent this sentence for searching relevant passages: "
+
+# ---------------------------------------------------------------------------------------------
+# Hub-approved target set (Claude 5.5). NOT USED until MODEL_SET=hub_target AND the Hub confirms
+# access (docs/OPEN_QUESTIONS.md #15, docs/BEDROCK_SWITCH.md). The ids are placeholders: they are
+# read from environment variables, so nothing is guessed and nothing is hard-coded.
+#   BEDROCK_SONNET_55_PROFILE_ID  inference-profile id for Claude Sonnet 5.5 (generation)
+#   BEDROCK_HAIKU_55_PROFILE_ID   inference-profile id for Claude Haiku 5.5 (claim check)
+#   BEDROCK_REGION                region the Hub enables (default: `region` above)
+# ---------------------------------------------------------------------------------------------
+hub_target:
+  region_env: BEDROCK_REGION
+  models:
+    generation:               # writes answers, lesson plans and stories
+      name: Claude Sonnet 5.5
+      id_env: BEDROCK_SONNET_55_PROFILE_ID
+    claim_check:              # verifier: is each claim supported by its passage?
+      name: Claude Haiku 5.5
+      id_env: BEDROCK_HAIKU_55_PROFILE_ID
+    decodability:             # reserved: the decodability checker is plain code today (no model)
+      name: Claude Haiku 5.5
+      id_env: BEDROCK_HAIKU_55_PROFILE_ID
+
+# Prompt caching for the fixed system prompt (Bedrock Converse `cachePoint`). OFF by default: not every
+# model supports it and the prompt must be long enough. Turn on with PROMPT_CACHING=true after a test.
+prompt_caching: false

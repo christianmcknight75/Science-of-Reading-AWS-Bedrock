@@ -27,6 +27,7 @@ from .engine import Engine, cite, parse_draft, sources_out
 from .llm import LLMError, ToolSpec
 from .prompt import ANSWER_TOOL, SYSTEM, build_answer_prompt
 from .schemas import DISCLAIMER, Claim, ResearchClaim, SourceOut, StepOut
+from .style import system_with_style
 from .verifier import verify
 
 SEED = Path(__file__).resolve().parents[1] / "seed"
@@ -69,7 +70,8 @@ class Grounded:
     mixed: bool
     idea: dict[str, Any]
     ids: list[str]
-    claims: list[Claim] = field(default_factory=list)
+    claims: list[Claim] = field(default_factory=list)  # the claims that passed verification
+    drafted: list[Claim] = field(default_factory=list)  # every claim the model wrote, in order
 
 
 def ground(
@@ -80,6 +82,7 @@ def ground(
     instructions: str,
     idea_schema: dict[str, Any] | None,
     meta: dict[str, Any],
+    max_tokens: int | None = None,
 ) -> Grounded | None:
     """Retrieve, generate cited claims (+ optional idea), verify, label. None = unsupported."""
     s = engine.settings
@@ -111,9 +114,9 @@ def ground(
     try:
         out = engine.llm.converse(
             model_id=modelconfig.model_id("generation"),
-            system=f"{SYSTEM}\n\n{instructions}\n{_CLAIM_RULES}",
+            system=system_with_style(f"{SYSTEM}\n\n{instructions}\n{_CLAIM_RULES}", engine.style),
             user=build_answer_prompt(query, found, grade),
-            max_tokens=s.max_output_tokens,
+            max_tokens=max_tokens or s.max_output_tokens,
             tool=tool,
         )
     except LLMError as exc:
@@ -146,6 +149,7 @@ def ground(
         idea=idea if isinstance(idea, dict) else {},
         ids=ids,
         claims=result.kept,
+        drafted=draft.claims,
     )
 
 
@@ -361,7 +365,8 @@ def group_plan(engine: Engine, req: GroupPlanRequest) -> GroupPlan:
 
 # ------------------------------------------------------------------ story
 class StoryRequest(BaseModel):
-    sounds: list[str] = Field(min_length=1, max_length=12)
+    sounds: list[str] = Field(default=[], max_length=40)  # empty is fine with a group_id
+    group_id: int | None = None  # pre-fills the sounds from the group and saves the story to it
     about: str | None = Field(default=None, max_length=60)
     variant: int = Field(default=0, ge=0, le=9)
     heart_words: list[str] | None = Field(default=None, max_length=20)
@@ -404,6 +409,7 @@ class Story(BaseModel):
     disclaimer: str = DISCLAIMER
     content_last_updated: str | None = None
     query_id: int | None = None
+    saved_item_id: int | None = None  # set when the story was saved to a group
 
 
 STORY_SYSTEM = (
@@ -436,6 +442,8 @@ def word_check_out(c: WordCheck) -> WordCheckOut:
 
 def make_story(engine: Engine, req: StoryRequest) -> Story:
     started = engine.clock()
+    if not req.sounds:
+        raise BadInput("Pick at least one sound this group has learned.")
     checker = make_checker(req.sounds, req.heart_words)
     about = engine.redactor.redact(req.about).strip() if req.about else ""
     meta: dict[str, Any] = {"sounds": req.sounds, "variant": req.variant, "attempts": 0}
@@ -556,10 +564,12 @@ class MistakePair(BaseModel):
 
 
 class StuckRequest(BaseModel):
+    about: Literal["one_student", "small_group", "whole_class"] = "one_student"  # no names
     pairs: list[MistakePair] = Field(min_length=1, max_length=8)
 
 
 class MistakeResult(BaseModel):
+    about: Literal["one_student", "small_group", "whole_class"] = "one_student"
     kind: Literal["match", "no_match"]
     pattern: str = ""
     skill: str = ""
@@ -613,6 +623,7 @@ def diagnose(engine: Engine, req: StuckRequest) -> MistakeResult:
             {**meta, "outcome": "no_match"},
         )
         return MistakeResult(
+            about=req.about,
             kind="no_match",
             evidence_label="No research found",
             message="I cannot see one clear pattern in these words. Try 3 to 5 words, or listen "
@@ -659,6 +670,7 @@ def diagnose(engine: Engine, req: StuckRequest) -> MistakeResult:
     if found.total == 1:
         note += " This is based on a single word."
     return MistakeResult(
+        about=req.about,
         kind="match",
         pattern=found.pattern.name,
         skill=found.pattern.skill,

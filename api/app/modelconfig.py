@@ -21,12 +21,50 @@ def load() -> dict[str, Any]:
     return data
 
 
+MODEL_SET_ENV = "MODEL_SET"  # "current" (default) or "hub_target"
+
+
+def model_set() -> str:
+    chosen = os.environ.get(MODEL_SET_ENV, "current")
+    if chosen not in ("current", "hub_target"):
+        raise ValueError(f"{MODEL_SET_ENV} must be 'current' or 'hub_target', not {chosen!r}")
+    return chosen
+
+
 def region() -> str:
+    if model_set() == "hub_target":
+        env = str(load().get("hub_target", {}).get("region_env", "BEDROCK_REGION"))
+        if os.environ.get(env):
+            return os.environ[env]
     return str(load().get("region", "us-east-2"))
+
+
+def prompt_caching() -> bool:
+    """Cache the fixed system prompt. Off unless config or PROMPT_CACHING says otherwise."""
+    env = os.environ.get("PROMPT_CACHING")
+    if env is not None:
+        return env.strip().lower() in ("1", "true", "yes", "on")
+    return bool(load().get("prompt_caching", False))
 
 
 def model(role: str) -> dict[str, Any]:
     """The entry for a role, with `id` replaced by its env override when one is set."""
+    if model_set() == "hub_target":
+        entry = dict(load().get("hub_target", {}).get("models", {}).get(role, {}))
+        if not entry:
+            return _current(role)
+        value = os.environ.get(str(entry.get("id_env", "")), "")
+        if not value:
+            raise ValueError(
+                f"MODEL_SET=hub_target needs {entry.get('id_env')} (the Hub's inference-profile id "
+                f"for {entry.get('name')}). See docs/BEDROCK_SWITCH.md."
+            )
+        entry["id"] = value
+        return entry
+    return _current(role)
+
+
+def _current(role: str) -> dict[str, Any]:
     entry: dict[str, Any] = dict(load()["models"][role])
     override = entry.get("env_override")
     if override and os.environ.get(override):
