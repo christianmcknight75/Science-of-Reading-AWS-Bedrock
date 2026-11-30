@@ -218,7 +218,7 @@ export interface ApproveResult {
 export type Color = "sky" | "coral" | "butter" | "mint" | "violet" | "navy";
 export type Outcome = "worked" | "so_so" | "not_yet";
 export type SkillStatus = "taught" | "in_progress" | "not_yet";
-export type ItemType = "lesson_plan" | "story" | "answer";
+export type ItemType = "lesson_plan" | "story" | "answer" | "activity";
 
 export interface Topic {
   id: string;
@@ -237,12 +237,23 @@ export interface GroupSkill {
   status: SkillStatus;
   updated_at: string;
 }
+/** "4 English learners". `count` is never 1 or 2: those arrive as `few` ("a few"). */
+export interface Support {
+  label: string;
+  count: number | null;
+  few: boolean;
+}
 export interface Group {
   id: number;
   name: string;
   grade: Grade;
   color: Color;
-  focus_skills: string[];
+  focus_skills: string[]; // "working on"
+  working_on: string[]; // same list, the name the screens use
+  schedule_label: string | null;
+  readers: number | null; // never 1 or 2
+  readers_few: boolean;
+  supports: Support[];
   skills: GroupSkill[];
   item_count: number;
   created_at: string;
@@ -265,7 +276,12 @@ export interface GroupBody {
   grade: Grade;
   color?: Color;
   focus_skills?: string[];
+  schedule_label?: string | null;
+  readers?: number | null;
+  supports?: { label: string; count?: number | null }[];
 }
+/** A class is what the teacher sees; the API still calls it a group in a few places. */
+export type ClassItem = Group;
 export interface ReviewItem {
   item_type: ItemType;
   item_id: number;
@@ -282,6 +298,7 @@ export interface SavedItem {
   kind: "story" | "answer";
   title: string;
   payload: Record<string, unknown>;
+  grade?: Grade | null;
   created_at: string;
 }
 
@@ -389,4 +406,229 @@ export interface LibraryTopic {
   id: string;
   title: string;
   ask: string;
+}
+
+// ---------------------------------------------------------------- Settings, set-up, activity, activities, behaviors, My learning (added 2026-11-29)
+export type HelperColor = "midnight" | "pine" | "plum" | "cinnamon" | "cobalt";
+export type AnswerStyle = "straight" | "explain" | "kid_friendly";
+export type TextSize = "small" | "medium" | "large" | "xlarge";
+export interface Settings {
+  helper_name: string;
+  helper_color: HelperColor;
+  answer_style: AnswerStyle;
+  text_size: TextSize;
+  read_aloud: boolean;
+  high_contrast: boolean;
+  language: "en";
+  voice_input: boolean;
+  voice_available: boolean; // false while VOICE_INPUT_ENABLED is off: hide the controls
+  helper_colors: { key: HelperColor; label: string; hex: string }[];
+  suggested_names: string[];
+  answer_styles: Record<AnswerStyle, string>;
+}
+export type SettingsBody = Partial<
+  Pick<
+    Settings,
+    | "helper_name"
+    | "helper_color"
+    | "answer_style"
+    | "text_size"
+    | "read_aloud"
+    | "high_contrast"
+    | "language"
+    | "voice_input"
+  >
+>;
+export interface OnboardingStep {
+  id: "details" | "grades" | "helper" | "classes";
+  label: string;
+  done: boolean;
+}
+export interface Onboarding {
+  steps: OnboardingStep[];
+  done_count: number;
+  total: number;
+  finished: boolean;
+  next_step: OnboardingStep["id"] | null;
+  banner: "finish_setup" | null;
+  grades: Grade[];
+  job_role: string | null;
+}
+
+export interface Week {
+  label: string;
+  start: string;
+  count: number;
+}
+export interface KindSummary {
+  total: number;
+  previous_total: number;
+  weeks: Week[];
+  note: string;
+  summary: string; // text version of the chart
+}
+export interface ActivityMonth {
+  month: string;
+  label: string;
+  previous_month: string;
+  next_month: string | null;
+  questions: KindSummary;
+  plans: KindSummary;
+  activities: KindSummary;
+  top_topics: { label: string; count: number }[];
+  questions_total: number;
+  standards: { code: string; plans: number }[];
+  nothing_yet: string[];
+  disclaimer: string;
+}
+
+export interface SchoolTemplate {
+  id: number;
+  name: string;
+  sections: { id: string; heading: string; position: number }[];
+  sections_found: number;
+  file_stored: boolean;
+  note: string;
+  created_at: string;
+}
+export interface MineClaim {
+  sentence: string;
+  status: "library_says" | "nothing_found";
+  evidence_label: string;
+  mixed: boolean;
+  research_says: ResearchClaim[];
+  sources: SourceOut[];
+  message: string;
+}
+export interface MineResult {
+  checklist: CheckResult;
+  claims: MineClaim[];
+  claims_note: string;
+  found: string[];
+  disclaimer: string;
+}
+
+export type ActivityKind = "whole_class" | "partner" | "moving" | "print" | "story";
+export interface ActivityRequest {
+  class_id: number;
+  working_on: string;
+  kind: ActivityKind;
+  minutes: 5 | 10 | 15 | 20;
+  note?: string;
+  variant?: number;
+}
+export interface ClassActivity extends Marked {
+  id: number | null;
+  class_id: number;
+  class_name: string;
+  grade: Grade;
+  title: string;
+  kind: ActivityKind;
+  kind_label: string;
+  minutes: number;
+  working_on: string;
+  summary: string;
+  how_it_runs: string[];
+  say_this: string[];
+  words_to_call: string[];
+  checks: WordCheck[];
+  all_checked: boolean;
+  you_will_need: string;
+  make_it_work: { finishing_early: string; english_learners: string; cant_move_around: string };
+  why_this_works: { text: string; citations: number[]; note: string };
+  evidence_label: string;
+  mixed: boolean;
+  research_says: ResearchClaim[];
+  sources: SourceOut[];
+  board: { walls: string[]; items: { word: string; answer: string }[] };
+  tags: string[];
+  disclaimer: string;
+  content_last_updated: string | null;
+  query_id: number | null;
+  created_at: string | null;
+}
+
+export type About = "one_student" | "small_group" | "whole_class";
+export interface BehaviorOption {
+  id: string;
+  label: string;
+}
+export interface BehaviorSuggestion {
+  behavior_id: string;
+  rank: string;
+  title: string;
+  text: string;
+  why_likely: string;
+  evidence_label: string;
+  mixed: boolean;
+  evidence_note: string;
+  research_says: ResearchClaim[];
+  sources: SourceOut[];
+}
+export interface BehaviorResult {
+  about: About;
+  subject: string;
+  suggestions: BehaviorSuggestion[];
+  skipped: { behavior_id: string; label: string; message: string }[];
+  follow_ups: {
+    id: "build_activity" | "plan_small_group" | "ask_followup" | "save";
+    label: string;
+  }[];
+  plainly: string;
+  disclaimer: string;
+  content_last_updated: string | null;
+}
+
+export interface SavedAnswer {
+  id: number;
+  title: string;
+  summary: string;
+  evidence_label: string;
+  mixed: boolean;
+  myth_flagged: boolean;
+  grade: string | null;
+  topics: string[];
+  created_at: string;
+}
+export interface SavedList {
+  count: number;
+  items: SavedAnswer[];
+  grades: string[];
+  topics: string[];
+}
+export type ProviderKind = "state" | "district" | "school" | "online" | "other";
+export interface Training {
+  id: number;
+  title: string;
+  provider_kind: ProviderKind;
+  provider_label: string;
+  when_label: string;
+  note: string;
+}
+export interface TrainingList {
+  items: Training[];
+  note: string;
+}
+export interface LibrarySource {
+  source_id: string;
+  title: string;
+  publisher: string | null;
+  year: number | null;
+  source_type: string;
+  status: "current" | "foundational";
+  passages: number;
+}
+export interface Library {
+  total: number;
+  current: number;
+  foundational: number;
+  recent_years: number;
+  note: string;
+  sources: LibrarySource[];
+}
+export interface PassagePage {
+  source: LibrarySource;
+  total: number;
+  offset: number;
+  passages: { passage_id: string; section: string | null; page: string | null; text: string }[];
 }

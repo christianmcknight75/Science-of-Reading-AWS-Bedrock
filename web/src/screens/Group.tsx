@@ -25,11 +25,13 @@ const TABS = [
   ["lesson_plan", "Plans"],
   ["story", "Stories"],
   ["answer", "Saved answers"],
+  ["activity", "Activities"],
 ] as const;
 const ICON: Record<GroupItem["item_type"], string> = {
   lesson_plan: "doc",
   story: "book",
   answer: "chat",
+  activity: "book",
 };
 const OUTCOMES: { value: Outcome | ""; label: string }[] = [
   { value: "", label: "Not rated" },

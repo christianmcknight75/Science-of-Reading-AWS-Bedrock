@@ -114,7 +114,7 @@ interface State {
   plans: LessonPlan[];
   saved: SavedItem[];
 }
-const KEY = "rh-mock-state-v1";
+const KEY = "rh-mock-state-v2";
 const iso = (daysAgo: number) => {
   const d = new Date();
   d.setDate(d.getDate() - daysAgo);
@@ -143,23 +143,60 @@ function save() {
   }
 }
 
+/** The server's support-count rule: never store or show a count below 3 ("a few" instead). */
+export function band(count: number | null | undefined): { count: number | null; few: boolean } {
+  if (count == null || count <= 0) return { count: null, few: false };
+  return count < 3 ? { count: null, few: true } : { count, few: false };
+}
+const supports = (items: { label: string; count?: number | null }[] = []) =>
+  items.map((x) => ({ label: x.label, ...band(x.count) }));
+
 function seed(): State {
   const s: State = { next: 100, groups: [], items: [], skills: {}, plans: [], saved: [] };
-  const g = (id: number, name: string, grade: Grade, color: Group["color"], focus: string[]) =>
+  const g = (
+    id: number,
+    name: string,
+    grade: Grade,
+    color: Group["color"],
+    focus: string[],
+    extra: Pick<Group, "schedule_label" | "readers" | "readers_few" | "supports">,
+  ) =>
     s.groups.push({
       id,
       name,
       grade,
       color,
       focus_skills: focus,
+      working_on: focus,
+      ...extra,
       skills: [],
       item_count: 0,
       created_at: now(),
       updated_at: now(),
     });
-  g(1, "Vowel team crew", "2", "sky", ["vowel-teams", "r-controlled", "fluency"]);
-  g(2, "Tier 2 blending", "1", "butter", ["short-vowels", "digraphs"]);
-  g(3, "Morning phonics", "K", "coral", ["letter-names-sounds", "rhyme", "syllables"]);
+  // Sample classes for the demo teacher "Ms. Paudel" (sample data only)
+  g(1, "Grade 2 Homeroom", "2", "sky", ["vowel-teams", "r-controlled", "fluency"], {
+    schedule_label: "Reading 9:15–10:30",
+    readers: 18,
+    readers_few: false,
+    supports: supports([
+      { label: "English learners", count: 4 },
+      { label: "Reading well above", count: 2 },
+      { label: "One-to-one aide", count: 1 },
+    ]),
+  });
+  g(2, "Grade 1 Period 3", "1", "butter", ["short-vowels", "digraphs"], {
+    schedule_label: "Reading 1:00–1:30",
+    readers: 5,
+    readers_few: false,
+    supports: supports([{ label: "Shorter turns" }, { label: "Needs more repetition" }]),
+  });
+  g(3, "Kindergarten AM", "K", "coral", ["letter-names-sounds", "rhyme", "syllables"], {
+    schedule_label: "Mornings",
+    readers: 12,
+    readers_few: false,
+    supports: supports([{ label: "English learners", count: 3 }, { label: "Co-taught" }]),
+  });
   const sk = (gid: number, pairs: [string, SkillStatus][]) =>
     (s.skills[gid] = pairs.map(([skill_key, status]) => ({
       skill_key,
@@ -213,6 +250,52 @@ function seed(): State {
   addPlan(2, 1, "r-controlled ar and or", "gradual_release", 8, "so_so");
   addPlan(3, 1, "Vowel teams ai and ay", "gradual_release", 0, null, false);
   addPlan(4, 2, "Blending CVC words", "small_group_intervention", 1, "worked");
+  const ans = (
+    id: number,
+    title: string,
+    short: string,
+    label: string,
+    grade: Grade,
+    ago: number,
+    myth = false,
+  ) =>
+    s.saved.push({
+      id,
+      kind: "answer",
+      title,
+      grade,
+      payload: {
+        short_answer: short,
+        evidence_label: label,
+        watch_out: myth ? { myth: "x" } : null,
+      },
+      created_at: new Date(Date.now() - ago * 864e5).toISOString(),
+    });
+  ans(
+    21,
+    "My kids know letter sounds but can't read words",
+    "Blending needs daily practice, starting with two sounds, then three, linked to letters.",
+    "Very sure",
+    "2",
+    5,
+  );
+  ans(
+    22,
+    "How long should a small group run in first grade?",
+    "Shorter and more often beats one long block. The evidence on exact minutes is thin.",
+    "Not sure yet",
+    "1",
+    10,
+  );
+  ans(
+    23,
+    "Do my kindergarteners need to know letter names first?",
+    "Letter names and sounds are taught together, not one then the other.",
+    "Fairly sure",
+    "K",
+    17,
+    true,
+  );
   s.saved.push(
     { id: 11, kind: "story", title: "Story: Rain on the Train", payload: {}, created_at: now() },
     {
@@ -252,7 +335,7 @@ function seed(): State {
 const FIRST_NAMES =
   /\b(Jamal|Maria|Aaliyah|Marcus|Emma|Liam|Sophia|Noah|Olivia|Mia|Ava|Jayden|Tyrone|Maya|Carlos|Aiden)\b/i;
 const SCHOOL = /\b[A-Z][a-z]+ (Elementary|Primary|Academy|School)\b/;
-function nameCheck(...texts: (string | null | undefined)[]) {
+export function nameCheck(...texts: (string | null | undefined)[]) {
   for (const x of texts)
     if (x && (FIRST_NAMES.test(x) || SCHOOL.test(x))) throw new ApiError(NAME_MESSAGE, 422);
 }
@@ -329,12 +412,26 @@ export async function listGroups(grade?: Grade): Promise<Group[]> {
     .map(withSkills)
     .sort((a, b) => b.updated_at.localeCompare(a.updated_at));
 }
+function classFields(b: GroupBody) {
+  const r = band(b.readers);
+  return {
+    schedule_label: b.schedule_label?.trim() || null,
+    readers: r.count,
+    readers_few: r.few,
+    supports: supports((b.supports ?? []).filter((x) => x.label.trim())),
+  };
+}
 export async function createGroup(b: GroupBody): Promise<Group> {
   await delay();
   const s = load();
   const name = b.name.trim();
   if (!name) throw new ApiError("Please give the group a name.", 422);
-  nameCheck(name, ...(b.focus_skills ?? []));
+  nameCheck(
+    name,
+    ...(b.focus_skills ?? []),
+    b.schedule_label,
+    ...(b.supports ?? []).map((x) => x.label),
+  );
   if (s.groups.length >= 30)
     throw new ApiError("You can keep up to 30 groups. Remove one first.", 422);
   const g: Group = {
@@ -343,6 +440,8 @@ export async function createGroup(b: GroupBody): Promise<Group> {
     grade: b.grade,
     color: b.color ?? "sky",
     focus_skills: b.focus_skills ?? [],
+    working_on: b.focus_skills ?? [],
+    ...classFields(b),
     skills: [],
     item_count: 0,
     created_at: now(),
@@ -365,11 +464,14 @@ export async function updateGroup(id: number, b: GroupBody): Promise<Group> {
   await delay();
   const g = own(id);
   nameCheck(b.name, ...(b.focus_skills ?? []));
+  nameCheck(b.schedule_label, ...(b.supports ?? []).map((x) => x.label));
   Object.assign(g, {
     name: b.name.trim(),
     grade: b.grade,
     color: b.color ?? g.color,
     focus_skills: b.focus_skills ?? [],
+    working_on: b.focus_skills ?? [],
+    ...classFields(b),
     updated_at: now(),
   });
   save();
@@ -842,6 +944,39 @@ export async function exportPlanDocx(id: number): Promise<void> {
 }
 
 // ---------------------------------------------------------------- saved items and stories for groups
+/** Saved answers or stories for My learning (the mock of GET /api/saved-items). */
+export function savedList(kind: "answer" | "story"): import("./types").SavedAnswer[] {
+  return load()
+    .saved.filter((x) => x.kind === kind)
+    .sort((a, b) => b.created_at.localeCompare(a.created_at))
+    .map((x) => {
+      const p = x.payload as {
+        short_answer?: string;
+        evidence_label?: string;
+        watch_out?: unknown;
+        grade?: string;
+      };
+      return {
+        id: x.id,
+        title: x.title,
+        summary: (p.short_answer ?? "").split(/(?<=[.!?])\s/)[0] ?? "",
+        evidence_label: p.evidence_label ?? "",
+        mixed: false,
+        myth_flagged: !!p.watch_out,
+        grade: x.grade ?? null,
+        topics: topicsOf(x.title),
+        created_at: x.created_at,
+      };
+    });
+}
+const TOPIC_RULES: [string, RegExp][] = [
+  ["Blending and decoding", /blend|decod|sound out/i],
+  ["Vowel teams", /vowel team/i],
+  ["Letters and sounds", /letter (sound|name)|phoneme/i],
+  ["Fluency and rereading", /fluen|reread/i],
+  ["Small groups", /small group/i],
+];
+const topicsOf = (title: string) => TOPIC_RULES.filter(([, re]) => re.test(title)).map(([t]) => t);
 export async function getSavedItem(id: number): Promise<SavedItem> {
   await delay();
   const it = load().saved.find((x) => x.id === id);
@@ -852,6 +987,7 @@ export async function saveItem(b: {
   kind: "story" | "answer";
   title: string;
   payload: unknown;
+  grade?: Grade;
 }): Promise<SavedItem> {
   await delay();
   nameCheck(b.title);
@@ -861,6 +997,7 @@ export async function saveItem(b: {
     kind: b.kind,
     title: b.title.trim(),
     payload: b.payload as Record<string, unknown>,
+    grade: b.grade ?? null,
     created_at: now(),
   };
   s.saved.push(it);

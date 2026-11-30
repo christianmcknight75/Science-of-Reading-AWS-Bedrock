@@ -11,6 +11,7 @@ export const IS_MOCK = API_MODE === "mock";
 
 import * as mockAuth from "./mockAuth";
 import * as mockGroups from "./mockGroups";
+import * as mockMore from "./mockMore";
 
 const impl = IS_MOCK ? mock : real;
 const auth = IS_MOCK ? mockAuth : real;
@@ -47,6 +48,30 @@ export const exportPlanDocx = groups.exportPlanDocx;
 export const saveItem = groups.saveItem;
 export const getSavedItem = groups.getSavedItem;
 export const getLibraryTopics = groups.getLibraryTopics;
+
+const more = IS_MOCK ? mockMore : real;
+export const getGrades = more.getGrades;
+export const getSettings = more.getSettings;
+export const putSettings = more.putSettings;
+export const getOnboarding = more.getOnboarding;
+export const putProfile = more.putProfile;
+export const getActivity = more.getActivity;
+export const listSchoolTemplates = more.listSchoolTemplates;
+export const uploadSchoolTemplate = more.uploadSchoolTemplate;
+export const deleteSchoolTemplate = more.deleteSchoolTemplate;
+export const checkMine = more.checkMine;
+export const buildActivity = more.buildActivity;
+export const getClassActivity = more.getClassActivity;
+export const markActivityPresented = more.markActivityPresented;
+export const getBehaviorOptions = more.getBehaviorOptions;
+export const runBehaviors = more.runBehaviors;
+export const listSavedAnswers = more.listSavedAnswers;
+export const listTrainings = more.listTrainings;
+export const addTraining = more.addTraining;
+export const deleteTraining = more.deleteTraining;
+export const getLibrary = more.getLibrary;
+export const browsePassages = more.browsePassages;
+export { HELPER_COLORS } from "./mockMore";
 
 export const signIn = auth.signIn;
 export const signOutApi = auth.signOutApi;

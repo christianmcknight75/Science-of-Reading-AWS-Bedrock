@@ -40,6 +40,23 @@ import {
   type PlanUpdate,
   type SavedItem,
   type SkillStatus,
+  type About,
+  type ActivityMonth,
+  type ActivityRequest,
+  type BehaviorOption,
+  type BehaviorResult,
+  type ClassActivity,
+  type Library,
+  type MineResult,
+  type Onboarding,
+  type PassagePage,
+  type ProviderKind,
+  type SavedList,
+  type SchoolTemplate,
+  type Settings,
+  type SettingsBody,
+  type Training,
+  type TrainingList,
 } from "./types";
 
 export const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:8000";
@@ -105,25 +122,25 @@ export const sendFeedback = (fb: Feedback) => request<void>("POST", "/api/feedba
 export const getGradeTopics = (grade: Grade) =>
   request<GradeTopics>("GET", `/api/grades/${grade}/topics`);
 export const listGroups = (grade?: Grade) =>
-  request<Group[]>("GET", `/api/groups${grade ? `?grade=${grade}` : ""}`);
-export const createGroup = (b: GroupBody) => request<Group>("POST", "/api/groups", b);
-export const getGroup = (id: number) => request<GroupDetail>("GET", `/api/groups/${id}`);
+  request<Group[]>("GET", `/api/classes${grade ? `?grade=${grade}` : ""}`);
+export const createGroup = (b: GroupBody) => request<Group>("POST", "/api/classes", b);
+export const getGroup = (id: number) => request<GroupDetail>("GET", `/api/classes/${id}`);
 export const updateGroup = (id: number, b: GroupBody) =>
-  request<Group>("PUT", `/api/groups/${id}`, b);
-export const deleteGroup = (id: number) => request<void>("DELETE", `/api/groups/${id}`);
+  request<Group>("PUT", `/api/classes/${id}`, b);
+export const deleteGroup = (id: number) => request<void>("DELETE", `/api/classes/${id}`);
 export const addGroupItem = (
   id: number,
   b: { item_type: ItemType; item_id: number; used_on?: string; outcome?: Outcome; note?: string },
-) => request<GroupItem>("POST", `/api/groups/${id}/items`, b);
+) => request<GroupItem>("POST", `/api/classes/${id}/items`, b);
 export const updateGroupItem = (
   id: number,
   itemId: number,
   b: { outcome?: Outcome | null; note?: string | null },
-) => request<GroupItem>("PUT", `/api/groups/${id}/items/${itemId}`, b);
+) => request<GroupItem>("PUT", `/api/classes/${id}/items/${itemId}`, b);
 export const putGroupSkills = (id: number, skills: { skill_key: string; status: SkillStatus }[]) =>
-  request<GroupSkill[]>("PUT", `/api/groups/${id}/skills`, { skills });
+  request<GroupSkill[]>("PUT", `/api/classes/${id}/skills`, { skills });
 export const getGroupNext = (id: number) =>
-  request<NextSuggestion>("GET", `/api/groups/${id}/next`);
+  request<NextSuggestion>("GET", `/api/classes/${id}/next`);
 export const listTemplates = () => request<LessonTemplate[]>("GET", "/api/lesson-templates");
 export const draftLessonPlan = (b: PlanRequest) =>
   request<LessonPlan>("POST", "/api/lesson-plans/draft", b);
@@ -154,8 +171,12 @@ export async function exportPlanDocx(id: number): Promise<void> {
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
-export const saveItem = (b: { kind: "story" | "answer"; title: string; payload: unknown }) =>
-  request<SavedItem>("POST", "/api/saved-items", b);
+export const saveItem = (b: {
+  kind: "story" | "answer";
+  title: string;
+  payload: unknown;
+  grade?: Grade;
+}) => request<SavedItem>("POST", "/api/saved-items", b);
 export const getSavedItem = (id: number) => request<SavedItem>("GET", `/api/saved-items/${id}`);
 export const getLibraryTopics = (q?: string) =>
   request<LibraryTopic[]>("GET", `/api/library/topics${q ? `?q=${encodeURIComponent(q)}` : ""}`);
@@ -180,6 +201,71 @@ export const acceptInvite = (email: string, invite_code: string, password: strin
   keep(request<SignInResult>("POST", "/api/auth/accept-invite", { email, invite_code, password }));
 export const requestAccess = (b: RequestAccessBody) =>
   request<{ message: string }>("POST", "/api/auth/request-access", b);
+// --- 2026-11-29: settings, set-up, activity, templates, activities, behaviors, My learning
+export const getGrades = () => request<{ enabled: Grade[] }>("GET", "/api/grades");
+export const getSettings = () => request<Settings>("GET", "/api/me/settings");
+export const putSettings = (b: SettingsBody) => request<Settings>("PUT", "/api/me/settings", b);
+export const getOnboarding = () => request<Onboarding>("GET", "/api/me/onboarding");
+export const putProfile = (b: { job_role?: string; grades?: Grade[] }) =>
+  request<Onboarding>("PUT", "/api/me/profile", b);
+export const getActivity = (month?: string) =>
+  request<ActivityMonth>("GET", `/api/me/activity${month ? `?month=${month}` : ""}`);
+export const listSchoolTemplates = () => request<SchoolTemplate[]>("GET", "/api/templates");
+export const deleteSchoolTemplate = (id: number) => request<void>("DELETE", `/api/templates/${id}`);
+export async function uploadSchoolTemplate(file: File): Promise<SchoolTemplate> {
+  const token = getToken();
+  const form = new FormData();
+  form.append("file", file);
+  let r: Response;
+  try {
+    r = await fetch(`${API_URL}/api/templates`, {
+      method: "POST",
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+      body: form,
+    });
+  } catch {
+    throw new ApiError("We could not reach Reading Helper. Check your connection.", 0);
+  }
+  if (!r.ok) {
+    let msg = `Something went wrong (${r.status}).`;
+    try {
+      const j = await r.json();
+      if (typeof j.detail === "string") msg = j.detail;
+    } catch {
+      /* keep the default */
+    }
+    throw new ApiError(msg, r.status);
+  }
+  return (await r.json()) as SchoolTemplate;
+}
+export const checkMine = (text: string, grade?: Grade) =>
+  request<MineResult>("POST", "/api/lesson-plans/check-mine", { text, grade });
+export const buildActivity = (b: ActivityRequest) =>
+  request<ClassActivity>("POST", "/api/activities", b);
+export const getClassActivity = (id: number) =>
+  request<ClassActivity>("GET", `/api/activities/${id}`);
+export const markActivityPresented = (id: number) =>
+  request<void>("POST", `/api/activities/${id}/presented`);
+export const getBehaviorOptions = () => request<BehaviorOption[]>("GET", "/api/behaviors/options");
+export const runBehaviors = (b: { about: About; observed: string[]; description?: string }) =>
+  request<BehaviorResult>("POST", "/api/behaviors", b);
+export const listSavedAnswers = (f: { grade?: string; topic?: string } = {}) => {
+  const q = new URLSearchParams({ kind: "answer" });
+  if (f.grade) q.set("grade", f.grade);
+  if (f.topic) q.set("topic", f.topic);
+  return request<SavedList>("GET", `/api/saved-items?${q}`);
+};
+export const listTrainings = () => request<TrainingList>("GET", "/api/me/trainings");
+export const addTraining = (b: {
+  title: string;
+  provider_kind: ProviderKind;
+  when_label: string;
+}) => request<Training>("POST", "/api/me/trainings", b);
+export const deleteTraining = (id: number) => request<void>("DELETE", `/api/me/trainings/${id}`);
+export const getLibrary = () => request<Library>("GET", "/api/library/sources");
+export const browsePassages = (id: string, offset = 0) =>
+  request<PassagePage>("GET", `/api/library/sources/${id}/passages?offset=${offset}&limit=10`);
+
 export const listAccessRequests = (status: RequestStatus) =>
   request<AccessRequest[]>("GET", `/api/admin/access-requests?status=${status}`);
 export const approveAccessRequest = (id: AccessRequest["request_id"], role: Role = "teacher") =>
