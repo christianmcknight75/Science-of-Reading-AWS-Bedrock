@@ -223,3 +223,65 @@ def test_off_topic_question_is_no_research_without_retrieval_or_model(
     monkeypatch.setattr(retrieval, "search", lambda *a, **k: pytest.fail("searched"))
     r = engine.ask(AskRequest(question="How do I teach fractions to third graders?"))
     assert r.kind == "no_research" and r.evidence_label == "No research found" and llm.calls == []
+
+
+# ---------------------------------------------------------------- quote-only sources (CC BY-NC-ND)
+QO_TEXT = "Decodable texts help beginners apply what they have been taught in phonics lessons."
+QO_QUOTE = "Decodable texts help beginners apply what they have been taught"
+QO_CREDIT = "Smith (2024), Literacy, CC BY-NC-ND 4.0."
+
+
+def qo_passage(**kw: Any) -> Passage:
+    return passage(
+        "src_0084_p001", source_id="src_0084", source_title="Decodable texts", text=QO_TEXT,
+        source_type="meta_analysis", evidence_rating=None, quote_only=True, attribution=QO_CREDIT,
+        **kw,
+    )  # fmt: skip
+
+
+def test_answer_from_a_quote_only_source_is_the_exact_quote_with_attribution(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    answer = {
+        "answerable": True,
+        "claims": [
+            {
+                "text": "Books that match taught sounds help kids a lot.",
+                "passage_ids": ["src_0084_p001"],
+                "quote": QO_QUOTE,
+            }
+        ],
+        "steps": [],
+    }
+    engine, _ = make(monkeypatch, [qo_passage()], FakeLLM(answer))
+    r = engine.ask(AskRequest(question="Do decodable books help beginning readers?"))
+    assert r.kind == "answer"
+    assert "Books that match" not in r.short_answer  # the paraphrase is never shown
+    assert r.research_says[0].text == f"\u201c{QO_QUOTE}\u201d ({QO_CREDIT})"
+    assert r.research_says[0].quote_only is True
+    src = r.sources[0]
+    assert src.quote_only and src.attribution == QO_CREDIT and src.quote == QO_QUOTE
+
+
+def test_open_sources_are_not_tagged_quote_only(monkeypatch: pytest.MonkeyPatch) -> None:
+    engine, _ = make(monkeypatch, [passage()], FakeLLM(GOOD_ANSWER))
+    r = engine.ask(Q)
+    assert r.research_says[0].quote_only is False
+    assert r.sources[0].quote_only is False and r.sources[0].attribution is None
+
+
+def test_myth_correction_is_looked_up_without_quote_only_sources(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    asked: list[Any] = []
+
+    def fetch(*a: Any, **k: Any) -> list[Passage]:
+        asked.append(k)
+        return []
+
+    conn = FakeConn([{**MYTH, "passage_ids": ["src_0084_p001"]}])
+    engine, _ = make(monkeypatch, [passage()], FakeLLM(GOOD_ANSWER), conn)
+    monkeypatch.setattr(retrieval, "fetch", fetch)
+    r = engine.ask(AskRequest(question="Is three cueing a good way to teach blending?"))
+    assert asked == [{"include_quote_only": False}]  # our correction wording never cites one
+    assert r.watch_out is None

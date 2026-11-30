@@ -212,20 +212,44 @@ def test_reopen_approved_clears_approval_and_leaves_retrieval(client: TestClient
     assert conn.execute(q, (sid,)).fetchone()["n"] == 0  # passages stay, but are not retrievable
 
 
-def test_held_sources_are_excluded_from_retrieval_even_if_approved(client: TestClient) -> None:
+def test_quote_only_is_retrievable_when_approved_and_tagged_but_permission_never_is(
+    client: TestClient,
+) -> None:
     sid = make_candidate(client)
-    approve(client, sid)
     conn = app.dependency_overrides[get_conn]()
     conn.execute(
         "INSERT INTO passages (passage_id, source_id, text) VALUES (%s, %s, 'text')",
         (f"{sid}_p001", sid),
     )
     q = "SELECT count(*) AS n FROM retrievable_passages WHERE source_id = %s"
-    assert conn.execute(q, (sid,)).fetchone()["n"] == 1
+    tag = "SELECT quote_only, source_attribution FROM retrievable_passages WHERE source_id = %s"
     conn.execute("UPDATE sources SET curation_status = 'quote_only' WHERE source_id = %s", (sid,))
-    assert conn.execute(q, (sid,)).fetchone()["n"] == 0
+    assert conn.execute(q, (sid,)).fetchone()["n"] == 0  # not approved yet: nobody has decided
+    approve(client, sid)
+    assert conn.execute(q, (sid,)).fetchone()["n"] == 1  # approved quote-only: retrievable...
+    row = conn.execute(tag, (sid,)).fetchone()
+    assert row["quote_only"] is True and row["source_attribution"] == "A"  # ...and tagged
+    conn.execute("UPDATE sources SET curation_status = 'permission' WHERE source_id = %s", (sid,))
+    assert conn.execute(q, (sid,)).fetchone()["n"] == 0  # permission stays out, even if approved
     conn.execute("UPDATE sources SET curation_status = 'ready' WHERE source_id = %s", (sid,))
     assert conn.execute(q, (sid,)).fetchone()["n"] == 1
+    assert conn.execute(tag, (sid,)).fetchone()["quote_only"] is False  # an ordinary source
+
+
+def test_quote_only_passages_can_be_left_out_of_a_paraphrase_lookup(client: TestClient) -> None:
+    from app import retrieval
+
+    sid = make_candidate(client)
+    approve(client, sid)
+    conn = app.dependency_overrides[get_conn]()
+    conn.execute("UPDATE sources SET curation_status = 'quote_only' WHERE source_id = %s", (sid,))
+    conn.execute(
+        "INSERT INTO passages (passage_id, source_id, text) VALUES (%s, %s, 'text')",
+        (f"{sid}_p001", sid),
+    )
+    ids = [f"{sid}_p001"]
+    assert [p.quote_only for p in retrieval.fetch(conn, ids)] == [True]
+    assert retrieval.fetch(conn, ids, include_quote_only=False) == []
 
 
 def test_study_design_facts_are_saved_on_approval(client: TestClient) -> None:
@@ -263,3 +287,36 @@ def test_ratings_are_hidden_from_retrieval_until_a_person_verifies_them(
         (sid,),
     )
     assert conn.execute(q, (sid,)).fetchone()["evidence_rating"] == "Strong"
+
+
+def test_approval_422_lists_each_problem_in_plain_words(client: TestClient) -> None:
+    sid = make_candidate(client)
+    r = client.post(
+        f"/admin/sources/{sid}/decision",
+        json={"decision": "approve", "checklist": {**GOOD, "ai_use": False}},
+    )
+    assert r.status_code == 422
+    detail = r.json()["detail"]
+    assert isinstance(detail, list) and "upload the license snapshot first" in detail
+    assert "license must allow/confirm AI use" in detail
+    assert "attribution is required" in detail
+
+
+def test_admin_body_that_fails_validation_says_which_field_and_why(client: TestClient) -> None:
+    sid = make_candidate(client)
+    r = client.post(
+        f"/admin/sources/{sid}/decision",
+        json={"decision": "approve", "license": "x" * 101, "sample_size": 0},
+    )
+    assert r.status_code == 422
+    detail = r.json()["detail"]
+    assert isinstance(detail, list) and len(detail) == 2
+    assert any(d.startswith("license:") and "100 characters" in d for d in detail)
+    assert any(d.startswith("sample size:") for d in detail)
+    assert "Please check what you entered" not in " ".join(detail)
+
+
+def test_teachers_still_get_the_one_plain_sentence_for_bad_input(client: TestClient) -> None:
+    r = client.post("/api/ask", json={"question": ""})
+    assert r.status_code == 422
+    assert r.json() == {"detail": "Please check what you entered and try again."}

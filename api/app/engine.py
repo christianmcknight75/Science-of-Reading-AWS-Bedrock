@@ -158,7 +158,8 @@ class Engine:
         found_myths = myths.detect(redacted, myths.load_myths(self.conn))
         meta["myths_detected"] = [m.myth_id for m in found_myths]
         for m in found_myths:
-            linked = retrieval.fetch(self.conn, m.passage_ids)
+            # the myth correction is our own wording, so it never rests on a quote-only source
+            linked = retrieval.fetch(self.conn, m.passage_ids, include_quote_only=False)
             if not linked:
                 meta.setdefault("myths_without_sources", []).append(m.myth_id)
                 continue
@@ -260,7 +261,10 @@ def cite(kept: list[Claim], retrieved: dict[str, Passage], contradicted_ids: lis
         for pid in c.passage_ids:
             numbers.setdefault(pid, len(numbers) + 1)
     research = [
-        ResearchClaim(text=c.text, citations=[numbers[pid] for pid in c.passage_ids]) for c in kept
+        ResearchClaim(
+            text=c.text, citations=[numbers[pid] for pid in c.passage_ids], quote_only=c.quote_only
+        )
+        for c in kept
     ]
     quotes = {pid: c.quote for c in reversed(kept) for pid in c.passage_ids}
     cited_ids = {pid for c in kept for pid in c.passage_ids}
@@ -328,4 +332,6 @@ def _source_out(n: int, p: Passage, quote: str | None) -> SourceOut:
         page=page,
         passage_text=p.text,
         quote=quote,
+        quote_only=p.quote_only,
+        attribution=p.attribution if p.quote_only else None,
     )

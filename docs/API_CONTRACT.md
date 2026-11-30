@@ -19,10 +19,12 @@ type EvidenceLabel = "Very sure" | "Fairly sure" | "Not sure yet" | "No research
 type Grade = "K" | "1" | "2" | "3";
 type Skill = "hear-sounds" | "blend" | "digraphs" | "tricky-words";
 
-interface ResearchClaim { text: string; citations: number[] }        // numbers refer to sources[].n
+interface ResearchClaim { text: string; citations: number[];          // numbers refer to sources[].n
+  quote_only?: boolean }  // true: text is the source's exact words in quotation marks + its credit; show as is, never reword
 interface SourceOut { n: number; passage_id: string; title: string; year: number | null;
   source_type: string; section: string | null; page: string | null;  // printed page label
-  passage_text: string; quote: string | null }                       // quote is always inside passage_text
+  passage_text: string; quote: string | null;                        // quote is always inside passage_text
+  quote_only?: boolean; attribution?: string | null }                // CC BY-NC-ND source: credit to print with its quotation
 interface StepOut { text: string; minutes: number }
 interface Meta { disclaimer: string; content_last_updated: string | null; query_id: number | null }
 ```
@@ -205,5 +207,11 @@ interface Support { label: string; count: number | null; few: boolean }   // cou
 | `POST /api/behaviors` | `{about: one_student\|small_group\|whole_class, observed: string[] (<= 3), description?}` -> `{about, subject, suggestions: {behavior_id, rank, title, text, why_likely, evidence_label, mixed, evidence_note, research_says, sources}[], skipped[], follow_ups: {id, label}[], plainly, disclaimer}`. `POST /api/stuck` also takes/returns `about`. |
 | `GET /api/saved-items?kind=answer&grade=&topic=` | -> `{count, items: {id, title, summary, evidence_label, mixed, myth_flagged, grade, topics, created_at}[], grades, topics}`. `POST /api/saved-items` also takes `grade?`. |
 | `GET/POST /api/me/trainings`, `DELETE /api/me/trainings/{id}` | POST `{title (<= 80), provider_kind: state\|district\|school\|online\|other, when_label: "Spring 2024"}`. Own list only; never reported. |
-| `GET /api/library/sources` | -> `{total, current, foundational, recent_years, note, sources: {source_id, title, publisher, year, source_type, status: current\|foundational, passages}[]}` |
+| `GET /api/library/sources` | -> `{total, current, foundational, recent_years, note, sources: {source_id, title, publisher, year, source_type, status: current\|foundational, passages, quote_only}[]}` |
 | `GET /api/library/sources/{id}/passages?offset=&limit=` | -> `{source, total, offset, passages: {passage_id, section, page, text}[]}` |
+
+## Quote-only sources (2026-11-29)
+An approved CC BY-NC-ND source is retrievable but may only be quoted. When a claim rests on one, `research_says[].text` is `"exact words" (credit)` (curly quotation marks), `research_says[].quote_only` is `true`, and the matching `sources[]` entry has `quote_only: true` and `attribution`. The frontend must show that text as written (no rewording, no trimming of the credit) and may tag it "Quote". `sources[].passage_text` is still the full passage, word for word. A source in `permission` status never appears, even when approved.
+
+## Admin review errors (2026-11-30)
+`POST /admin/sources/{id}/decision` answers `422` with `detail: string[]`, one plain sentence per problem (for example "upload the license snapshot first"). Under `/admin`, a body that fails validation also returns `detail: string[]` (for example "license: String should have at most 100 characters"). Everywhere else a validation failure is still the single sentence "Please check what you entered and try again."

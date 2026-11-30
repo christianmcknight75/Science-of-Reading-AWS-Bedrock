@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import {
+  ApiError,
   decide,
   getAudit,
   listSources,
@@ -53,7 +54,7 @@ function ReviewForm({ source, onDone }: { source: Source; onDone: () => void }) 
       });
       onDone();
     } catch (e) {
-      setErrors([(e as Error).message]);
+      setErrors(e instanceof ApiError ? e.problems : [(e as Error).message]);
     } finally {
       setBusy(false);
     }
@@ -193,7 +194,18 @@ function ReviewForm({ source, onDone }: { source: Source; onDone: () => void }) 
       </div>
       {errors.length > 0 && (
         <div role="alert" className="rounded-lg bg-notice-bg p-4 text-notice-text">
-          <strong>Cannot save yet:</strong> {errors.join(" ")}
+          <strong>
+            {errors.length > 1 ? "Cannot save yet. Please fix these:" : "Cannot save yet:"}
+          </strong>
+          {errors.length > 1 ? (
+            <ul className="mt-2 list-disc pl-6">
+              {errors.map((problem) => (
+                <li key={problem}>{problem}</li>
+              ))}
+            </ul>
+          ) : (
+            <> {errors[0]}</>
+          )}
         </div>
       )}
       <div className="flex flex-wrap gap-3">
