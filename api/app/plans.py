@@ -115,6 +115,7 @@ class PlanSection(BaseModel):
     text: str
     minutes: int | None = None
     citations: list[int] = []
+    say_this: str | None = None  # a short script to say aloud (timed teaching steps only)
 
 
 class Change(BaseModel):
@@ -282,6 +283,11 @@ def _idea_schema(tpl: lt.Template, profiles: Sequence[str]) -> dict[str, Any]:
                         "id": {"type": "string", "enum": [s.id for s in tpl.sections]},
                         "text": {"type": "string"},
                         "minutes": {"type": "integer"},
+                        "say_this": {
+                            "type": "string",
+                            "description": "What the teacher can say aloud, one to three short "
+                            "sentences. Only for timed steps; leave out otherwise.",
+                        },
                         "claim_index": {
                             "type": "integer",
                             "description": "0-based position of the cited claim this step "
@@ -333,6 +339,10 @@ def _instructions(tpl: lt.Template, req: PlanRequest, ctx: Context, materials: l
             "`modification` (changes what is expected). Every student works toward the same "
             "grade-level standard. Never decide anything about one child."
         )
+    lines.append(
+        "For each timed step add `say_this`: one to three short sentences the teacher can say "
+        "aloud to the class (plain words, no student names)."
+    )
     lines.append(
         "Include something for students who finish early. Set `claim_index` on a section only "
         "when it applies a finding you cited in `claims`."
@@ -417,6 +427,7 @@ def build_sections(
                 if j not in used:
                     used.add(j)
                     body.append(_research(j, g, ts.id, ts.heading))
+        say = _block(item.get("say_this"), 280) if ts.minutes else ""
         body.append(
             PlanSection(
                 id=ts.id,
@@ -426,6 +437,7 @@ def build_sections(
                 type=ts.type,
                 text=text,
                 minutes=minutes,
+                say_this=say or None,
             )
         )
     lead = [
