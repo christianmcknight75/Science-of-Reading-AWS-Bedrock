@@ -44,7 +44,11 @@ const audit = [
   },
 ];
 
-async function mockApi(page: Page, reopened: string[] = []) {
+async function mockApi(
+  page: Page,
+  reopened: string[] = [],
+  decisionReply?: { status: number; body: unknown },
+) {
   await page.route("http://localhost:8000/**", async (route: Route) => {
     const req = route.request();
     const headers = {
@@ -66,6 +70,9 @@ async function mockApi(page: Page, reopened: string[] = []) {
       return json(sources[status]);
     }
     if (url.pathname.endsWith("/audit")) return json(audit);
+    if (url.pathname.endsWith("/decision") && decisionReply) {
+      return json(decisionReply.body, decisionReply.status);
+    }
     if (url.pathname.endsWith("/reopen")) {
       reopened.push(JSON.parse(req.postData() ?? "{}").reason);
       return json({ ...sources.rejected[0], status: "candidate" });
@@ -180,5 +187,34 @@ test("review form keeps the attribution and notes that were pre-filled from the 
   );
   await expect(page.getByLabel("Reviewer notes")).toHaveValue(
     "Checked against the PDF; figures on p.4 are third-party.",
+  );
+});
+
+test("a refused approval lists the server's problems instead of a generic message", async ({
+  page,
+}) => {
+  const problems = [
+    "upload the license snapshot first",
+    "license must allow/confirm AI use",
+    "attribution is required",
+  ];
+  await mockApi(page, [], { status: 422, body: { detail: problems } });
+  await page.goto("/#/admin");
+  await page.getByRole("button", { name: /Candidate paper/ }).click();
+  await page.getByRole("button", { name: "Approve source" }).click();
+  const alert = page.getByRole("alert");
+  await expect(alert).toContainText("Cannot save yet. Please fix these:");
+  await expect(alert.getByRole("listitem")).toHaveText(problems);
+  await expect(alert).not.toContainText("Please check what you entered");
+  await expectNoSeriousViolations(page);
+});
+
+test("a single server problem is shown as one sentence", async ({ page }) => {
+  await mockApi(page, [], { status: 422, body: { detail: ["upload the license snapshot first"] } });
+  await page.goto("/#/admin");
+  await page.getByRole("button", { name: /Candidate paper/ }).click();
+  await page.getByRole("button", { name: "Approve source" }).click();
+  await expect(page.getByRole("alert")).toHaveText(
+    "Cannot save yet: upload the license snapshot first",
   );
 });

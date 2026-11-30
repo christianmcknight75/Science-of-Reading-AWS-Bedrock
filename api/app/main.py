@@ -52,9 +52,22 @@ def health() -> dict[str, str]:
 
 
 @app.exception_handler(RequestValidationError)
-async def _bad_input(_: Request, exc: RequestValidationError) -> JSONResponse:
-    """The app shows `detail` to teachers, so it is a plain sentence, not a validation list."""
+async def _bad_input(request: Request, exc: RequestValidationError) -> JSONResponse:
+    """Teachers see `detail`, so for them it is one plain sentence, not a validation list.
+    The admin review page is for reviewers, who need to know what to fix: there `detail` is a list
+    of problems, one short sentence each (the same shape as the approval checks)."""
+    if request.url.path.startswith("/admin"):
+        return JSONResponse(status_code=422, content={"detail": _problems(exc)})
     return JSONResponse(
         status_code=422,
         content={"detail": "Please check what you entered and try again."},
     )
+
+
+def _problems(exc: RequestValidationError) -> list[str]:
+    out: list[str] = []
+    for err in exc.errors():
+        field = " ".join(str(p).replace("_", " ") for p in err["loc"] if p not in ("body", "query"))
+        msg = str(err.get("msg", "is not valid")).removeprefix("Value error, ")
+        out.append(f"{field}: {msg}" if field else msg)
+    return out or ["Please check what you entered and try again."]
