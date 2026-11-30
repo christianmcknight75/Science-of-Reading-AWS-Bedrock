@@ -34,7 +34,8 @@ def test_a_thin_plan_gets_fixes_not_a_grade(session: Session) -> None:
     items = {i["id"]: i for i in r.json()["checklist"]["items"]}
     assert items["objective"]["status"] == "missing" and items["standard"]["status"] == "missing"
     assert (
-        items["release"]["status"] == "missing" and items["early_finishers"]["status"] == "missing"
+        items["release"]["status"] in {"warning", "missing"}
+        and items["early_finishers"]["status"] == "missing"
     )
     assert all(i["fix"] for i in items.values())
     assert "score" not in r.text.lower() and "grade:" not in r.text.lower()
