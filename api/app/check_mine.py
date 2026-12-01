@@ -155,7 +155,7 @@ def check_mine(req: MineRequest, user: User, s: Cfg, conn: Conn, engine: Eng) ->
     elif not s.qa_enabled:
         note = "Looking up research claims is switched off right now. The checklist still ran."
     else:
-        guard(user, s)
+        guard(user, s, conn)
         try:
             claims = [look_up(engine, sen, req.grade) for sen in sentences]
         except (f.BadInput, f.FeatureUnavailable) as exc:

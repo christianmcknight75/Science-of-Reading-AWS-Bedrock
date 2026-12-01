@@ -273,7 +273,7 @@ def build_activity(engine: Any, owner: str, req: ActivityRequest) -> ActivityOut
 
 @router.post("", response_model=ActivityOut, status_code=201)
 def build(req: ActivityRequest, user: User, s: Cfg, engine: Eng) -> ActivityOut:
-    guard(user, s)
+    guard(user, s, engine.conn)
     try:
         return build_activity(engine, user, req)
     except f.FeatureUnavailable as exc:

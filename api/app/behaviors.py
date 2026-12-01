@@ -227,7 +227,7 @@ def behaviors_options(user: User) -> list[Option]:
 
 @router.post("/behaviors", response_model=BehaviorResult)
 def behaviors(req: BehaviorRequest, user: User, s: Cfg, engine: Eng) -> BehaviorResult:
-    guard(user, s)
+    guard(user, s, engine.conn)
     try:
         return run(engine, req)
     except f.BadInput as exc:

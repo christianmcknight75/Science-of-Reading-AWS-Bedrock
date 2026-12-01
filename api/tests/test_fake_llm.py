@@ -96,6 +96,7 @@ def test_no_quotable_passage_means_not_answerable() -> None:
     assert out.tool_input == {"answerable": False, "claims": []}
 
 
-def test_default_mode_is_bedrock_and_cors_is_configurable() -> None:
+def test_default_mode_is_bedrock_and_cors_is_configurable(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("LLM_MODE", raising=False)
     s = Settings()
     assert s.llm_mode == "bedrock" and "localhost:5173" in s.cors_origins

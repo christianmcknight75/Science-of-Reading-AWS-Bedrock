@@ -216,3 +216,17 @@ An approved CC BY-NC-ND source is retrievable but may only be quoted. When a cla
 
 ## Admin review errors (2026-11-30)
 `POST /admin/sources/{id}/decision` answers `422` with `detail: string[]`, one plain sentence per problem (for example "upload the license snapshot first"). Under `/admin`, a body that fails validation also returns `detail: string[]` (for example "license: String should have at most 100 characters"). Everywhere else a validation failure is still the single sentence "Please check what you entered and try again."
+
+## Overnight changes (2026-12-01)
+
+### Teacher template heading mapping
+`POST /api/lesson-plans/draft` now accepts `template_id: "teacher:N"` (where N is the id from `GET /api/templates`). The server maps the teacher's uploaded .docx headings onto the best-matching built-in template using word-level fuzzy scoring (`api/app/template_mapper.py`). Sections are returned in the teacher's heading order with their heading text. Unmatched headings become blank suggestion entries; nothing is dropped. The four built-in `template_id` values are unchanged.
+
+### Daily model-call cap (DB-backed)
+`DAILY_MODEL_CALL_CAP` is now counted in the database (`daily_model_calls` table, one row per UTC day, atomic upsert). Previously it was an in-process counter that reset on restart. No change to the API shape; the cap is still enforced at the guard layer and returns `503` with a friendly message when exceeded. No call content is stored; counts only.
+
+### Norms gate
+When `NORMS_GATE_ENABLED` is on (default) and a question asks for a specific numeric target (words per minute, benchmark, cut score), the engine checks whether any retrieved passage states a grade-level number in a norm-like context. If not, it returns `no_research` before calling the model. This supplements the similarity threshold for questions that are topically relevant but whose specific quantitative answer is not in the library. The evidence-label rules are unchanged.
+
+### Quote-only paraphrase retry
+When the verifier drops claims because a quote-only passage was paraphrased, the generation is retried once with a system-prompt instruction to copy the exact words. If the retry still fails, the answer is returned without those claims. Normal (non-quote-only) sources never trigger the retry. Each retried question costs one additional generation call.

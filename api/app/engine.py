@@ -20,6 +20,7 @@ from .config import Settings
 from .embedding import QueryEmbedder
 from .evidence import CitedPassage, EvidenceResult, evidence_result
 from .llm import LLM, LLMError
+from .norms import is_norm_question, passages_satisfy_norms_gate
 from .prompt import ANSWER_TOOL, SYSTEM, build_answer_prompt
 from .redact import Redactor
 from .router import route
@@ -107,6 +108,23 @@ class Engine:
                 ),
                 ids,
             )
+
+        # Norms gate: questions asking for a specific norm or quantitative target need a passage
+        # that explicitly states a number for that grade; general passages are not enough.
+        if s.norms_gate_enabled and is_norm_question(redacted):
+            if not passages_satisfy_norms_gate(found):
+                meta["norms_gate"] = "blocked"
+                return (
+                    _non_answer(
+                        "no_research",
+                        "I did not find a source in my library that states that specific "
+                        "number or norm, so I won't guess. A school literacy specialist or "
+                        "your state's assessment office will have the official benchmarks.",
+                    ),
+                    ids,
+                )
+            meta["norms_gate"] = "passed"
+
         retrieved = {p.passage_id: p for p in found}
 
         draft = self._generate(redacted, found, req.grade, meta)
@@ -123,6 +141,33 @@ class Engine:
         )
         meta["verifier"] = result.summary()
         meta["tokens"] = meta.get("tokens", 0) + result.input_tokens + result.output_tokens
+
+        # Quote-only retry: if the model paraphrased a quote-only source, retry once with a
+        # stronger instruction to copy the exact words.  One extra model call; costs ~the same
+        # as the first generation call.  Only retried when claims were dropped for this reason.
+        if result.quote_only_paraphrases > 0:
+            retry = self._generate(redacted, found, req.grade, meta, strict_quotes=True)
+            if retry is not None and retry.answerable and retry.claims:
+                retry_result = verify(
+                    retry.claims,
+                    retrieved,
+                    llm=self.llm,
+                    model_id=modelconfig.model_id("claim_check"),
+                    max_tokens=s.claim_check_max_tokens,
+                    steps=[st.text for st in retry.steps],
+                )
+                meta["tokens"] = (
+                    meta.get("tokens", 0) + retry_result.input_tokens + retry_result.output_tokens
+                )
+                meta["quote_only_retry"] = {
+                    "before_kept": len(result.kept),
+                    "after_kept": len(retry_result.kept),
+                }
+                # Use the retry if it kept at least as many claims and has fewer paraphrases
+                if len(retry_result.kept) >= len(result.kept):
+                    draft, result = retry, retry_result
+                    meta["verifier"] = result.summary()
+
         if not result.ok:
             return _non_answer("insufficient", _INSUFFICIENT), ids
         steps, dropped = filter_steps(
@@ -133,12 +178,25 @@ class Engine:
         return self._assemble(redacted, result.kept, steps, retrieved, result, meta), ids
 
     def _generate(
-        self, redacted: str, found: list[Passage], grade: str | None, meta: dict[str, Any]
+        self,
+        redacted: str,
+        found: list[Passage],
+        grade: str | None,
+        meta: dict[str, Any],
+        *,
+        strict_quotes: bool = False,
     ) -> Draft | None:
+        system = system_with_style(SYSTEM, self.style)
+        if strict_quotes:
+            system = (
+                system + '\n\nIMPORTANT: At least one passage is marked quote_only="true". '
+                "For every such passage you cite, you MUST copy the exact words from the "
+                "passage into the quote field — do not paraphrase, summarize, or abbreviate."
+            )
         try:
             out = self.llm.converse(
                 model_id=modelconfig.model_id("generation"),
-                system=system_with_style(SYSTEM, self.style),
+                system=system,
                 user=build_answer_prompt(redacted, found, grade),
                 max_tokens=self.settings.max_output_tokens,
                 tool=ANSWER_TOOL,

@@ -1,3 +1,33 @@
+## Overnight log (2026-12-01)
+
+**Branch:** `viktoriia/overnight-2026-12-01` (stacked on `viktoriia/bedrock-hub`, PR #10)
+
+| # | Task | Status | Commit | Notes |
+|---|---|---|---|---|
+| 1 | Check last night's work | Done | 8f3aaeb | .gitleaksignore: one fingerprint, no servers |
+| 2 | Demo in one command | Done | 8f3aaeb | make demo/demo-fake/demo-stop/demo-seed; docs/DEMO.md |
+| 3 | Fake-model eval no-research gate | Done | 8f3aaeb | Fixed: no_research_hard → model_must_refuse in run_pipeline |
+| 4 | OPEN_QUESTIONS #33 norms gate | Done | 8f3aaeb | NORMS_GATE_ENABLED flag + norms.py + 15 tests + 5 eval Qs |
+| 5 | Quote-only retry | Done | 8f3aaeb | Retry with strict-quotes system prompt; 3 tests |
+| 6 | English-learner retrieval fix | Done | 8f3aaeb | EL FTS synonym expansion; 4 eval Qs |
+| 7 | Eval set for new sources | Done | — | 15 Qs: writing, dyslexia, decodable, phonics RCTs, PLC |
+| 8 | Teacher template heading mapping | Done | — | template_mapper.py + pick_base + map_headings; 24+2 tests |
+| 9 | Daily model-call cap in DB | Done | — | daily_cap.py + migration 0021; cap_fn in BedrockLLM; guard uses DB |
+| 10 | Real-mode e2e rate-limit setup | Done | — | make e2e-real target; RATE_LIMIT=60 automatic; playwright comment updated |
+| 11 | Accessibility and polish | Done | — | 209 axe passed (0 serious/critical); web build clean |
+| 12 | Content notes for SME | Done | — | OPEN_QUESTIONS #46: grapheme_scope missing ea/er/ir/ur; behaviors.yaml attention entries; grade_topics mismatch |
+| 13 | Docs and handover | Done | 424bf6d | README (3 run modes), API_CONTRACT, DECISIONS, OPEN_QUESTIONS, TEAM_UPDATE_2026-12-01; fixed 21 pre-existing lint errors |
+| 14 | Pull request | Done | — | PR #11 (draft) into viktoriia/bedrock-hub |
+
+### Needs Viktoriia
+- **OPEN_QUESTIONS #15** — Confirm Haiku 5.5 not enabled in us-east-1, or ask Hub to enable it; also confirm Sonnet 4.5 foundation-model retirement date
+- **OPEN_QUESTIONS #3** — Mississippi K–3 ELA standards file still needed
+- **Kritika (OQ #46)** — Review phonics gaps in `grapheme_scope.json` / `grade_topics.yaml` / `behaviors.yaml` before decodable text goes live
+- **Kritika (eval questions)** — 19 questions marked `source: claude-draft` need SME pass
+- **Aidan** — Tell Aidan about quote-only and government-works decisions (OQ #9, #10): src_0083, 0084, 0096, plus rel_se_plc_foundational_k3, put_reading_first_k3, nsw_cese_effective_reading_2017
+
+---
+
 # Next task (resume point)
 
 **Part A (backend) of the 2026-11-29 brief is finished** on `viktoriia/lesson-planner`: classes (+ support-count rule), grades config, settings, set-up progress, your activity, school templates, check-mine, class activities, reading behaviors, My learning, five new sources. See DECISIONS 2026-11-29 and docs/API_CONTRACT.md (last section).

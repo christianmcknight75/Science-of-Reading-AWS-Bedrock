@@ -46,7 +46,7 @@ def _fail(exc: Exception) -> NoReturn:
 
 @router.post("/group-plan", response_model=f.GroupPlan)
 def group_plan(req: f.GroupPlanRequest, user: User, s: Cfg, engine: Eng) -> f.GroupPlan:
-    guard(user, s)
+    guard(user, s, engine.conn)
     try:
         return f.group_plan(engine, req)
     except (f.BadInput, f.FeatureUnavailable) as exc:
@@ -55,8 +55,8 @@ def group_plan(req: f.GroupPlanRequest, user: User, s: Cfg, engine: Eng) -> f.Gr
 
 @router.post("/story", response_model=f.Story)
 def story(req: f.StoryRequest, user: User, s: Cfg, engine: Eng) -> f.Story:
-    guard(user, s)
     conn = engine.conn
+    guard(user, s, conn)
     if req.group_id is not None:  # a teacher's own group only (404 otherwise)
         _own(conn, req.group_id, user)
         if not req.sounds:
@@ -85,7 +85,7 @@ def decodable_check(req: f.DecodableCheckRequest, user: User) -> dict[str, list[
 
 @router.post("/stuck", response_model=f.MistakeResult)
 def stuck(req: f.StuckRequest, user: User, s: Cfg, engine: Eng) -> f.MistakeResult:
-    guard(user, s)
+    guard(user, s, engine.conn)
     try:
         return f.diagnose(engine, req)
     except (f.BadInput, f.FeatureUnavailable) as exc:
@@ -99,7 +99,7 @@ def training_topics(user: User) -> list[f.TrainingTopic]:
 
 @router.get("/training/topics/{topic_id}", response_model=f.TrainingPlan)
 def training_topic(topic_id: str, user: User, s: Cfg, engine: Eng) -> f.TrainingPlan:
-    guard(user, s)
+    guard(user, s, engine.conn)
     try:
         plan = f.training_plan(engine, topic_id)
     except f.FeatureUnavailable as exc:
@@ -111,7 +111,7 @@ def training_topic(topic_id: str, user: User, s: Cfg, engine: Eng) -> f.Training
 
 @router.get("/refresher/today", response_model=f.Refresher)
 def refresher_today(user: User, s: Cfg, engine: Eng) -> f.Refresher:
-    guard(user, s)
+    guard(user, s, engine.conn)
     try:
         return f.refresher(engine)
     except f.FeatureUnavailable as exc:

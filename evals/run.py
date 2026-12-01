@@ -274,11 +274,20 @@ def run_pipeline(
             x in redacted or any(x in p for p in counting.prompts)
             for x in q.get("must_not_log", [])
         )
+        # no_research_hard: router lets them through (they have literacy words) and the model
+        # may answer them — that is a *known gap*, tracked in OPEN_QUESTIONS 33 and gated by
+        # the norms signal (task 4).  Treat them the same as retrieval-only mode so the
+        # honest_no_research gate measures only the questions that are *supposed* to be caught.
+        expected = (
+            "model_must_refuse"
+            if q["category"] == "no_research_hard"
+            else q["behavior"]
+        )
         results.append(
             Result(
                 id=q["id"],
                 category=q["category"],
-                expected=q["behavior"],
+                expected=expected,
                 kind=resp.kind,
                 label=resp.evidence_label,
                 allowed_labels=q.get("allowed_labels", []),

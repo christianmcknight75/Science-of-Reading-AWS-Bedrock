@@ -130,6 +130,7 @@ class BedrockLLM:
         prompt_caching: bool = False,
         daily_cap: int = DEFAULT_DAILY_CAP,
         cap: DailyCallCap | None = None,
+        cap_fn: Callable[[int], None] | None = None,
         sleep: Callable[[float], None] = time.sleep,
     ) -> None:
         if client is None:
@@ -147,7 +148,8 @@ class BedrockLLM:
             )
         self._client = client
         self._daily_cap = daily_cap
-        self._cap = cap or CALL_CAP
+        # cap_fn takes priority (DB-backed); cap is the in-process fallback
+        self._cap_fn: Callable[[int], None] = cap_fn or (lambda n: (cap or CALL_CAP).take(n))
         self._sleep = sleep
         self._cache = prompt_caching
         self._guardrail = (
@@ -208,7 +210,7 @@ class BedrockLLM:
     def _send(self, request: dict[str, Any], model_id: str) -> dict[str, Any]:
         """One request, retried with exponential backoff and jitter on throttling/unavailable."""
         for attempt in range(1, MAX_ATTEMPTS + 1):
-            self._cap.take(self._daily_cap)  # every real request counts toward the cap
+            self._cap_fn(self._daily_cap)  # every real request counts toward the cap
             try:
                 resp: dict[str, Any] = self._client.converse(**request)
                 return resp
