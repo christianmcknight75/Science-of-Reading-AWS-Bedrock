@@ -42,3 +42,6 @@ playwright-report
 # macOS
 .DS_Store
 evals/reports/
+
+# local demo launcher state (PIDs, logs)
+.demo/

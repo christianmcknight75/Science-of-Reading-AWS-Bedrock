@@ -103,15 +103,15 @@ _demo-launch:
 	@echo "Seeding demo data..."
 	cd api && AUTH_MODE=local LLM_MODE=$(DEMO_LLM) uv run python -m app.demo_seed
 	@echo "Starting API..."
-	bash -c 'cd api && AWS_PROFILE=sor-dev AUTH_MODE=local QA_ENABLED=true \
+	bash -c 'cd api && AWS_PROFILE=sor-dev AUTH_MODE=local QA_ENABLED=true MODEL_SET=hub_target \
 	  LLM_MODE=$(DEMO_LLM) CORS_ORIGINS=http://localhost:5175 DAILY_MODEL_CALL_CAP=200 \
 	  BEDROCK_GENERATION_MODEL_ID=us.anthropic.claude-sonnet-4-5-20250929-v1:0 \
 	  BEDROCK_CLAIM_CHECK_MODEL_ID=$(CLAIM_CHECK_MODEL) BEDROCK_REGION=us-east-1 \
-	  uv run uvicorn app.main:app --port 8001 >> ../$(DEMO_DIR)/api.log 2>&1 & echo $$! > ../$(DEMO_DIR)/api.pid'
+	  uv run uvicorn app.main:app --port 8001 >> ../$(DEMO_DIR)/api.log 2>&1 & echo $$! > $(DEMO_DIR)/api.pid'
 	sleep 4
 	@echo "Starting web..."
 	bash -c 'cd web && VITE_API_MODE=real VITE_API_URL=http://localhost:8001 \
-	  npm run dev -- --port 5175 --strictPort >> ../$(DEMO_DIR)/web.log 2>&1 & echo $$! > ../$(DEMO_DIR)/web.pid'
+	  npm run dev -- --port 5175 --strictPort >> ../$(DEMO_DIR)/web.log 2>&1 & echo $$! > $(DEMO_DIR)/web.pid'
 	sleep 2
 	@printf '\n  Demo running: http://localhost:5175\n  Logs: $(DEMO_DIR)/api.log  $(DEMO_DIR)/web.log\n  To stop: make demo-stop\n\n'
 

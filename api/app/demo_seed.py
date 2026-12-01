@@ -57,7 +57,7 @@ def run(conn: psycopg.Connection[dict[str, Any]], password: str) -> None:
 
     # --- class -----------------------------------------------------------
     group_row = conn.execute(
-        "SELECT id FROM groups WHERE owner = %s::uuid AND name = %s",
+        "SELECT id FROM groups WHERE owner = %s AND name = %s",
         (user_id, DEMO_GROUP_NAME),
     ).fetchone()
 
@@ -77,7 +77,7 @@ def run(conn: psycopg.Connection[dict[str, Any]], password: str) -> None:
 
     # --- saved lesson plan -----------------------------------------------
     plan_row = conn.execute(
-        "SELECT id FROM lesson_plans WHERE owner = %s::uuid AND title LIKE 'Consonant digraphs%%'",
+        "SELECT id FROM lesson_plans WHERE owner = %s AND title LIKE 'Consonant digraphs%%'",
         (user_id,),
     ).fetchone()
 
@@ -146,7 +146,7 @@ def run(conn: psycopg.Connection[dict[str, Any]], password: str) -> None:
 
     # --- saved answer ----------------------------------------------------
     ans_row = conn.execute(
-        "SELECT id FROM saved_items WHERE owner = %s::uuid AND kind = 'answer' "
+        "SELECT id FROM saved_items WHERE owner = %s AND kind = 'answer' "
         "AND title LIKE 'How do I teach the sh digraph%%'",
         (user_id,),
     ).fetchone()
