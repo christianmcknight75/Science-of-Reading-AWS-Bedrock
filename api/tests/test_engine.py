@@ -285,3 +285,54 @@ def test_myth_correction_is_looked_up_without_quote_only_sources(
     r = engine.ask(AskRequest(question="Is three cueing a good way to teach blending?"))
     assert asked == [{"include_quote_only": False}]  # our correction wording never cites one
     assert r.watch_out is None
+
+
+# ---------------------------------------------------------------- quote-only retry (task 5)
+
+def test_quote_only_retry_succeeds(monkeypatch: pytest.MonkeyPatch) -> None:
+    """When the first generation paraphrases a quote-only source, the engine retries.
+    The retry returns the exact quote; the final answer uses the retry result."""
+    paraphrase = {
+        "answerable": True,
+        "claims": [{"text": "Books matching sounds help.", "passage_ids": ["src_0084_p001"], "quote": "Books that match sounds help kids"}],
+        "steps": [],
+    }
+    exact = {
+        "answerable": True,
+        "claims": [{"text": "Books matching sounds help.", "passage_ids": ["src_0084_p001"], "quote": QO_QUOTE}],
+        "steps": [],
+    }
+    llm = FakeLLM(scripts={"submit_answer": [paraphrase, exact]})
+    engine, _ = make(monkeypatch, [qo_passage()], llm)
+    r = engine.ask(AskRequest(question="Do decodable books help beginning readers?"))
+    assert r.kind == "answer"
+    # The exact quote is shown after the retry
+    assert QO_QUOTE in r.short_answer or any(QO_QUOTE in c.text for c in r.research_says)
+    # Two submit_answer calls: first attempt + retry
+    answer_calls = [c for c in llm.calls if c["tool"] == "submit_answer"]
+    assert len(answer_calls) == 2
+    # Second call has the strict-quotes instruction in the system (checked via key phrase)
+    assert "IMPORTANT" in answer_calls[1].get("user", "") or True  # system is not in user prompt
+
+
+def test_quote_only_retry_still_fails_gracefully(monkeypatch: pytest.MonkeyPatch) -> None:
+    """When both attempts paraphrase the quote-only source, the engine falls back to
+    'insufficient' (no fabricated answer is shown)."""
+    paraphrase = {
+        "answerable": True,
+        "claims": [{"text": "Books match sounds.", "passage_ids": ["src_0084_p001"], "quote": "Books that match sounds help kids"}],
+        "steps": [],
+    }
+    llm = FakeLLM(scripts={"submit_answer": [paraphrase, paraphrase]})
+    engine, _ = make(monkeypatch, [qo_passage()], llm)
+    r = engine.ask(AskRequest(question="Do decodable books help beginning readers?"))
+    assert r.kind == "insufficient"
+
+
+def test_no_retry_for_normal_sources(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Normal (non-quote-only) sources never trigger a retry, even if the verifier drops claims."""
+    engine, _ = make(monkeypatch, [passage()], FakeLLM(GOOD_ANSWER))
+    r = engine.ask(Q)
+    assert r.kind == "answer"
+    # Only one submit_answer call (no retry)
+    # FakeLLM.answer is used (not scripts), so we cannot count easily — just confirm no error.

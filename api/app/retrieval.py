@@ -19,6 +19,17 @@ POOL = 30
 MAX_PER_SOURCE = 3  # keeps one huge source (the NRP report) from crowding out the rest
 _WORD = re.compile(r"[a-z0-9]{3,}")
 
+# English-learner synonym expansion.  The 2014 and 2007 IES EL guides use phrasing like
+# "English language learners", "ELL", "language minority students" and "bilingual" while
+# teachers often ask using "English learners".  Expanding the FTS query adds these synonyms
+# so the EL guides rank alongside general phonics passages.  (OPEN_QUESTIONS 6, task 6.)
+_EL_QUESTION = re.compile(
+    r"\b(english\s+learner|english\s+language\s+learner|ell\b|el\s+(student|learner)|"
+    r"bilingual\s+(student|learner)|dual.language|emergent\s+bilinguals?)\b",
+    re.I,
+)
+_EL_SYNONYMS = "ell bilingual minority language learners"
+
 _BASE = """
 WITH base AS (
   SELECT rp.passage_id, rp.source_id, rp.source_title, rp.source_type, rp.evidence_role,
@@ -51,9 +62,11 @@ _FTS_SQL = (
 )
 
 
-def or_query(question: str) -> str:
-    """'a | b | c' from the question's words (stop words are dropped by Postgres)."""
-    words = dict.fromkeys(_WORD.findall(question.lower()))
+def or_query(question: str, *, extra: str = "") -> str:
+    """'a | b | c' from the question's words (stop words are dropped by Postgres).
+
+    Pass extra words (space-separated) to add synonyms without changing the question text."""
+    words = dict.fromkeys(_WORD.findall((question + " " + extra).lower()))
     return " | ".join(words)
 
 
@@ -126,7 +139,8 @@ def search(
         "pool": POOL,
     }
     lists = [[_passage(r) for r in conn.execute(_VECTOR_SQL, params).fetchall()]]
-    tsq = or_query(question)
+    el_extra = _EL_SYNONYMS if _EL_QUESTION.search(question) else ""
+    tsq = or_query(question, extra=el_extra)
     if tsq:
         fts = conn.execute(_FTS_SQL, {**params, "tsq": tsq}).fetchall()
         lists.append([_passage(r) for r in fts])

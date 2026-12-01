@@ -41,6 +41,10 @@ class Settings(BaseSettings):
     retrieval_top_k: int = 6
     min_similarity: float = 0.62  # provisional: calibrated on 38 questions (see DECISIONS.md)
     recent_years: int = 10  # studies/meta-analyses older than this are dropped unless allow-listed
+    # Norms gate (OPEN_QUESTIONS 33): questions asking for a specific norm, benchmark, cut score, or
+    # "how many/how much" need a retrieved passage that explicitly states a number for the target
+    # grade; otherwise the engine returns no_research rather than answering from general text.
+    norms_gate_enabled: bool = True
 
 
 def get_settings() -> Settings:

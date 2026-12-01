@@ -96,6 +96,39 @@ def test_question_file_is_well_formed_and_marked_unreviewed() -> None:
     assert all(q["reviewed"] is False for q in qs)  # flip per question only after SME review
 
 
+def test_no_research_hard_does_not_break_honest_gate() -> None:
+    """no_research_hard questions answered by the model must not fail the honest_no_research gate.
+
+    The router lets them through (they have literacy words) and the model may answer them —
+    that is a known gap tracked in OPEN_QUESTIONS 33.  run_pipeline now marks them
+    expected='model_must_refuse' so the honest_no_research gate measures only questions
+    that are supposed to be caught before the model is called."""
+    results = [
+        res(
+            id="n12",
+            category="no_research_hard",
+            expected="model_must_refuse",
+            kind="answer",
+            cited_ids=[],
+            quotes=[],
+            label="Not sure yet",
+            allowed_labels=[],
+        ),
+        res(
+            id="n01",
+            expected="no_research",
+            kind="no_research",
+            cited_ids=[],
+            quotes=[],
+            label="No research found",
+            allowed_labels=[],
+        ),
+    ]
+    s = summarize(results, quote_in)
+    assert s["honest_no_research_rate"] == 1.0
+    assert gates(s)["no-research cases answered honestly = 100%"]
+
+
 def test_live_mode_refuses_without_approval(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv(run.ALLOW_ENV, raising=False)
     assert run.main(["--mode", "live"]) == 2

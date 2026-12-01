@@ -1,3 +1,29 @@
+## Overnight log (2026-12-01)
+
+**Branch:** `viktoriia/overnight-2026-12-01` (stacked on `viktoriia/bedrock-hub`, PR #10)
+
+| # | Task | Status | Commit | Notes |
+|---|---|---|---|---|
+| 1 | Check last night's work | In progress | — | — |
+| 2 | Demo in one command | — | — | — |
+| 3 | Fake-model eval no-research gate | — | — | — |
+| 4 | OPEN_QUESTIONS #33 norms gate | — | — | — |
+| 5 | Quote-only retry | — | — | — |
+| 6 | English-learner retrieval fix | — | — | — |
+| 7 | Eval set for new sources | — | — | — |
+| 8 | Teacher template heading mapping | — | — | — |
+| 9 | Daily model-call cap in DB | — | — | — |
+| 10 | Real-mode e2e rate-limit setup | — | — | — |
+| 11 | Accessibility and polish | — | — | — |
+| 12 | Content notes for SME | — | — | — |
+| 13 | Docs and handover | — | — | — |
+| 14 | Pull request | — | — | — |
+
+### Needs Viktoriia
+*(filled in as work proceeds)*
+
+---
+
 # Next task (resume point)
 
 **Part A (backend) of the 2026-11-29 brief is finished** on `viktoriia/lesson-planner`: classes (+ support-count rule), grades config, settings, set-up progress, your activity, school templates, check-mine, class activities, reading behaviors, My learning, five new sources. See DECISIONS 2026-11-29 and docs/API_CONTRACT.md (last section).
