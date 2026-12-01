@@ -187,3 +187,12 @@ def test_identity_failure_stops_early_without_other_calls() -> None:
 
 def test_role_from_arn() -> None:
     assert bc.role_from_arn("arn:aws:sts::1:assumed-role/R/me") == "R"
+
+
+def test_error_text_never_shows_the_session_arn_or_email() -> None:
+    msg = (
+        "User: arn:aws:sts::123456789012:assumed-role/Role/someone@example.org "
+        "is not authorized to perform: bedrock:ListInferenceProfiles"
+    )
+    out = bc._short(msg)
+    assert "someone@example.org" not in out and "<your session>" in out

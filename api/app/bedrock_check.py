@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 import os
+import re
 import sys
 import time
 from collections.abc import Callable
@@ -131,7 +132,12 @@ def list_models(
     return found
 
 
+_SESSION_ARN = re.compile(r"arn:aws:sts::\d+:assumed-role/[^\s]+")
+
+
 def _short(msg: str) -> str:
+    """Trim an AWS message and hide the caller's session ARN (it can end in an email address)."""
+    msg = _SESSION_ARN.sub("<your session>", msg)
     return msg if len(msg) <= 160 else msg[:157] + "..."
 
 
