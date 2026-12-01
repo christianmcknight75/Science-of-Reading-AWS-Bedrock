@@ -16,11 +16,15 @@
 | 10 | Real-mode e2e rate-limit setup | Done | — | make e2e-real target; RATE_LIMIT=60 automatic; playwright comment updated |
 | 11 | Accessibility and polish | Done | — | 209 axe passed (0 serious/critical); web build clean |
 | 12 | Content notes for SME | Done | — | OPEN_QUESTIONS #46: grapheme_scope missing ea/er/ir/ur; behaviors.yaml attention entries; grade_topics mismatch |
-| 13 | Docs and handover | — | — | — |
-| 14 | Pull request | — | — | — |
+| 13 | Docs and handover | Done | 424bf6d | README (3 run modes), API_CONTRACT, DECISIONS, OPEN_QUESTIONS, TEAM_UPDATE_2026-12-01; fixed 21 pre-existing lint errors |
+| 14 | Pull request | Done | — | PR #11 (draft) into viktoriia/bedrock-hub |
 
 ### Needs Viktoriia
-*(filled in as work proceeds)*
+- **OPEN_QUESTIONS #15** — Confirm Haiku 5.5 not enabled in us-east-1, or ask Hub to enable it; also confirm Sonnet 4.5 foundation-model retirement date
+- **OPEN_QUESTIONS #3** — Mississippi K–3 ELA standards file still needed
+- **Kritika (OQ #46)** — Review phonics gaps in `grapheme_scope.json` / `grade_topics.yaml` / `behaviors.yaml` before decodable text goes live
+- **Kritika (eval questions)** — 19 questions marked `source: claude-draft` need SME pass
+- **Aidan** — Tell Aidan about quote-only and government-works decisions (OQ #9, #10): src_0083, 0084, 0096, plus rel_se_plc_foundational_k3, put_reading_first_k3, nsw_cese_effective_reading_2017
 
 ---
 
