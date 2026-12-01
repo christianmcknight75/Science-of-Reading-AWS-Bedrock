@@ -66,6 +66,7 @@ bedrock-invoke:
 # The claim check uses Haiku 4.5 until the Hub enables Haiku 5.5 (OPEN_QUESTIONS 15). To try 5.5 later:
 #   make start CLAIM_CHECK_MODEL=<the Haiku 5.5 profile id from make bedrock-check>
 CLAIM_CHECK_MODEL ?= us.anthropic.claude-haiku-4-5-20251001-v1:0
+DAILY_MODEL_CALL_CAP ?= 200
 RUN_DIR := .run
 
 start:
@@ -99,7 +100,7 @@ _launch:
 	sleep 2
 	@printf '\n  Reading Helper is running: http://localhost:5173\n'
 	@-curl -sf http://localhost:8001/health 2>/dev/null \
-	  | python3 -c "import sys,json; d=json.load(sys.stdin); p=d['library']['passages']; g=(d['models']['generation'] or 'not configured').split('.')[-1][:40]; print(f'  Library: {p} passages  |  Model: {g}  |  Cap: $(DAILY_MODEL_CALL_CAP) calls/day')" 2>/dev/null \
+	  | python3 -c "import sys,json; d=json.load(sys.stdin); p=d['library']['passages']; g=(d['models']['generation'] or 'not configured').split('.')[-1][:40]; cap=$(DAILY_MODEL_CALL_CAP); spend=round(cap*0.014,0); print(f'  Library: {p} passages  |  Model: {g}  |  Cap: {cap} calls/day (~\$${spend:.0f}/day max)')" 2>/dev/null \
 	  || printf '  Tip: run  aws sso login --profile sor-dev  if the API did not start.\n'
 	@printf '  Logs: $(RUN_DIR)/api.log  $(RUN_DIR)/web.log\n  To stop: make stop\n\n'
 
