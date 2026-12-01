@@ -1,4 +1,4 @@
-.PHONY: dev test eval lint migrate seed e2e e2e-real bedrock-check bedrock-invoke demo-api demo-web demo demo-fake demo-stop demo-seed
+.PHONY: dev test eval lint migrate seed e2e e2e-real bedrock-check bedrock-invoke demo-api demo-web demo demo-fake demo-stop demo-seed library-export library-import
 
 dev:
 	docker compose up --build
@@ -114,3 +114,11 @@ _demo-launch:
 	  npm run dev -- --port 5175 --strictPort >> ../$(DEMO_DIR)/web.log 2>&1 & echo $$! > ../$(DEMO_DIR)/web.pid'
 	sleep 2
 	@printf '\n  Demo running: http://localhost:5175\n  Logs: $(DEMO_DIR)/api.log  $(DEMO_DIR)/web.log\n  To stop: make demo-stop\n\n'
+
+# Research library for teammates: approved, retrievable sources + passages + embeddings -> data/local/library.sql
+# (gitignored; licensed text, repo is public: never commit). Import needs: docker compose up -d db && make migrate
+library-export:
+	scripts/library.sh export
+
+library-import:
+	scripts/library.sh import

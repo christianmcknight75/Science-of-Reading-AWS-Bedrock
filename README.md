@@ -15,6 +15,18 @@ make lint
 ```
 Everything the fake model writes is labelled "[Fake model]". The Q&A kill switch (`QA_ENABLED`) is off by default.
 
+### Research library (share approvals and passages with teammates)
+Source approvals, passages and embeddings live only in each person's local database. To copy them:
+```
+make library-export   # on the machine that has the library -> data/local/library.sql
+make library-import   # on a teammate's machine (needs: docker compose up -d db && make migrate)
+```
+Send the file to teammates directly (not by email to outside parties, and never through git). It is
+licensed source text and **`data/local/` is gitignored on purpose: this repo is public, so never commit it**.
+Only approved, retrievable sources are exported; sources held for `permission`, rejected ones and
+candidates are left out. Import is safe to re-run (it updates existing rows) and records
+`library-import` in the source audit log. Set `LIBRARY_DB=<name>` to target another database.
+
 ### Demo (showcase mode)
 ```
 # Real models (AWS SSO required):
