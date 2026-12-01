@@ -15,6 +15,29 @@ async function buildActivity(page: Page) {
   await expect(page.getByRole("heading", { name: "Rain or Shine Sort" })).toBeVisible();
 }
 
+// Regression for the CI flake: the sample classes are stamped one after another and the list is
+// sorted newest first. On a fast machine they share one millisecond (stable order: Grade 2 first);
+// on a slow one the clock ticks between them and Kindergarten came first, so the default class built
+// "Sound Sort" instead of "Rain or Shine Sort". The order must not depend on the clock.
+test("the first class is the same however fast the machine is (clock ticks 1 ms per read)", async ({
+  page,
+}) => {
+  await fast(page);
+  await page.addInitScript(() => {
+    const Real = Date;
+    let tick = 0;
+    class Ticking extends Real {
+      constructor(...args: unknown[]) {
+        // @ts-expect-error forwarding the usual constructor arguments
+        super(...(args.length ? args : [Real.now() + tick++]));
+      }
+    }
+    window.Date = Ticking as unknown as DateConstructor;
+  });
+  await buildActivity(page);
+  await expect(page.getByLabel("1. Which class?")).toHaveValue("1");
+});
+
 test("voice input is hidden (not disabled) while the flag is off", async ({ page }) => {
   await fast(page);
   for (const h of ["#/", "#/behaviors", "#/activities"]) {

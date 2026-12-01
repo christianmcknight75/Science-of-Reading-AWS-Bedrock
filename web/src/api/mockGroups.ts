@@ -153,6 +153,11 @@ const supports = (items: { label: string; count?: number | null }[] = []) =>
 
 function seed(): State {
   const s: State = { next: 100, groups: [], items: [], skills: {}, plans: [], saved: [] };
+  // The list is sorted newest first. Give each sample class its own timestamp, one second apart and
+  // in the order they are written here, so the first class is always Grade 2 (not whichever one the
+  // clock stamped last: three `now()` calls can fall in the same millisecond or in different ones).
+  const base = Date.now();
+  const stamp = (order: number) => new Date(base - order * 1000).toISOString();
   const g = (
     id: number,
     name: string,
@@ -171,8 +176,8 @@ function seed(): State {
       ...extra,
       skills: [],
       item_count: 0,
-      created_at: now(),
-      updated_at: now(),
+      created_at: stamp(id),
+      updated_at: stamp(id),
     });
   // Sample classes for the demo teacher "Ms. Paudel" (sample data only)
   g(1, "Grade 2 Homeroom", "2", "sky", ["vowel-teams", "r-controlled", "fluency"], {

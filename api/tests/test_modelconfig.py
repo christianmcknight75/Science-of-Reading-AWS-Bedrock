@@ -19,19 +19,61 @@ def test_default_set_is_unchanged_and_caching_is_off(monkeypatch: pytest.MonkeyP
     assert modelconfig.region() == "us-east-2" and modelconfig.prompt_caching() is False
 
 
+HUB_VARS = (
+    "BEDROCK_GENERATION_MODEL_ID",
+    "BEDROCK_CLAIM_CHECK_MODEL_ID",
+    "BEDROCK_BACKUP_CHECK_MODEL_ID",
+    "BEDROCK_REGION",
+    "BEDROCK_USE_BACKUP_CHECK",
+)
+
+
 def test_hub_target_needs_the_env_ids_and_never_guesses(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("MODEL_SET", "hub_target")
-    for var in ("BEDROCK_SONNET_55_PROFILE_ID", "BEDROCK_HAIKU_55_PROFILE_ID"):
+    for var in HUB_VARS:
         monkeypatch.delenv(var, raising=False)
-    with pytest.raises(ValueError, match="BEDROCK_SONNET_55_PROFILE_ID"):
+    with pytest.raises(ValueError, match="BEDROCK_GENERATION_MODEL_ID"):
         modelconfig.model_id("generation")
-    monkeypatch.setenv("BEDROCK_SONNET_55_PROFILE_ID", "profile-sonnet")
-    monkeypatch.setenv("BEDROCK_HAIKU_55_PROFILE_ID", "profile-haiku")
+    with pytest.raises(ValueError, match="BEDROCK_CLAIM_CHECK_MODEL_ID"):
+        modelconfig.model_id("claim_check")
+    assert modelconfig.region() == "us-east-1"  # the Hub's region is the default
+    monkeypatch.setenv("BEDROCK_GENERATION_MODEL_ID", "profile-sonnet")
+    monkeypatch.setenv("BEDROCK_CLAIM_CHECK_MODEL_ID", "profile-haiku")
     monkeypatch.setenv("BEDROCK_REGION", "us-west-2")
     assert modelconfig.model_id("generation") == "profile-sonnet"
     assert modelconfig.model_id("claim_check") == "profile-haiku"
     assert modelconfig.model_id("decodability") == "profile-haiku"
     assert modelconfig.region() == "us-west-2"
+
+
+def test_backup_check_is_used_only_when_switched_on_and_every_use_is_logged(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    monkeypatch.setenv("MODEL_SET", "hub_target")
+    monkeypatch.setenv("BEDROCK_CLAIM_CHECK_MODEL_ID", "profile-haiku-55")
+    monkeypatch.delenv("BEDROCK_BACKUP_CHECK_MODEL_ID", raising=False)
+    monkeypatch.delenv("BEDROCK_USE_BACKUP_CHECK", raising=False)
+    with caplog.at_level("WARNING"):
+        assert modelconfig.model_id("claim_check") == "profile-haiku-55"  # off by default
+    assert "BACKUP" not in caplog.text
+    monkeypatch.setenv("BEDROCK_USE_BACKUP_CHECK", "true")
+    with pytest.raises(ValueError, match="BEDROCK_BACKUP_CHECK_MODEL_ID"):  # no silent fallback
+        modelconfig.model_id("claim_check")
+    monkeypatch.setenv("BEDROCK_BACKUP_CHECK_MODEL_ID", "profile-haiku-45")
+    caplog.clear()
+    with caplog.at_level("WARNING"):
+        assert modelconfig.model_id("claim_check") == "profile-haiku-45"
+        assert modelconfig.model_id("claim_check") == "profile-haiku-45"
+    assert caplog.text.count("BACKUP") == 2  # every switch is logged
+    monkeypatch.setenv("BEDROCK_GENERATION_MODEL_ID", "profile-sonnet")
+    assert modelconfig.model_id("generation") == "profile-sonnet"  # generation never switches
+
+
+def test_backup_switch_is_ignored_outside_the_hub_set(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("MODEL_SET", raising=False)
+    monkeypatch.setenv("BEDROCK_USE_BACKUP_CHECK", "true")
+    assert modelconfig.use_backup_check() is False
+    assert modelconfig.model_id("claim_check") == "us.anthropic.claude-sonnet-4-5-20250929-v1:0"
 
 
 def test_a_bad_model_set_is_refused(monkeypatch: pytest.MonkeyPatch) -> None:

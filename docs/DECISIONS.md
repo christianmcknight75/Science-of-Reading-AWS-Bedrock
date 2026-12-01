@@ -249,3 +249,11 @@ Step 0 result: no teammate frontend code exists anywhere (Christian McKnight's c
 ## 2026-11-30 - Plan page and real-mode run (frontend)
 - **Say this and jump list.** A timed plan step shows its script in a separate "Say this" block with Hear it (browser voice); never inside a "Research says" block. "Sections in your template" lists every section; an empty one says "(empty)" in words, not only colour. A chip moves focus to that section's heading.
 - **Bug fixed (found only in real mode).** The class list loaded once at start-up while signed out, so after a normal sign-in the sidebar, class switcher and "Build the activity" stayed empty until a refresh. It now loads for the signed-in teacher and is dropped on sign-out. Mock mode hid it because the mock list needs no token; the real-mode e2e now checks it.
+
+## 2026-11-30 - Model choice from the Hub storefront (branch `viktoriia/bedrock-hub`)
+- **Claude Sonnet 5.5 is "Not available" on the storefront**, so it is not used. Subscribed in us-east-1: Sonnet 4.5, Haiku 5.5, Haiku 4.5.
+- **Choice:** generation = Sonnet 4.5; claim check = Haiku 5.5; backup claim check = Haiku 4.5. Ids and region come from `BEDROCK_GENERATION_MODEL_ID`, `BEDROCK_CLAIM_CHECK_MODEL_ID`, `BEDROCK_BACKUP_CHECK_MODEL_ID`, `BEDROCK_REGION` (default us-east-1) when `MODEL_SET=hub_target`. `MODEL_SET=current` is unchanged (us-east-2 profiles in `config/models.yaml`), so going back is one setting.
+- **Backup is explicit, never silent:** used only when `use_backup_claim_check` / `BEDROCK_USE_BACKUP_CHECK` is on; every use logs a warning.
+- **Daily cap:** `DAILY_MODEL_CALL_CAP` (default 500 requests per UTC day, in-process) turns Q&A off with a friendly message.
+- **Not yet known:** whether the org SCP (OPEN_QUESTIONS #15) also blocks us-east-1. `make bedrock-check` is the first read-only look.
+- **CI flake fixed (e2e "class activity ... 1920px board"):** the sample classes were stamped with `now()` one after another and listed newest first. On a slow machine the clock ticked between them, Kindergarten sorted first, and the default class built "Sound Sort" instead of "Rain or Shine Sort". Sample classes now get fixed one-second-apart timestamps, and a regression test makes the clock tick on every read.

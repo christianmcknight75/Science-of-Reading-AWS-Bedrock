@@ -1,4 +1,4 @@
-.PHONY: dev test eval lint migrate seed e2e
+.PHONY: dev test eval lint migrate seed e2e bedrock-check bedrock-invoke
 
 dev:
 	docker compose up --build
@@ -28,3 +28,12 @@ seed:
 # Accessibility + admin page tests (API is mocked; first run: cd web && npx playwright install chromium)
 e2e:
 	cd web && npm run e2e
+
+# Is the Hub's Claude access working? Read-only and free. Sign in first: aws sso login --profile sor-dev
+# Add the tiny test calls with:  make bedrock-invoke   (needs SOR_ALLOW_LIVE_MODEL_CALLS=1; a few cents)
+# (`make bedrock-check --invoke` does not work: make would read --invoke as its own option.)
+bedrock-check:
+	cd api && uv run python -m app.bedrock_check $(ARGS)
+
+bedrock-invoke:
+	cd api && uv run python -m app.bedrock_check --invoke

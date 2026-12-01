@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
+import logging
 import os
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
 import yaml
+
+log = logging.getLogger(__name__)
 
 CONFIG_ENV = "SOR_MODELS_CONFIG"
 DEFAULT_PATH = Path(__file__).resolve().parents[2] / "config" / "models.yaml"
@@ -33,10 +36,21 @@ def model_set() -> str:
 
 def region() -> str:
     if model_set() == "hub_target":
-        env = str(load().get("hub_target", {}).get("region_env", "BEDROCK_REGION"))
-        if os.environ.get(env):
-            return os.environ[env]
+        hub = load().get("hub_target", {})
+        env = str(hub.get("region_env", "BEDROCK_REGION"))
+        return os.environ.get(env) or str(hub.get("default_region", "us-east-1"))
     return str(load().get("region", "us-east-2"))
+
+
+def use_backup_check() -> bool:
+    """True only when the config (or its env switch) says so. A failure never turns it on."""
+    if model_set() != "hub_target":
+        return False
+    hub = load().get("hub_target", {})
+    env = os.environ.get(str(hub.get("use_backup_env", "BEDROCK_USE_BACKUP_CHECK")))
+    if env is not None and env.strip() != "":
+        return env.strip().lower() in ("1", "true", "yes", "on")
+    return bool(hub.get("use_backup_claim_check", False))
 
 
 def prompt_caching() -> bool:
@@ -50,14 +64,22 @@ def prompt_caching() -> bool:
 def model(role: str) -> dict[str, Any]:
     """The entry for a role, with `id` replaced by its env override when one is set."""
     if model_set() == "hub_target":
-        entry = dict(load().get("hub_target", {}).get("models", {}).get(role, {}))
+        actual = role
+        if role == "claim_check" and use_backup_check():
+            actual = "backup_claim_check"
+            log.warning(
+                "model switch: claim check is using the BACKUP model (%s), not %s",
+                load()["hub_target"]["models"][actual].get("name"),
+                load()["hub_target"]["models"][role].get("name"),
+            )
+        entry = dict(load().get("hub_target", {}).get("models", {}).get(actual, {}))
         if not entry:
             return _current(role)
         value = os.environ.get(str(entry.get("id_env", "")), "")
         if not value:
             raise ValueError(
-                f"MODEL_SET=hub_target needs {entry.get('id_env')} (the Hub's inference-profile id "
-                f"for {entry.get('name')}). See docs/BEDROCK_SWITCH.md."
+                f"MODEL_SET=hub_target needs {entry.get('id_env')} (id from `make bedrock-check`"
+                f" for {entry.get('name')}). See docs/BEDROCK_SWITCH.md."
             )
         entry["id"] = value
         return entry
