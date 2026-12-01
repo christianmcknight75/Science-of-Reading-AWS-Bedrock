@@ -10,6 +10,7 @@ import {
 import { Link, navigate, useLocation } from "../app/router";
 import { TopBar } from "../app/Shell";
 import { AskForm } from "../components/AskForm";
+import { AskLink } from "../components/AskLink";
 import { EvidenceLabel } from "../components/EvidenceLabel";
 import { Icon } from "../components/Icon";
 import { Mascot } from "../components/Mascot";
@@ -26,6 +27,7 @@ import {
   ExampleChip,
   LinkButton,
 } from "../components/ui";
+import { finishAsk, pendingText, savedAnswer } from "../lib/pendingAsk";
 import { useAsync } from "../lib/useAsync";
 
 export function LoadingState() {
@@ -51,6 +53,14 @@ const NON_ANSWER: Record<string, string> = {
   unavailable: "Reading Helper is resting right now.",
 };
 
+/** What the badge on a refusal says. Icon plus words, never color alone. */
+const REFUSAL: Record<string, string> = {
+  no_research: "Not answered: nothing in the library",
+  insufficient: "Not answered: not enough support",
+  out_of_scope: "Not answered: outside my scope",
+  unavailable: "Not answered: resting",
+};
+
 const TIPS = [
   "Describe what the kids do, not a program’s name.",
   "Name the skill: blending, spelling, reading aloud…",
@@ -66,13 +76,14 @@ export function NoResearch({ a, q }: { a: AskResult; q: string }) {
   return (
     <>
       <PageHero
-        eyebrow={`You asked: “${q}”`}
+        eyebrow={q ? `You asked: “${q}”` : undefined}
         title={NON_ANSWER[a.kind] ?? NON_ANSWER.no_research}
         aside={<Mascot state="nothing" size={170} />}
       >
         <div className="mb-3 flex flex-wrap items-center gap-2">
-          <span data-testid="evidence-label">
-            <Badge tone="plain">{a.evidence_label}</Badge>
+          <span data-testid="refusal-badge" className="inline-flex items-center gap-1.5">
+            <Icon name="alert" className="h-4 w-4" />
+            <Badge tone="plain">{REFUSAL[a.kind] ?? REFUSAL.no_research}</Badge>
           </span>
           {a.example && <ExampleChip />}
         </div>
@@ -86,13 +97,12 @@ export function NoResearch({ a, q }: { a: AskResult; q: string }) {
           <ul className="mt-3 flex flex-wrap gap-2">
             {topics.map((t) => (
               <li key={t.id}>
-                <Link
-                  to="/ask"
-                  query={{ q: t.ask }}
+                <AskLink
+                  text={t.ask}
                   className="inline-flex min-h-target items-center rounded-full bg-surface px-4 font-semibold text-info shadow-[inset_0_0_0_1px_var(--color-control-border)] hover:bg-tint"
                 >
                   {t.title}
-                </Link>
+                </AskLink>
               </li>
             ))}
           </ul>
@@ -169,8 +179,7 @@ export function AnswerBody({ a, q }: { a: AskResult; q: string }) {
     () =>
       [
         `How sure: ${a.evidence_label}.`,
-        a.short_answer,
-        ...a.research_says.map((c) => c.text),
+        ...(a.research_says.length ? a.research_says.map((c) => c.text) : [a.short_answer]),
         a.idea_for_class.length ? "Idea for your class." : "",
         ...a.idea_for_class.map((s, i) => `Step ${i + 1}. ${s.text}`),
       ]
@@ -182,7 +191,7 @@ export function AnswerBody({ a, q }: { a: AskResult; q: string }) {
     <SourcesScope sources={a.sources} example={!!a.example}>
       <PageHero
         eyebrow="You asked"
-        title={`“${q}”`}
+        title={q ? `“${q}”` : "Your answer"}
         actions={
           <>
             <ReadAloud text={speech} label="Listen to this answer" />
@@ -205,18 +214,23 @@ export function AnswerBody({ a, q }: { a: AskResult; q: string }) {
               </h2>
               <EvidenceLabel label={a.evidence_label} mixed={a.mixed} />
             </div>
-            <p className="mt-4 font-heading text-lg font-bold leading-snug tracking-[-0.01em] sm:text-xl">
-              {a.short_answer}
-            </p>
-            {a.research_says.length > 0 && (
-              <ul className="mt-3 flex flex-col gap-2">
+            {a.research_says.length > 0 ? (
+              // each claim once, with its numbered sources (the short answer is the same sentences)
+              <ul className="mt-4 flex flex-col gap-3">
                 {a.research_says.map((c) => (
-                  <li key={c.text} className="flex flex-wrap items-center gap-x-2">
+                  <li
+                    key={c.text}
+                    className="flex flex-wrap items-center gap-x-2 font-heading text-lg font-semibold leading-snug tracking-[-0.01em]"
+                  >
                     <span>{c.text}</span>
                     <Citations ns={c.citations} />
                   </li>
                 ))}
               </ul>
+            ) : (
+              <p className="mt-4 font-heading text-lg font-bold leading-snug tracking-[-0.01em] sm:text-xl">
+                {a.short_answer}
+              </p>
             )}
             {a.watch_out && (
               <div className="mt-4 rounded-row bg-warn-bg p-4 text-warn">
@@ -328,10 +342,26 @@ export function AnswerBody({ a, q }: { a: AskResult; q: string }) {
 
 export default function Answer() {
   const { query } = useLocation();
-  const q = query.get("q") ?? "";
+  const rid = query.get("r") ?? "";
+  // An old link or bookmark with the question in the address: remove the words from the address
+  // and history right away, and do not use them.
+  const legacy = query.has("q");
+  useEffect(() => {
+    if (legacy) window.location.replace("#/ask?note=privacy");
+  }, [legacy]);
+  const text = rid ? pendingText(rid) : null;
+  const cached = rid ? savedAnswer(rid) : null;
+  const known = !legacy && (text !== null || cached !== null);
   const { data, error, loading, retry } = useAsync(
-    () => (q ? ask({ question: q }) : Promise.reject(new Error("empty"))),
-    q,
+    () => {
+      if (cached) return Promise.resolve(cached);
+      if (text === null) return Promise.reject(new Error("empty"));
+      return ask({ question: text }).then((a) => {
+        finishAsk(rid, a); // the typed words are dropped; only the server's redacted question stays
+        return a;
+      });
+    },
+    known ? rid : "",
   );
 
   return (
@@ -339,32 +369,38 @@ export default function Answer() {
       <TopBar>
         <BackLink to="/">Home</BackLink>
       </TopBar>
-      {!q && (
+      {!known && (
         <PageHero title="Ask the research">
           <p className="mb-4">
             Ask about teaching reading in kindergarten through grade 3. Every answer is checked
             against approved sources.
           </p>
+          {(rid || legacy || query.get("note") === "privacy") && (
+            <p role="note" className="mb-4 rounded-row bg-notice-bg p-3 text-notice-text">
+              For privacy, questions are not kept in the address bar or browser history. Please ask
+              again.
+            </p>
+          )}
           <AskForm id="ask-here" />
         </PageHero>
       )}
       <div aria-live="polite" className="flex flex-col gap-[14px]">
-        {q && loading && (
+        {known && loading && (
           <>
-            <PageHero eyebrow="You asked" title={`“${q}”`} />
+            <PageHero eyebrow="Your question" title="Looking through the research" />
             <LoadingState />
           </>
         )}
-        {q && error && (
+        {known && error && (
           <>
-            <PageHero eyebrow="You asked" title={`“${q}”`} />
+            <PageHero eyebrow="Your question" title="I could not get an answer yet" />
             <ErrorMessage onRetry={retry}>{error}</ErrorMessage>
           </>
         )}
-        {data && data.kind !== "answer" && <NoResearch a={data} q={q} />}
-        {data && data.kind === "answer" && <AnswerBody a={data} q={q} />}
+        {known && data && data.kind !== "answer" && <NoResearch a={data} q={data.question} />}
+        {known && data && data.kind === "answer" && <AnswerBody a={data} q={data.question} />}
       </div>
-      {data && (
+      {known && data && (
         <div className="no-print">
           <p className="mb-2 font-semibold">Ask another question</p>
           <AskForm id="ask-another" />

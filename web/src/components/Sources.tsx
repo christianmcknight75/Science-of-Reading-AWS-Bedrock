@@ -16,6 +16,7 @@ const TYPE_LABEL: Record<string, string> = {
   practice_guide: "practice guide",
   meta_analysis: "meta-analysis",
   study: "single study",
+  practice_article: "practice article",
   foundational: "foundational report",
 };
 export const typeLabel = (t: string) => TYPE_LABEL[t] ?? t.replace("_", " ");
@@ -139,6 +140,12 @@ function SourceCard({ source: s, active }: { source: SourceOut; active: boolean 
         {s.section ? ` · ${s.section}` : ""}
         {s.page ? ` · page ${s.page}` : ""}
       </p>
+      {s.attribution && (
+        <p className="mt-2 text-sm">
+          <span className="font-semibold">Full credit: </span>
+          {s.attribution}
+        </p>
+      )}
       <blockquote className="mt-3 border-l-4 border-control pl-3">
         <Quoted text={s.passage_text} quote={s.quote} />
       </blockquote>
@@ -197,6 +204,7 @@ export function SourceList() {
               {s.year ?? "n.d."} · {typeLabel(s.source_type)}
               {s.page ? ` · page ${s.page}` : ""}
             </p>
+            {s.attribution && <p className="mt-1 text-sm">{s.attribution}</p>}
             <Button
               onClick={() => c.open(s.n)}
               icon="search"

@@ -68,3 +68,12 @@ export const asAdmin = (page: Page) => seed(page, { delay: 0, as: "admin" });
 export const anon = (page: Page) => seed(page, { delay: 0, as: null });
 /** Signed in, and the mock API never answers: lets us look at loading states. */
 export const slow = (page: Page) => seed(page, { delay: 60000, as: "teacher" });
+
+/** Ask a question the way a teacher does: type it and press Enter. The words never go in the URL. */
+export async function askQuestion(page: Page, question: string) {
+  await page.goto("/#/ask");
+  const box = page.locator("#ask-here");
+  await box.fill(question);
+  await box.press("Enter");
+  await expect(page).toHaveURL(/#\/ask\?r=[a-z0-9]+$/);
+}

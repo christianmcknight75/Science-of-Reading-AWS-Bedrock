@@ -15,6 +15,7 @@ import { Citations, SourceList, SourcesScope } from "../components/Sources";
 import { VoiceButton } from "../components/VoiceButton";
 import { Button, Card, ErrorMessage } from "../components/ui";
 import { apiMessage } from "../lib/apiMessage";
+import { startAsk } from "../lib/pendingAsk";
 import { useAsync } from "../lib/useAsync";
 
 const ABOUT: { id: About; label: string }[] = [
@@ -100,7 +101,8 @@ function FollowUps({ r }: { r: BehaviorResult }) {
   const go = (id: string) => {
     if (id === "build_activity") navigate("/activities", { on: top.title });
     else if (id === "plan_small_group") navigate("/plans");
-    else if (id === "ask_followup") navigate("/ask", { q: `What else can I try? ${top.title}` });
+    else if (id === "ask_followup")
+      navigate("/ask", { r: startAsk(`What else can I try? ${top.title}`) });
     else void save();
   };
   return (

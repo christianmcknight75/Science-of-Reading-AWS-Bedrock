@@ -44,6 +44,7 @@ class FakeLLM:
         fail_answer: bool = False,
         fail_check: bool = False,
         scripts: dict[str, Any] | None = None,
+        step_verdicts: list[str] | str | None = "consistent",
     ) -> None:
         # scripts: tool name -> payload, or a list of payloads handed out one per call
         self.scripts = scripts or {}
@@ -52,6 +53,7 @@ class FakeLLM:
         self.checks = checks
         self.fail_answer = fail_answer
         self.fail_check = fail_check
+        self.step_verdicts = step_verdicts  # verdict for each class step in a claim check
         self.calls: list[dict[str, Any]] = []
 
     def converse(
@@ -76,7 +78,15 @@ class FakeLLM:
         n = user.count("<claim index=")
         verdicts = self.checks if isinstance(self.checks, list) else [self.checks] * n
         items = [{"index": i, "verdict": v} for i, v in enumerate(verdicts)]
-        return LLMResult({"checks": items}, "", 500, 50)
+        n_steps = user.count("<step index=")
+        sv = self.step_verdicts
+        step_items = [
+            {"index": i, "verdict": sv[i] if isinstance(sv, list) else sv} for i in range(n_steps)
+        ]
+        result: dict[str, Any] = {"checks": items}
+        if sv is not None:
+            result["step_checks"] = step_items
+        return LLMResult(result, "", 500, 50)
 
 
 class Cursor:

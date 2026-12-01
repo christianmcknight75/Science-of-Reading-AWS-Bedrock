@@ -462,6 +462,17 @@ def _research(j: int, g: f.Grounded, section_id: str | None, heading: str) -> Pl
 
 
 # ------------------------------------------------------------------ draft
+_GRADE_WORD = {"K": "kindergarten", "1": "first", "2": "second", "3": "third"}
+
+
+def plan_query(skill: str, grade: str) -> str:
+    """The search question for a lesson: worded like a teacher's question, the way Q&A is searched.
+    (Template filler such as "with modeling and practice" pulled fluency passages for a phonics
+    skill, so a lesson on "sh digraph" found no usable research while Q&A found IES passages.)"""
+    who = "kindergartners" if grade == "K" else f"{_GRADE_WORD.get(grade, grade)} graders"
+    return f"How do I teach {skill} to {who}?"
+
+
 def draft_plan(engine: Engine, owner: str, req: PlanRequest) -> LessonPlan:
     started = engine.clock()
     tpl = lt.get(req.template_id)
@@ -474,10 +485,9 @@ def draft_plan(engine: Engine, owner: str, req: PlanRequest) -> LessonPlan:
     if code and not _CODE.match(code):
         raise f.BadInput("A standard code uses letters, numbers, dots and dashes, like RF.1.3.")
     ctx = build_context(conn, owner, req, skill, tpl.name.split(" (")[0])
-    query = (
-        f"teaching {ctx.skill} in grade {ctx.grade} reading instruction with modeling and practice"
-    )
-    r = route(query)
+    query = plan_query(ctx.skill, ctx.grade)
+    # the router needs a reading word; the search query itself stays a plain teacher question
+    r = route(f"{query} Reading instruction.")
     if r.kind == "out_of_scope":
         raise f.BadInput(r.reply)
     profiles = list(dict.fromkeys(req.profiles)) or ["whole_class"]

@@ -8,6 +8,7 @@ import { Icon } from "../components/Icon";
 import { Mascot } from "../components/Mascot";
 import { Card, LinkButton } from "../components/ui";
 import { gradeName, useCurrentClass } from "../lib/currentClass";
+import { startAsk } from "../lib/pendingAsk";
 import { useOnboarding } from "../lib/useOnboarding";
 import { useTopics } from "../lib/useTopics";
 
@@ -25,7 +26,10 @@ interface Suggestion {
 
 /** Step 2 of the picker: three suggested questions for the class that is set at the top. */
 function suggestions(need: Need, topic: string): Suggestion[] {
-  const ask = (q: string): Suggestion => ({ label: q, go: () => navigate("/ask", { q }) });
+  const ask = (q: string): Suggestion => ({
+    label: q,
+    go: () => navigate("/ask", { r: startAsk(q) }),
+  });
   switch (need) {
     case "plan":
       return [

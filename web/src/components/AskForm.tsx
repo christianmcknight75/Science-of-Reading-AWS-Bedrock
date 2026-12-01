@@ -1,5 +1,6 @@
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent, type KeyboardEvent } from "react";
 import { navigate } from "../app/router";
+import { startAsk } from "../lib/pendingAsk";
 import { Icon } from "./Icon";
 import { VoiceButton } from "./VoiceButton";
 
@@ -16,9 +17,9 @@ export function AskForm({
   placeholder?: string;
 }) {
   const [q, setQ] = useState(initial);
-  function submit(e: FormEvent) {
+  function submit(e: FormEvent | KeyboardEvent<HTMLInputElement>) {
     e.preventDefault();
-    if (q.trim()) navigate("/ask", { q: q.trim() });
+    if (q.trim()) navigate("/ask", { r: startAsk(q.trim()) }); // never the words in the address
   }
   return (
     <form
@@ -35,6 +36,11 @@ export function AskForm({
         type="text"
         value={q}
         onChange={(e) => setQ(e.target.value)}
+        onKeyDown={(e) => {
+          // Enter submits (explicit, in case a browser or extension blocks implicit submission)
+          if (e.key === "Enter" && !e.nativeEvent.isComposing) submit(e);
+        }}
+        enterKeyHint="search"
         maxLength={1000}
         autoComplete="off"
         aria-describedby={`${id}-help`}

@@ -1,7 +1,8 @@
 import { defineConfig } from "@playwright/test";
 
 // Real mode: the app talks to a LOCAL API (no mock data). Start the API first, for example:
-//   cd api && AUTH_MODE=local QA_ENABLED=true LLM_MODE=fake CORS_ORIGINS=http://localhost:5175 \
+//   cd api && AUTH_MODE=local QA_ENABLED=true LLM_MODE=fake RATE_LIMIT_PER_MINUTE=60 \
+//     CORS_ORIGINS=http://localhost:5175 \
 //     uv run uvicorn app.main:app --port 8001
 // and create an admin with `uv run python -m app.users create-admin ...`, then:
 //   REAL_ADMIN_EMAIL=... REAL_ADMIN_PASSWORD=... npm run e2e:real

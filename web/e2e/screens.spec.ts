@@ -4,12 +4,13 @@ import {
   expectNoHorizontalScroll,
   expectNoSeriousViolations,
   expectTargets,
+  askQuestion,
   fast,
   slow,
 } from "./helpers";
 
 // Every screen: heading, footer, 0 serious/critical axe issues, 48px targets, no sideways scroll.
-const SCREENS: { name: string; hash: string; h1: string | RegExp }[] = [
+const SCREENS: { name: string; hash: string; h1: string | RegExp; ask?: string }[] = [
   { name: "Home", hash: "#/", h1: "Let’s find what you need" },
   { name: "Set-up", hash: "#/setup", h1: "Give your helper a name" },
   { name: "My learning: saved answers", hash: "#/learning/saved", h1: "My learning" },
@@ -39,22 +40,26 @@ const SCREENS: { name: string; hash: string; h1: string | RegExp }[] = [
   },
   {
     name: "Answer",
-    hash: "#/ask?q=My%20kids%20know%20letter%20sounds%20but%20can't%20read%20words",
+    hash: "#/ask",
+    ask: "My kids know letter sounds but can't read words",
     h1: /letter sounds/,
   },
   {
     name: "Answer: no research",
-    hash: "#/ask?q=How%20do%20I%20grow%20tomatoes",
+    hash: "#/ask",
+    ask: "How do I grow tomatoes",
     h1: /find research/,
   },
   {
     name: "Answer: out of scope",
-    hash: "#/ask?q=Should%20I%20retain%20a%20student",
+    hash: "#/ask",
+    ask: "Should I retain a student",
     h1: /outside/,
   },
   {
     name: "Answer: mixed evidence",
-    hash: "#/ask?q=Are%20decodable%20books%20better",
+    hash: "#/ask",
+    ask: "Are decodable books better",
     h1: /decodable/,
   },
 ];
@@ -62,7 +67,8 @@ const SCREENS: { name: string; hash: string; h1: string | RegExp }[] = [
 for (const s of SCREENS) {
   test(`${s.name}: accessible, has footer, targets >= 48px`, async ({ page }) => {
     await fast(page);
-    await page.goto(`/${s.hash}`);
+    if (s.ask) await askQuestion(page, s.ask);
+    else await page.goto(`/${s.hash}`);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(s.h1);
     await expectFooter(page);
     await expectNoSeriousViolations(page);
@@ -87,7 +93,7 @@ test("Home: Ask goes to the answer screen", async ({ page }) => {
     .getByLabel("Or write your own question")
     .fill("My kids know letter sounds but can't read words");
   await page.getByRole("button", { name: "Ask", exact: true }).click();
-  await expect(page).toHaveURL(/#\/ask\?q=/);
+  await expect(page).toHaveURL(/#\/ask\?r=[a-z0-9]+$/);
 });
 
 test("skip link moves focus to the main content", async ({ page }) => {
@@ -100,20 +106,20 @@ test("skip link moves focus to the main content", async ({ page }) => {
   await expect(page.locator("main")).toBeFocused();
 });
 
-const ASK = "#/ask?q=My%20kids%20know%20letter%20sounds%20but%20can't%20read%20words";
+const ASK = "My kids know letter sounds but can't read words";
 
 test("Answer: evidence label comes first, then Research says and Idea for your class", async ({
   page,
 }) => {
   await fast(page);
-  await page.goto(`/${ASK}`);
+  await askQuestion(page, ASK);
   const label = page.getByTestId("evidence-label");
   await expect(label).toContainText("Very sure");
   // The label is the first thing inside the answer, before any answer text.
   const first = await page.evaluate(() => {
     const l = document.querySelector('[data-testid="evidence-label"]')!;
     const p = document.querySelector("#research-says ~ p, #research-says")!.closest("section")!;
-    const text = p.querySelector("p.text-lg")!;
+    const text = p.querySelector("ul li")!;
     return !!(l.compareDocumentPosition(text) & Node.DOCUMENT_POSITION_FOLLOWING);
   });
   expect(first).toBe(true);
@@ -131,7 +137,7 @@ test("Answer: a numbered citation opens the sources panel with the passage and p
   page,
 }) => {
   await fast(page);
-  await page.goto(`/${ASK}`);
+  await askQuestion(page, ASK);
   await page
     .getByRole("button", { name: /^Source 1:/ })
     .first()
@@ -151,7 +157,7 @@ test("Answer: a numbered citation opens the sources panel with the passage and p
 
 test("Loading state is calm, announced, and accessible", async ({ page }) => {
   await slow(page);
-  await page.goto(`/${ASK}`);
+  await askQuestion(page, ASK);
   const status = page
     .getByRole("status")
     .filter({ hasText: "Looking through the approved research" });
@@ -162,8 +168,8 @@ test("Loading state is calm, announced, and accessible", async ({ page }) => {
 
 test("No-research state is honest and offers what we can help with", async ({ page }) => {
   await fast(page);
-  await page.goto("/#/ask?q=How%20do%20I%20grow%20tomatoes");
-  await expect(page.getByTestId("evidence-label")).toContainText("No research found");
+  await askQuestion(page, "How do I grow tomatoes");
+  await expect(page.getByTestId("refusal-badge")).toContainText("Not answered");
   await expect(page.getByText(/won.t guess/)).toBeVisible();
   await expect(page.getByText(/I can help with research on phonemic awareness/)).toBeVisible();
   await expect(page.getByRole("heading", { name: "Research says" })).toHaveCount(0);
@@ -171,7 +177,7 @@ test("No-research state is honest and offers what we can help with", async ({ pa
 
 test("Service switched off shows a clear error with a retry", async ({ page }) => {
   await fast(page);
-  await page.goto("/#/ask?q=unavailable-test");
+  await askQuestion(page, "unavailable-test");
   await expect(page.getByRole("alert")).toContainText("switched off");
   await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
   await expectNoSeriousViolations(page);
@@ -179,7 +185,7 @@ test("Service switched off shows a clear error with a retry", async ({ page }) =
 
 test("Answer: feedback buttons report their state and Save to a class works", async ({ page }) => {
   await fast(page);
-  await page.goto(`/${ASK}`);
+  await askQuestion(page, ASK);
   const worked = page.getByRole("button", { name: "It worked" });
   await worked.click();
   await expect(worked).toHaveAttribute("aria-pressed", "true");
@@ -194,8 +200,8 @@ test("Answer: feedback buttons report their state and Save to a class works", as
 
 test("No research: worried Wren, topics we cover, tips", async ({ page }) => {
   await fast(page);
-  await page.goto("/#/ask?q=Should%20I%20teach%20cursive");
-  await expect(page.getByTestId("evidence-label")).toContainText("No research found");
+  await askQuestion(page, "Should I teach cursive");
+  await expect(page.getByTestId("refusal-badge")).toContainText("Not answered");
   await expect(page.getByRole("link", { name: "Teaching phonemic awareness" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Ask a different way" })).toBeVisible();
   await expectNoSeriousViolations(page);
@@ -568,7 +574,7 @@ test("Class board: projector view has 64px targets, steps through words, and a f
 // WCAG 1.4.10 Reflow: at 320px wide with the largest text, nothing scrolls sideways.
 const REFLOW = [
   "#/",
-  "#/ask?q=My%20kids%20know%20letter%20sounds%20but%20can't%20read%20words",
+  "ask:My kids know letter sounds but can't read words",
   "#/classes",
   "#/classes/1",
   "#/plans/1",
@@ -587,7 +593,8 @@ for (const h of REFLOW) {
       window.localStorage.setItem("rh-settings", JSON.stringify({ textSize: "xl" })),
     );
     await page.setViewportSize({ width: 320, height: 640 });
-    await page.goto(`/${h}`);
+    if (h.startsWith("ask:")) await askQuestion(page, h.slice(4));
+    else await page.goto(`/${h}`);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await page.waitForTimeout(300);
     await expectNoHorizontalScroll(page);

@@ -100,6 +100,7 @@ class WatchOut(BaseModel):
 
 class AnswerResponse(BaseModel):
     kind: Literal["answer", "no_research", "insufficient", "out_of_scope", "unavailable"]
+    question: str = ""  # the question with names removed: the only text the page may show or keep
     evidence_label: str
     mixed: bool = False
     short_answer: str = ""

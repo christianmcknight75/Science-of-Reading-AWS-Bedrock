@@ -753,6 +753,11 @@ export async function draftLessonPlan(req: PlanRequest): Promise<LessonPlan> {
       "I can't say which tier a child belongs in. That decision belongs with your school's intervention team and their data.",
       422,
     );
+  if (req.skill && /\bunsupported-topic\b/i.test(req.skill))
+    throw new ApiError(
+      "I did not find research in my library to build this lesson on, so I won't guess. Try a different skill, or ask a question first.",
+      422,
+    );
   let grade = req.grade;
   let skill = (req.skill ?? "").trim();
   let builtFrom = "Built from your choices (no group).";

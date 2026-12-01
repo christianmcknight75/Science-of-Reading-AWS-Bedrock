@@ -37,6 +37,7 @@ from .schemas import (
     StepOut,
     WatchOut,
 )
+from .stepcheck import filter_steps
 from .style import system_with_style
 from .verifier import verify
 
@@ -59,6 +60,7 @@ class Engine:
         meta: dict[str, Any] = {}
         redacted = self.redactor.redact(req.question)
         response, retrieved_ids = self._run(req, redacted, meta)
+        response.question = redacted  # the page shows this, never the raw text
         response.content_last_updated = self.last_updated()
         self._log(redacted, retrieved_ids, response, int((self.clock() - started) * 1000), meta)
         return response
@@ -117,12 +119,18 @@ class Engine:
             llm=self.llm,
             model_id=modelconfig.model_id("claim_check"),
             max_tokens=s.claim_check_max_tokens,
+            steps=[st.text for st in draft.steps],
         )
         meta["verifier"] = result.summary()
         meta["tokens"] = meta.get("tokens", 0) + result.input_tokens + result.output_tokens
         if not result.ok:
             return _non_answer("insufficient", _INSUFFICIENT), ids
-        return self._assemble(redacted, result.kept, draft.steps, retrieved, result, meta), ids
+        steps, dropped = filter_steps(
+            draft.steps, [c.text for c in result.kept], result.step_verdicts
+        )
+        if dropped:
+            meta["steps_dropped"] = dropped  # counts and reasons; never shown to the teacher
+        return self._assemble(redacted, result.kept, steps, retrieved, result, meta), ids
 
     def _generate(
         self, redacted: str, found: list[Passage], grade: str | None, meta: dict[str, Any]

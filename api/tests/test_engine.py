@@ -257,7 +257,7 @@ def test_answer_from_a_quote_only_source_is_the_exact_quote_with_attribution(
     r = engine.ask(AskRequest(question="Do decodable books help beginning readers?"))
     assert r.kind == "answer"
     assert "Books that match" not in r.short_answer  # the paraphrase is never shown
-    assert r.research_says[0].text == f"\u201c{QO_QUOTE}\u201d ({QO_CREDIT})"
+    assert r.research_says[0].text == f"\u201c{QO_QUOTE}\u201d (Smith, 2024)"
     assert r.research_says[0].quote_only is True
     src = r.sources[0]
     assert src.quote_only and src.attribution == QO_CREDIT and src.quote == QO_QUOTE

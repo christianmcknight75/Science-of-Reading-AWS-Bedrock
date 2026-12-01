@@ -64,10 +64,35 @@ def exact_span(quote: str, passage_text: str) -> str | None:
     return passage_text[where[pos] : where[pos + len(q) - 1] + 1]
 
 
+_AUTHOR = re.compile(r"(?:^|,\s*|&\s*)([A-Z][^,&()]*?),\s*(?:[A-Z]\.[\s-]*)+")
+_YEAR = re.compile(r"\((\d{4})[a-z]?\)")
+
+
+def short_credit(p: Passage) -> str:
+    """'Hiebert, 2024' / 'Smith & Lee, 2024' / 'Pennell et al., 2024' for inline use.
+    The full attribution stays in the sources panel. Falls back to the source title and year."""
+    text = p.attribution or ""
+    year = _YEAR.search(text)
+    head = text[: year.start()] if year else text
+    names = [m.group(1).strip() for m in _AUTHOR.finditer(head)]
+    when = year.group(1) if year else (str(p.year) if p.year else "")
+    if not names:  # "Smith (2024), ..." or an unusual format: use the words before the year
+        lead = head.strip(" ,.(")
+        if lead and len(lead) <= 60:
+            return f"{lead}, {when}" if when else lead
+        return f"{p.source_title}, {when}" if when else p.source_title
+    who = (
+        names[0]
+        if len(names) == 1
+        else (f"{names[0]} & {names[1]}" if len(names) == 2 else f"{names[0]} et al.")
+    )
+    return f"{who}, {when}" if when else who
+
+
 def quote_only_text(span: str, p: Passage) -> str:
-    """How a quote-only source is shown: its exact words in quotation marks, then the credit."""
-    credit = p.attribution or f"{p.source_title} ({p.year})"
-    return f"\u201c{span}\u201d ({credit})"
+    """How a quote-only source is shown: its exact words in quotation marks, then a short credit.
+    (The full attribution is shown with the source, never dropped.)"""
+    return f"\u201c{span}\u201d ({short_credit(p)})"
 
 
 @dataclass
@@ -84,6 +109,7 @@ class VerifierResult:
     input_tokens: int = 0
     output_tokens: int = 0
     total_claims: int = 0
+    step_verdicts: dict[int, str] = field(default_factory=dict)  # class-step index -> verdict
 
     @property
     def ok(self) -> bool:
@@ -109,6 +135,7 @@ def verify(
     llm: LLM,
     model_id: str,
     max_tokens: int,
+    steps: list[str] | None = None,
 ) -> VerifierResult:
     res = VerifierResult(total_claims=len(claims))
     candidates: list[Claim] = []
@@ -140,7 +167,7 @@ def verify(
             continue
         candidates.append(Claim(c.text, valid, c.quote))
     if candidates:
-        _claim_check(candidates, retrieved, res, llm, model_id, max_tokens)
+        _claim_check(candidates, retrieved, res, llm, model_id, max_tokens, steps)
     return res
 
 
@@ -161,13 +188,14 @@ def _claim_check(
     llm: LLM,
     model_id: str,
     max_tokens: int,
+    steps: list[str] | None = None,
 ) -> None:
     verdicts: dict[int, str] = {}
     try:
         out = llm.converse(
             model_id=model_id,
             system=CHECK_SYSTEM,
-            user=build_check_prompt(candidates, retrieved),
+            user=build_check_prompt(candidates, retrieved, steps),
             max_tokens=max_tokens,
             tool=CHECK_TOOL,
         )
@@ -176,6 +204,9 @@ def _claim_check(
         for item in (out.tool_input or {}).get("checks", []):
             if isinstance(item, dict) and isinstance(item.get("index"), int):
                 verdicts[item["index"]] = str(item.get("verdict"))
+        for item in (out.tool_input or {}).get("step_checks", []):
+            if isinstance(item, dict) and isinstance(item.get("index"), int):
+                res.step_verdicts[item["index"]] = str(item.get("verdict"))
     except LLMError:
         pass  # fail closed: no verdicts, so nothing is confirmed
     for i, c in enumerate(candidates):
