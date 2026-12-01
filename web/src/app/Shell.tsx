@@ -272,8 +272,8 @@ export function Shell({
                 role="note"
                 className="no-print rounded-row bg-butter px-4 py-2 text-center text-sm font-semibold text-ink"
               >
-                Example mode: everything here is sample content so you can try the screens. It is
-                not a real answer from the research.
+                Sample content: these answers and plans are examples so you can try the screens.
+                They are not real answers from the research.
               </p>
             )}
             {children}

@@ -240,18 +240,15 @@ export function AnswerBody({ a, q }: { a: AskResult; q: string }) {
               <EvidenceLabel label={a.evidence_label} mixed={a.mixed} />
             </div>
             {a.research_says.length > 0 ? (
-              // each claim once, with its numbered sources (the short answer is the same sentences)
-              <ul className="mt-4 flex flex-col gap-3">
-                {a.research_says.map((c) => (
-                  <li
-                    key={c.text}
-                    className="flex flex-wrap items-center gap-x-2 font-heading text-lg font-semibold leading-snug tracking-[-0.01em]"
-                  >
-                    <span>{c.text}</span>
+              <p className="mt-4 font-heading text-lg font-semibold leading-relaxed tracking-[-0.01em]">
+                {a.research_says.map((c, i) => (
+                  <span key={c.text}>
+                    {i > 0 && " "}
+                    {c.text}{" "}
                     <Citations ns={c.citations} />
-                  </li>
+                  </span>
                 ))}
-              </ul>
+              </p>
             ) : (
               <p className="mt-4 font-heading text-lg font-bold leading-snug tracking-[-0.01em] sm:text-xl">
                 {a.short_answer}

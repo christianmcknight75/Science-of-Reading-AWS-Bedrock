@@ -4,7 +4,7 @@ import { TopBar } from "../app/Shell";
 import { EvidenceLabel } from "../components/EvidenceLabel";
 import { Icon } from "../components/Icon";
 import { SchoolTemplate } from "../components/SchoolTemplate";
-import { Card, ErrorMessage } from "../components/ui";
+import { Card, ErrorMessage, Skeleton } from "../components/ui";
 import { useAsync } from "../lib/useAsync";
 import { gradeLabel } from "../lib/useTopics";
 
@@ -46,9 +46,17 @@ export default function Plans() {
       <h2 className="font-heading text-2xl font-extrabold">Your saved lesson plans</h2>
       {error && <ErrorMessage onRetry={retry}>{error}</ErrorMessage>}
       {loading && (
-        <p role="status" className="text-muted">
-          Loading your plans…
-        </p>
+        <div className="flex flex-col gap-3" aria-label="Loading plans">
+          {[0, 1].map((i) => (
+            <div key={i} className="flex items-center gap-4 rounded-card bg-surface p-5 shadow-card">
+              <Skeleton className="h-11 w-11 rounded-tile" />
+              <div className="flex-1">
+                <Skeleton className="h-5 w-48" />
+                <Skeleton className="mt-1 h-3 w-24" />
+              </div>
+            </div>
+          ))}
+        </div>
       )}
       {data && data.length === 0 && (
         <Card className="rh-rise">

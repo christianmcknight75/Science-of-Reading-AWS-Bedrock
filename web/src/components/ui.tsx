@@ -247,3 +247,8 @@ export function ExampleChip() {
     </span>
   );
 }
+
+/** Pulsing placeholder while content loads. aria-hidden so screen readers skip it. */
+export function Skeleton({ className = "" }: { className?: string }) {
+  return <div aria-hidden="true" className={`rh-pulse rounded-row bg-line ${className}`} />;
+}
