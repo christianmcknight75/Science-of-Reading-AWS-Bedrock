@@ -14,8 +14,8 @@
 | 8 | Teacher template heading mapping | Done | — | template_mapper.py + pick_base + map_headings; 24+2 tests |
 | 9 | Daily model-call cap in DB | Done | — | daily_cap.py + migration 0021; cap_fn in BedrockLLM; guard uses DB |
 | 10 | Real-mode e2e rate-limit setup | Done | — | make e2e-real target; RATE_LIMIT=60 automatic; playwright comment updated |
-| 11 | Accessibility and polish | — | — | — |
-| 12 | Content notes for SME | — | — | — |
+| 11 | Accessibility and polish | Done | — | 209 axe passed (0 serious/critical); web build clean |
+| 12 | Content notes for SME | Done | — | OPEN_QUESTIONS #46: grapheme_scope missing ea/er/ir/ur; behaviors.yaml attention entries; grade_topics mismatch |
 | 13 | Docs and handover | — | — | — |
 | 14 | Pull request | — | — | — |
 
