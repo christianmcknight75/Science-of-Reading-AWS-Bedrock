@@ -1,4 +1,4 @@
-.PHONY: dev test eval lint migrate seed e2e bedrock-check bedrock-invoke demo-api demo-web demo demo-fake demo-stop demo-seed
+.PHONY: dev test eval lint migrate seed e2e e2e-real bedrock-check bedrock-invoke demo-api demo-web demo demo-fake demo-stop demo-seed
 
 dev:
 	docker compose up --build
@@ -28,6 +28,26 @@ seed:
 # Accessibility + admin page tests (API is mocked; first run: cd web && npx playwright install chromium)
 e2e:
 	cd web && npm run e2e
+
+# Real-mode Playwright tests against a local API (fake model only; no AWS; uses the test DB).
+# Requires: docker compose up -d db  and  REAL_ADMIN_PASSWORD set.
+# Creates a throwaway admin for the test run; run make migrate first on a fresh DB.
+# RATE_LIMIT_PER_MINUTE=60 is set automatically so the serial test suite does not get throttled.
+e2e-real:
+	@test -n "$(REAL_ADMIN_PASSWORD)" || { printf '\n  Set REAL_ADMIN_PASSWORD before running.\n\n'; exit 1; }
+	docker compose up -d db
+	@printf 'Creating test admin...\n'
+	cd api && AUTH_MODE=local uv run python -m app.users create-admin \
+	  real.admin@example.org "$(REAL_ADMIN_PASSWORD)" 2>/dev/null || true
+	@printf 'Starting API (fake model, rate limit 60/min)...\n'
+	bash -c 'cd api && AUTH_MODE=local QA_ENABLED=true LLM_MODE=fake \
+	  RATE_LIMIT_PER_MINUTE=60 CORS_ORIGINS=http://localhost:5175 \
+	  uv run uvicorn app.main:app --port 8001 >> /tmp/e2e-api.log 2>&1 & echo $$! > /tmp/e2e-api.pid'
+	sleep 3
+	@printf 'Running Playwright real-mode tests...\n'
+	cd web && REAL_ADMIN_EMAIL=real.admin@example.org \
+	  REAL_ADMIN_PASSWORD="$(REAL_ADMIN_PASSWORD)" npm run e2e:real; \
+	  STATUS=$$?; kill $$(cat /tmp/e2e-api.pid) 2>/dev/null || true; exit $$STATUS
 
 # Is the Hub's Claude access working? Read-only and free. Sign in first: aws sso login --profile sor-dev
 # Add the tiny test calls with:  make bedrock-invoke   (needs SOR_ALLOW_LIVE_MODEL_CALLS=1; a few cents)
