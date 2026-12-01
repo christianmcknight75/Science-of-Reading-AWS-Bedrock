@@ -4,7 +4,6 @@ import { anon, asAdmin, fast, slow } from "./helpers";
 // On-demand screenshots of every screen at 390px and 1280px: `npm run screenshots`
 // -> docs-screens/v2/<width>/NN-name.png (mock mode, so the pictures show example content).
 // Skipped in normal test runs. The numbered files directly in docs-screens/ are the "before" set.
-const ASK = "#/ask?q=My%20kids%20know%20letter%20sounds%20but%20can't%20read%20words";
 
 interface Shot {
   file: string;
@@ -43,7 +42,15 @@ const SHOTS: Shot[] = [
       await p.getByRole("button", { name: /Demo Teacher/ }).click();
     },
   },
-  { file: "07-answer", hash: ASK },
+  {
+    file: "07-answer",
+    hash: "#/ask",
+    setup: async (p) => {
+      await p.locator("#ask-here").fill("My kids know letter sounds but can't read words");
+      await p.locator("#ask-here").press("Enter");
+      await p.getByRole("heading", { name: "Research says" }).waitFor();
+    },
+  },
   { file: "08-lesson-plans", hash: "#/plans" },
   { file: "09-lesson-plan", hash: "#/plans/1" },
   { file: "10-check-what-i-wrote", hash: "#/plans/check" },

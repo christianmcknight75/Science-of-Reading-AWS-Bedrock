@@ -42,7 +42,14 @@ class Decision(BaseModel):
     license: str | None = Field(default=None, max_length=100)
     attribution: str | None = Field(default=None, max_length=1000)
     source_type: (
-        Literal["practice_guide", "meta_analysis", "study", "foundational", "government_guide"]
+        Literal[
+            "practice_guide",
+            "meta_analysis",
+            "study",
+            "practice_article",
+            "foundational",
+            "government_guide",
+        ]
         | None
     ) = None
     topics: list[str] = []

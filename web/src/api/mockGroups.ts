@@ -153,6 +153,11 @@ const supports = (items: { label: string; count?: number | null }[] = []) =>
 
 function seed(): State {
   const s: State = { next: 100, groups: [], items: [], skills: {}, plans: [], saved: [] };
+  // The list is sorted newest first. Give each sample class its own timestamp, one second apart and
+  // in the order they are written here, so the first class is always Grade 2 (not whichever one the
+  // clock stamped last: three `now()` calls can fall in the same millisecond or in different ones).
+  const base = Date.now();
+  const stamp = (order: number) => new Date(base - order * 1000).toISOString();
   const g = (
     id: number,
     name: string,
@@ -171,8 +176,8 @@ function seed(): State {
       ...extra,
       skills: [],
       item_count: 0,
-      created_at: now(),
-      updated_at: now(),
+      created_at: stamp(id),
+      updated_at: stamp(id),
     });
   // Sample classes for the demo teacher "Ms. Paudel" (sample data only)
   g(1, "Grade 2 Homeroom", "2", "sky", ["vowel-teams", "r-controlled", "fluency"], {
@@ -746,6 +751,11 @@ export async function draftLessonPlan(req: PlanRequest): Promise<LessonPlan> {
   if (req.skill && /\b(which|what) tier\b|\bIEP goal/i.test(req.skill))
     throw new ApiError(
       "I can't say which tier a child belongs in. That decision belongs with your school's intervention team and their data.",
+      422,
+    );
+  if (req.skill && /\bunsupported-topic\b/i.test(req.skill))
+    throw new ApiError(
+      "I did not find research in my library to build this lesson on, so I won't guess. Try a different skill, or ask a question first.",
       422,
     );
   let grade = req.grade;

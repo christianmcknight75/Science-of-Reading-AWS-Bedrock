@@ -64,6 +64,7 @@ sources:
     publisher: "Regional Educational Laboratory Southeast, IES"
     year: 2016
     url: "https://ies.ed.gov/ncee/edLabs/regions/southeast/plc.asp"
+    pdf_url: "https://ies.ed.gov/sites/default/files/migrated/rel/regions/southeast/pdf/REL_2016227.pdf"  # public domain, stated on the inside cover
     license: "public-domain (U.S. government work, IES/REL product); approved as a government work 2026-11-29"
     status: ready
     jurisdiction: US

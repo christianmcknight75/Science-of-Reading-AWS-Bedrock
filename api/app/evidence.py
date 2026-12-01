@@ -34,7 +34,8 @@ OVERLAP_CUTOFF_YEAR = 2001  # NRP (2000) and meta-analyses before this year coun
 @dataclass(frozen=True)
 class CitedPassage:
     source_id: str
-    source_type: str  # practice_guide | meta_analysis | study | foundational | government_guide
+    # practice_guide | meta_analysis | study | practice_article | foundational | government_guide
+    source_type: str
     evidence_role: str  # primary | summary
     evidence_rating: str | None = None  # Strong | Moderate | Minimal (WWC passages only)
     year: int | None = None

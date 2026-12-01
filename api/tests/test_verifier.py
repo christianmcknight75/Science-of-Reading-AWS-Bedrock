@@ -116,7 +116,7 @@ def test_quote_only_claim_is_shown_as_the_exact_quote_with_attribution_never_the
     assert paraphrase not in kept.text
     assert kept.text == (
         "\u201cDecodable texts   help beginners \u201capply\u201d what they have been taught\u201d "
-        f"({ATTRIBUTION})"
+        "(Smith, 2024)"
     )
     assert kept.quote_only and kept.passage_ids == ["src_0084_p001"]
 

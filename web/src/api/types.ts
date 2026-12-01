@@ -16,6 +16,7 @@ export interface AskRequest {
 export interface ResearchClaim {
   text: string;
   citations: number[];
+  quote_only?: boolean; // text is an exact quotation with a short credit, e.g. (Hiebert, 2024)
 }
 
 export interface SourceOut {
@@ -23,11 +24,13 @@ export interface SourceOut {
   passage_id: string;
   title: string;
   year: number | null;
-  source_type: string; // practice_guide | meta_analysis | study | foundational
+  source_type: string; // practice_guide | meta_analysis | study | practice_article | foundational
   section: string | null;
   page: string | null; // printed page label
   passage_text: string;
   quote: string | null; // exact span used; always inside passage_text
+  quote_only?: boolean;
+  attribution?: string | null; // full credit, set for quote-only sources
 }
 
 export interface StepOut {
@@ -43,6 +46,7 @@ export interface WatchOut {
 
 export interface AnswerResponse {
   kind: "answer" | "no_research" | "insufficient" | "out_of_scope" | "unavailable";
+  question: string; // the question with names removed: the only text the page may show
   evidence_label: string;
   mixed: boolean;
   short_answer: string;

@@ -167,7 +167,15 @@ class LocalFakeLLM:
         if tool.name == "submit_checks":
             n = user.count("<claim index=")
             checks = [{"index": i, "verdict": "supported"} for i in range(n)]
-            return LLMResult({"checks": checks}, "", 400, 40)
+            steps = re.findall(r'<step index="(\d+)">(.*?)</step>', user, re.S)
+            step_checks = [
+                {
+                    "index": int(i),
+                    "verdict": "contradicts" if "guess" in t.lower() else "consistent",
+                }
+                for i, t in steps
+            ]
+            return LLMResult({"checks": checks, "step_checks": step_checks}, "", 400, 40)
         if tool.name == "submit_story":
             return LLMResult(_story(user), "", 200, 60)
         quote = _first_quote(user)

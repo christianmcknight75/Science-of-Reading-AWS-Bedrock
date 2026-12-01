@@ -205,7 +205,9 @@ test("ask, save, and My learning: saved answers, trainings, the research library
 }) => {
   const calls = record(page);
   await signInTeacher(page);
-  await page.goto("/#/ask?q=How+do+I+teach+kindergartners+to+blend+sounds%3F");
+  await page.goto("/#/ask");
+  await page.locator("#ask-here").fill("How do I teach kindergartners to blend sounds?");
+  await page.locator("#ask-here").press("Enter");
   await expect(page.getByText(/\[Fake model\]/).first()).toBeVisible({ timeout: 30_000 });
   await expect(page.getByRole("button", { name: /^Source 1:/ }).first()).toBeVisible();
   await page.getByRole("button", { name: "It worked" }).click();
@@ -228,6 +230,37 @@ test("ask, save, and My learning: saved answers, trainings, the research library
   await page.goto("/#/learning/library");
   await expect(page.getByText(/approved sources/).first()).toBeVisible();
   await expectNoSeriousViolations(page);
+});
+
+test("privacy: a student's name is redacted; not in the address, the history, the title or the page", async ({
+  page,
+}) => {
+  const calls = record(page);
+  await signInTeacher(page);
+  const seen: string[] = [];
+  page.on("framenavigated", (f) => seen.push(f.url()));
+  await page.goto("/#/");
+  const box = page.getByLabel("Or write your own question");
+  await box.fill("Maria in my class can't blend sounds");
+  await box.press("Enter"); // Enter submits
+  await expect(page).toHaveURL(/#\/ask\?r=[a-z0-9]+$/);
+  await expect(page.getByText(/\[Fake model\]/).first()).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole("heading", { level: 1 })).not.toContainText("Maria");
+  await expect(page.getByText("Maria")).toHaveCount(0);
+  expect(await page.title()).not.toContain("Maria");
+  for (const u of [page.url(), ...seen]) expect(u).not.toContain("Maria");
+  // what the server sent back is the redacted question
+  const answer = await page.evaluate(() => document.querySelector("h1")?.textContent ?? "");
+  expect(answer).toMatch(/\[PERSON\]/);
+  const ask = calls.find((c) => c.url === "/api/ask")!;
+  expect(ask.url).not.toContain("Maria"); // the address of the request has no question text
+  // saving it keeps the redacted title only
+  await page.getByRole("button", { name: "Save to a class" }).click();
+  const dialog = page.getByRole("dialog", { name: "Save to a class" });
+  await dialog.getByLabel("Which class?").selectOption({ label: `${CLASS_NAME}, grade 2` });
+  await dialog.getByRole("button", { name: "Save", exact: true }).click();
+  await page.goto("/#/learning/saved");
+  await expect(page.getByText("Maria")).toHaveCount(0);
 });
 
 test("check what I wrote: a name is refused by the server; a plan gets notes, not a score", async ({

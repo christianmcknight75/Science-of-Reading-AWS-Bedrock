@@ -34,6 +34,7 @@ class Settings(BaseSettings):
     guardrail_id: str = ""  # Bedrock Guardrail (PII + denied topics); empty = not attached yet
     guardrail_version: str = "DRAFT"
     rate_limit_per_minute: int = 6
+    daily_model_call_cap: int = 500  # DAILY_MODEL_CALL_CAP: Q&A turns off for the day when reached
     max_output_tokens: int = 900
     claim_check_max_tokens: int = 500
     plan_max_output_tokens: int = 3500  # a full lesson plan (BDA has about 20 sections)

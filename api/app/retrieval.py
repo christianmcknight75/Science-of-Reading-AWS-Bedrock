@@ -29,7 +29,8 @@ WITH base AS (
   WHERE (%(grade)s::text IS NULL OR rp.grade IS NULL OR rp.grade = %(grade)s::text)
     AND (%(topic)s::text IS NULL OR %(topic)s::text = ANY(s.topics))
     AND (rp.year IS NULL OR rp.year >= %(min_year)s
-         OR rp.source_type NOT IN ('study', 'meta_analysis') OR s.foundational_allow_list)
+         OR rp.source_type NOT IN ('study', 'meta_analysis', 'practice_article')
+         OR s.foundational_allow_list)
 )
 """
 _COLS = (

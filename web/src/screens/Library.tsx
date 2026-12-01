@@ -1,4 +1,4 @@
-import { Link } from "../app/router";
+import { AskLink } from "../components/AskLink";
 import { TopBar } from "../app/Shell";
 import { PageHero } from "../components/PageHero";
 import { Card } from "../components/ui";
@@ -51,13 +51,12 @@ export default function Library() {
             <Card as="div" interactive className="rh-rise flex h-full flex-col gap-2">
               <h2 className="font-heading text-lg font-bold tracking-[-0.01em]">{a.title}</h2>
               <p className="flex-1 text-muted">{a.blurb}</p>
-              <Link
-                to="/ask"
-                query={{ q: a.ask }}
+              <AskLink
+                text={a.ask}
                 className="inline-flex min-h-target items-center font-semibold text-primary underline"
               >
                 Ask about this
-              </Link>
+              </AskLink>
             </Card>
           </li>
         ))}

@@ -45,7 +45,8 @@ export default function PlanBuilder() {
   const [materials, setMaterials] = useState("");
   const [profiles, setProfiles] = useState<Profile[]>(["whole_class"]);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null); // a message from the server
+  const [fieldError, setFieldError] = useState<string | null>(null); // "pick a skill"
   const { byGrade } = useTopics();
 
   useEffect(() => {
@@ -61,8 +62,9 @@ export default function PlanBuilder() {
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+    setFieldError(null);
     if (!group && !skill.trim()) {
-      setError("Pick a skill or topic for this lesson.");
+      setFieldError("Pick a skill or topic for this lesson.");
       document.getElementById("plan-skill")?.focus();
       return;
     }
@@ -83,8 +85,9 @@ export default function PlanBuilder() {
       });
       navigate(`/plans/${plan.id}`);
     } catch (err) {
-      setError(apiMessage(err));
-      setBusy(false);
+      setError(apiMessage(err)); // shown above the button, whatever words it contains
+    } finally {
+      setBusy(false); // the button and the "looking" message come back after any failure
     }
   }
   const toggle = (p: Profile) =>
@@ -166,7 +169,7 @@ export default function PlanBuilder() {
                   ? "Leave it empty to use this class’s next topic."
                   : "For example: vowel teams ai and ay."
               }
-              error={error?.toLowerCase().includes("skill") ? error : undefined}
+              error={fieldError ?? undefined}
             >
               <input
                 id="plan-skill"
@@ -243,7 +246,7 @@ export default function PlanBuilder() {
               ))}
             </div>
           </fieldset>
-          {error && !error.toLowerCase().includes("skill") && <ErrorMessage>{error}</ErrorMessage>}
+          {error && <ErrorMessage>{error}</ErrorMessage>}
           <div className="flex items-center justify-end gap-3 border-t border-line pt-5">
             {busy && (
               <p role="status" className="text-sm text-muted">

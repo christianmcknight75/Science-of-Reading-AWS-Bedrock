@@ -45,8 +45,23 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const delay = () => sleep(window.__MOCK_DELAY__ ?? 900);
 
 // ---------------------------------------------------------------- sources (approved only)
-type Key = "wwcR2" | "wwcR3" | "wwcR4" | "nrp" | "rti" | "uk";
+type Key = "wwcR2" | "wwcR3" | "wwcR4" | "nrp" | "rti" | "uk" | "hiebert";
 const BANK: Record<Key, Omit<SourceOut, "n">> = {
+  hiebert: {
+    passage_id: "example_src_0096_a",
+    title: "Enhancing Opportunities for Decoding and Knowledge Building through Beginning Texts",
+    year: 2024,
+    source_type: "practice_article",
+    section: null,
+    page: "967",
+    passage_text:
+      "Interventions that included reading of both decodable and nondecodable texts had greater effects than interventions using only one of the text types. Teachers can use both kinds across a week.",
+    quote:
+      "interventions that included reading of both decodable and nondecodable texts had greater effects",
+    quote_only: true,
+    attribution:
+      "Hiebert, E. H. (2024). Enhancing Opportunities for Decoding and Knowledge Building through Beginning Texts. The Reading Teacher, 77(6), 965–974. https://doi.org/10.1002/trtr.2303. Licensed under CC BY-NC-ND.",
+  },
   wwcR2: {
     passage_id: "example_src_0011_a",
     title:
@@ -124,6 +139,7 @@ export const sources = (...keys: Key[]): SourceOut[] =>
 
 // ---------------------------------------------------------------- Ask
 const base = {
+  question: "",
   mixed: false,
   short_answer: "",
   research_says: [],
@@ -280,6 +296,11 @@ function answerFor(q: string): AskResult {
           text: "Text should be matched to the sounds students have already learned.",
           citations: [2],
         },
+        {
+          text: "\u201cinterventions that included reading of both decodable and nondecodable texts had greater effects\u201d (Hiebert, 2024)",
+          citations: [3],
+          quote_only: true,
+        },
       ],
       idea_for_class: [
         {
@@ -288,7 +309,7 @@ function answerFor(q: string): AskResult {
         },
       ],
       watch_out: null,
-      sources: sources("uk", "wwcR4"),
+      sources: sources("uk", "wwcR4", "hiebert"),
     };
   if (/(small group|struggl|intervention|behind|catch up)/.test(t))
     return {
@@ -330,7 +351,16 @@ export async function ask(req: AskRequest): Promise<AskResult> {
   await delay();
   if (/\b(unavailable-test)\b/i.test(req.question))
     throw new ApiError("Reading Helper Q&A is switched off right now.", 503);
-  return answerFor(req.question);
+  return { ...answerFor(req.question), question: redactNames(req.question) };
+}
+
+/** Mock stand-in for the server's redaction (the real one is Presidio): hides a first name that
+ * is followed by a verb, e.g. "Maria can't blend" -> "[PERSON] can't blend". */
+export function redactNames(text: string): string {
+  return text.replace(
+    /\b[A-Z][a-z]{2,}\b(?=\s+(?:in|is|can't|cannot|won't|has|doesn't|does|keeps|reads|struggles|guesses)\b)/g,
+    "[PERSON]",
+  );
 }
 
 // ---------------------------------------------------------------- Story

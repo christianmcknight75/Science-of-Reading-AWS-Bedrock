@@ -17,7 +17,7 @@ from .db import get_conn
 from .embedding import QueryEmbedder, get_query_embedder
 from .engine import Engine
 from .fake_llm import LocalFakeLLM
-from .llm import LLM, BedrockLLM
+from .llm import CALL_CAP, LLM, BedrockLLM
 from .ratelimit import RateLimiter
 from .redact import Redactor, get_redactor
 from .schemas import AnswerResponse, AskRequest
@@ -42,6 +42,7 @@ def get_llm(s: Annotated[Settings, Depends(get_settings)]) -> LLM:
         guardrail_id=s.guardrail_id,
         guardrail_version=s.guardrail_version,
         prompt_caching=modelconfig.prompt_caching(),
+        daily_cap=s.daily_model_call_cap,
     )
 
 
@@ -61,6 +62,11 @@ def guard(user: str, s: Settings) -> None:
     """Kill switch, then the per-user rate limit. Shared by every model-backed endpoint."""
     if not s.qa_enabled:
         raise HTTPException(503, "Reading Helper is switched off right now.")
+    if s.llm_mode != "fake" and CALL_CAP.reached(s.daily_model_call_cap):
+        raise HTTPException(
+            503,
+            "Reading Helper has reached its limit for today. Please try again tomorrow.",
+        )
     if not _limiter(s.rate_limit_per_minute).allow(user):
         raise HTTPException(429, "Too many requests. Please wait a minute and try again.")
 

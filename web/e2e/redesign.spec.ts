@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import {
+  askQuestion,
   expectNoHorizontalScroll,
   expectNoSeriousViolations,
   expectTargets,
@@ -14,6 +15,29 @@ async function buildActivity(page: Page) {
   await page.getByRole("button", { name: "Build the activity" }).click();
   await expect(page.getByRole("heading", { name: "Rain or Shine Sort" })).toBeVisible();
 }
+
+// Regression for the CI flake: the sample classes are stamped one after another and the list is
+// sorted newest first. On a fast machine they share one millisecond (stable order: Grade 2 first);
+// on a slow one the clock ticks between them and Kindergarten came first, so the default class built
+// "Sound Sort" instead of "Rain or Shine Sort". The order must not depend on the clock.
+test("the first class is the same however fast the machine is (clock ticks 1 ms per read)", async ({
+  page,
+}) => {
+  await fast(page);
+  await page.addInitScript(() => {
+    const Real = Date;
+    let tick = 0;
+    class Ticking extends Real {
+      constructor(...args: unknown[]) {
+        // @ts-expect-error forwarding the usual constructor arguments
+        super(...(args.length ? args : [Real.now() + tick++]));
+      }
+    }
+    window.Date = Ticking as unknown as DateConstructor;
+  });
+  await buildActivity(page);
+  await expect(page.getByLabel("1. Which class?")).toHaveValue("1");
+});
 
 test("voice input is hidden (not disabled) while the flag is off", async ({ page }) => {
   await fast(page);
@@ -92,7 +116,7 @@ test("guided picker works by keyboard alone", async ({ page }) => {
   ).toBeVisible();
   await page.getByRole("button", { name: /^How do I plan a/ }).focus();
   await page.keyboard.press("Enter");
-  await expect(page).toHaveURL(/#\/ask\?q=How\+do\+I\+plan/);
+  await expect(page).toHaveURL(/#\/ask\?r=[a-z0-9]+$/);
 });
 
 test("Finish setting up banner shows progress and links to set-up", async ({ page }) => {
@@ -314,4 +338,95 @@ test("new class: counts under 3 are saved as 'a few' and never shown as numbers"
   await expect(card).toContainText("A few readers");
   await expect(card).toContainText("A few english learners");
   await expect(card).not.toContainText(/\b[12] (readers|english learners)/i);
+});
+
+// ---- browser review fixes -----------------------------------------------------------------------
+test("a question with a name: the address, history and title never hold it; the page shows the redacted question", async ({
+  page,
+}) => {
+  await fast(page);
+  await page.goto("/#/");
+  const urls: string[] = [];
+  page.on("framenavigated", (f) => urls.push(f.url()));
+  await page.getByLabel("Or write your own question").fill("Maria in my class can't blend sounds");
+  await page.getByLabel("Or write your own question").press("Enter"); // Enter submits, not only the arrow
+  await expect(page).toHaveURL(/#\/ask\?r=[a-z0-9]+$/);
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("[PERSON] in my class");
+  await expect(page.getByText("Maria")).toHaveCount(0);
+  expect(await page.title()).not.toContain("Maria");
+  expect(page.url()).not.toMatch(/Maria|blend|class/i);
+  // nothing the browser keeps (history entries, session/local storage) holds the name
+  const kept = await page.evaluate(() =>
+    JSON.stringify([
+      window.history.length,
+      { ...window.localStorage },
+      { ...window.sessionStorage },
+      document.title,
+      location.href,
+    ]),
+  );
+  expect(kept).not.toContain("Maria");
+  for (const u of urls) expect(u).not.toContain("Maria");
+});
+
+test("an old link with ?q= is cleaned out of the address and not used", async ({ page }) => {
+  await fast(page);
+  await page.goto("/#/ask?q=Maria%20can't%20blend");
+  await expect(page.getByText(/questions are not kept in the address bar/)).toBeVisible();
+  await expect(page).toHaveURL(/#\/ask\?note=privacy$/);
+  await expect(page.getByText("Maria")).toHaveCount(0);
+});
+
+test("reloading an answer asks again instead of keeping the words", async ({ page }) => {
+  await fast(page);
+  await askQuestion(page, "How do I teach blending?");
+  await expect(page.getByRole("heading", { name: "Research says" })).toBeVisible();
+  await page.reload();
+  await expect(page.getByText(/questions are not kept in the address bar/)).toBeVisible();
+});
+
+test("the claims show once: a list with sources, and no repeated paragraph", async ({ page }) => {
+  await fast(page);
+  await askQuestion(page, "My kids know letter sounds but can't read words");
+  const claims = page.locator('[aria-labelledby="research-says"] ul > li');
+  const texts = await claims.allInnerTexts();
+  expect(texts.length).toBeGreaterThan(0);
+  expect(new Set(texts).size).toBe(texts.length);
+  // the short-answer paragraph (the same sentences) is not shown above the list
+  await expect(page.locator('[aria-labelledby="research-says"] > p')).toHaveCount(0);
+});
+
+test("a quote-only claim carries a short credit; the sources panel has the full one and a fair type", async ({
+  page,
+}) => {
+  await fast(page);
+  await askQuestion(page, "Are decodable books better");
+  const claim = page.locator('[aria-labelledby="research-says"] ul > li').last();
+  await expect(claim).toContainText("(Hiebert, 2024)");
+  await expect(claim).not.toContainText("The Reading Teacher");
+  await claim.getByRole("button", { name: /^Source 3:/ }).click();
+  const panel = page.getByRole("dialog", { name: "Sources" });
+  await expect(panel).toContainText("Full credit: Hiebert, E. H. (2024)");
+  await expect(panel).toContainText("practice article");
+  await expect(panel).not.toContainText("single study");
+});
+
+test("a refusal shows a refusal badge, not an evidence label", async ({ page }) => {
+  await fast(page);
+  await askQuestion(page, "How do I grow tomatoes");
+  await expect(page.getByTestId("refusal-badge")).toContainText("Not answered");
+  await expect(page.getByText("No research found")).toHaveCount(0);
+});
+
+test("lesson planner: a failed build shows the message and gives the button back", async ({
+  page,
+}) => {
+  await fast(page);
+  await page.goto("/#/plans/new");
+  await page.getByLabel("Skill or topic").fill("unsupported-topic");
+  const build = page.getByRole("button", { name: "Build this lesson" });
+  await build.click();
+  await expect(page.getByRole("alert")).toContainText("did not find research");
+  await expect(build).toBeEnabled();
+  await expect(page.getByText("Looking through the approved research…")).toHaveCount(0);
 });

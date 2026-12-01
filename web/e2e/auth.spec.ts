@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import {
   anon,
+  askQuestion,
   asAdmin,
   expectFooter,
   expectNoHorizontalScroll,
@@ -42,7 +43,7 @@ test("every app route needs sign-in, then returns you where you were going", asy
 
 test("signed-out visitors cannot reach any teacher screen", async ({ page }) => {
   await anon(page);
-  for (const h of ["#/", "#/ask?q=x", "#/training", "#/settings", "#/board", "#/admin"]) {
+  for (const h of ["#/", "#/ask?r=x", "#/training", "#/settings", "#/board", "#/admin"]) {
     await page.goto(`/${h}`);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Welcome back");
   }
@@ -237,11 +238,11 @@ test("mascot: decorative, on Home and empty states, never inside an answer", asy
   await expect(page.getByTestId("mascot")).toHaveCount(1);
   await expect(page.getByTestId("mascot")).toHaveAttribute("aria-hidden", "true");
 
-  await page.goto("/#/ask?q=How%20do%20I%20grow%20tomatoes");
-  await expect(page.getByTestId("evidence-label")).toContainText("No research found");
+  await askQuestion(page, "How do I grow tomatoes");
+  await expect(page.getByTestId("refusal-badge")).toContainText("Not answered");
   await expect(page.getByTestId("mascot")).toHaveCount(1);
 
-  await page.goto("/#/ask?q=My%20kids%20know%20letter%20sounds%20but%20can't%20read%20words");
+  await askQuestion(page, "My kids know letter sounds but can't read words");
   await expect(page.getByTestId("evidence-label")).toBeVisible();
   await expect(page.getByTestId("mascot")).toHaveCount(0);
   await page
