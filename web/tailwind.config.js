@@ -1,0 +1,48 @@
+/** @type {import('tailwindcss').Config} */
+export default {
+  content: ["./index.html", "./src/**/*.{ts,tsx}"],
+  theme: {
+    extend: {
+      colors: {
+        bg: "var(--color-bg)",
+        surface: "var(--color-surface)",
+        ink: "var(--color-ink)",
+        muted: "var(--color-muted)",
+        border: "var(--color-border)",
+        control: "var(--color-control-border)",
+        idea: "var(--color-idea)",
+        primary: { DEFAULT: "var(--color-primary)", hover: "var(--color-primary-hover)" },
+        highlight: "var(--color-highlight)",
+        warm: "var(--color-warm)",
+        "warm-2": "var(--color-warm-2)",
+        tint: "var(--color-tint)",
+        "tint-2": "var(--color-tint-2)",
+        "notice-bg": "var(--color-notice-bg)",
+        "notice-text": "var(--color-notice-text)",
+        "ink-soft": "var(--color-ink-soft)",
+        line: "var(--color-line)",
+        sky: { DEFAULT: "var(--color-sky)", ink: "var(--color-sky-ink)" },
+        butter: "var(--color-butter)",
+        amber: "var(--color-amber)",
+        coral: "var(--color-coral)",
+        ok: { DEFAULT: "var(--color-ok)", bg: "var(--color-ok-bg)" },
+        warn: { DEFAULT: "var(--color-warn)", bg: "var(--color-warn-bg)" },
+        info: { DEFAULT: "var(--color-info)", bg: "var(--color-info-bg)" },
+      },
+      borderRadius: {
+        hero: "var(--radius-hero)",
+        card: "var(--radius-card)",
+        row: "var(--radius-row)",
+        tile: "var(--radius-tile)",
+      },
+      boxShadow: {
+        card: "var(--shadow-card)",
+        lift: "var(--shadow-lift)",
+        float: "var(--shadow-float)",
+      },
+      fontFamily: { heading: ["var(--font-heading)"], body: ["var(--font-body)"] },
+      minHeight: { target: "var(--target-min)", classroom: "var(--target-classroom)" },
+      minWidth: { target: "var(--target-min)", classroom: "var(--target-classroom)" },
+    },
+  },
+};

@@ -1,0 +1,13 @@
+# Colours a teacher can give their helper (the mascot's body and the helper's name).
+# Each is checked in api/tests/test_settings.py: WCAG 2 contrast >= 4.5 and APCA >= Lc 60 against
+# white AND the sky banner, so the mascot never sits on a background of its own colour.
+# The mascot is only ever placed on white or sky (docs/design/DESIGN_RULES.md).
+backgrounds: {sky: "#A9DCFF", white: "#FFFFFF"}
+colors:
+  - {key: midnight, label: Midnight, hex: "#0B1033"}
+  - {key: pine, label: Pine, hex: "#14614A"}
+  - {key: plum, label: Plum, hex: "#6A3C9C"}
+  - {key: cinnamon, label: Cinnamon, hex: "#85400D"}
+  - {key: cobalt, label: Cobalt, hex: "#2032C4"}
+suggested_names: [Pip, Hoot, Sage, Olive, Scout, Professor]
+default_name: Wren

@@ -1,0 +1,201 @@
+"""Word export (python-docx). The BDA export follows the BDA template's headings, order and table
+layout; the gradual-release export follows "Lesson Plan Template 2". Every page carries the footer
+"Draft made with Reading Helper. Review before use." Research notes keep their [n] numbers and a
+Sources list closes the document, so nothing cited loses its source on paper.
+"""
+
+from __future__ import annotations
+
+import io
+from typing import Any
+
+from docx import Document
+from docx.document import Document as DocType
+from docx.oxml import OxmlElement
+from docx.oxml.ns import qn
+from docx.shared import Pt, RGBColor
+from docx.table import _Cell
+
+from . import lesson_templates as lt
+from .schemas import DISCLAIMER
+
+FOOTER = "Draft made with Reading Helper. Review before use."
+DOCX_TYPE = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+BAND_FILL = "D9E2F3"
+
+
+def _footer(doc: DocType) -> None:
+    for section in doc.sections:
+        p = section.footer.paragraphs[0]
+        p.text = FOOTER
+        for r in p.runs:
+            r.font.size = Pt(9)
+            r.font.color.rgb = RGBColor(0x4B, 0x53, 0x83)
+
+
+def _shade(cell: _Cell, fill: str) -> None:
+    pr = cell._tc.get_or_add_tcPr()
+    shd = OxmlElement("w:shd")
+    shd.set(qn("w:val"), "clear")
+    shd.set(qn("w:color"), "auto")
+    shd.set(qn("w:fill"), fill)
+    pr.append(shd)
+
+
+def _cite(numbers: list[int]) -> str:
+    return " " + "".join(f"[{n}]" for n in numbers) if numbers else ""
+
+
+class _Plan:
+    """The stored plan, reshaped for writing: text per section, research notes per section."""
+
+    def __init__(self, row: dict[str, Any], tpl: lt.Template) -> None:
+        self.row, self.tpl = row, tpl
+        c = row["content"]
+        self.texts = {s["id"]: s["text"] for s in c["sections"] if s["kind"] == "suggestion"}
+        self.research: dict[str | None, list[dict[str, Any]]] = {}
+        for s in c["sections"]:
+            if s["kind"] == "research":
+                self.research.setdefault(s["section_id"], []).append(s)
+        self.sources: list[dict[str, Any]] = c["sources"]
+        self.adaptations: list[dict[str, Any]] = c["adaptations"]
+
+
+def _lines(text: str) -> list[str]:
+    return [ln.strip().lstrip("-•* ").strip() for ln in text.splitlines() if ln.strip()]
+
+
+def _write(target: Any, plan: _Plan, ts: lt.TemplateSection, *, bullets: bool = True) -> None:
+    """Research notes for the section, then its text (bulleted when it is a list)."""
+    first = True
+
+    def para(style: str | None = None) -> Any:
+        nonlocal first
+        if first and hasattr(target, "paragraphs") and not target.paragraphs[-1].text:
+            first = False
+            return target.paragraphs[-1]
+        first = False
+        return target.add_paragraph(style=style) if style else target.add_paragraph()
+
+    for note in plan.research.get(ts.id, []):
+        p = para()
+        p.add_run("Research says: ").bold = True
+        p.add_run(note["text"] + _cite(note["citations"])).italic = True
+    lines = _lines(plan.texts.get(ts.id, ""))
+    for line in lines:
+        p = para("List Bullet" if bullets and ts.type == "list" and len(lines) > 1 else None)
+        p.add_run(line)
+    if first:
+        para()  # keep an empty box for the teacher to fill in
+
+
+def _adaptations_and_sources(doc: DocType, plan: _Plan) -> None:
+    if plan.adaptations:
+        doc.add_heading("Changes for your class", level=2)
+        for a in plan.adaptations:
+            p = doc.add_paragraph()
+            p.add_run(f"{a['label']}. ").bold = True
+            p.add_run(a["note"])
+            for ch in a["changes"]:
+                b = doc.add_paragraph(style="List Bullet")
+                b.add_run(f"{ch['type'].capitalize()}: ").bold = True
+                b.add_run(ch["text"] + (f" ({ch['note']})" if ch.get("note") else ""))
+    if plan.sources:
+        doc.add_heading("Sources", level=2)
+        for s in plan.sources:
+            page = f", page {s['page']}" if s.get("page") else ""
+            year = f" ({s['year']})" if s.get("year") else ""
+            doc.add_paragraph(f"[{s['n']}] {s['title']}{year}{page}")
+    note = doc.add_paragraph(DISCLAIMER)
+    for r in note.runs:
+        r.font.size = Pt(9)
+        r.italic = True
+
+
+# ------------------------------------------------------------------ BDA
+def _row_cell(table: Any, cols: int = 2) -> _Cell:
+    row = table.add_row()
+    merged: _Cell = row.cells[0].merge(row.cells[cols - 1]) if cols > 1 else row.cells[0]
+    return merged
+
+
+def _bda(doc: DocType, plan: _Plan) -> None:
+    doc.add_heading("BDA Lesson Plan Template", level=1)
+    table = doc.add_table(rows=0, cols=2)
+    table.style = "Table Grid"
+    sections = plan.tpl.sections
+    i = 0
+    while i < len(sections):
+        ts = sections[i]
+        half = ts.layout == "half"
+        if ts.group and not half:
+            cell = _row_cell(table)
+            cell.paragraphs[0].add_run(ts.group).bold = True
+            _shade(cell, BAND_FILL)
+        if half and i + 1 < len(sections) and sections[i + 1].layout == "half":
+            nxt = sections[i + 1]
+            head = table.add_row().cells
+            for cell, s in zip(head, (ts, nxt), strict=True):
+                cell.paragraphs[0].add_run(s.heading).bold = True
+                _shade(cell, BAND_FILL)
+            body = table.add_row().cells
+            for cell, s in zip(body, (ts, nxt), strict=True):
+                _write(cell, plan, s)
+            i += 2
+            continue
+        cell = _row_cell(table)
+        cell.paragraphs[0].add_run(f"{ts.heading}:").bold = True
+        _write(cell, plan, ts)
+        i += 1
+    lead = plan.research.get(None, [])
+    if lead:
+        doc.add_heading("Research behind this lesson", level=2)
+        for note in lead:
+            p = doc.add_paragraph()
+            p.add_run(note["text"] + _cite(note["citations"])).italic = True
+
+
+# ------------------------------------------------------------------ gradual release (Template 2)
+def _gradual(doc: DocType, plan: _Plan) -> None:
+    doc.add_heading("Lesson Plan Template", level=1)
+    doc.add_paragraph("Teacher Name: ____________________    Date: ____________")
+    p = doc.add_paragraph()
+    p.add_run("LESSON TITLE: ").bold = True
+    p.add_run(plan.row["title"])
+    for ts in plan.tpl.sections:
+        h = doc.add_paragraph()
+        h.add_run(ts.heading + (":" if ts.id in ("standard", "audience") else "")).bold = True
+        _write(doc, plan, ts)
+    lead = plan.research.get(None, [])
+    if lead:
+        doc.add_paragraph().add_run("Research behind this lesson").bold = True
+        for note in lead:
+            doc.add_paragraph().add_run(note["text"] + _cite(note["citations"])).italic = True
+
+
+# ------------------------------------------------------------------ simple (intervention, phonics)
+def _simple(doc: DocType, plan: _Plan) -> None:
+    doc.add_heading(plan.row["title"], level=1)
+    doc.add_paragraph(f"{plan.tpl.name}. About {plan.row['minutes']} minutes.")
+    for ts in plan.tpl.sections:
+        doc.add_heading(ts.heading + (f" ({ts.minutes} min)" if ts.minutes else ""), level=2)
+        _write(doc, plan, ts)
+    lead = plan.research.get(None, [])
+    if lead:
+        doc.add_heading("Research behind this lesson", level=2)
+        for note in lead:
+            doc.add_paragraph().add_run(note["text"] + _cite(note["citations"])).italic = True
+
+
+def build_docx(row: dict[str, Any]) -> bytes:
+    tpl = lt.get(row["template_id"])
+    if tpl is None:
+        raise ValueError("unknown template")
+    plan = _Plan(row, tpl)
+    doc = Document()
+    {"bda": _bda, "gradual_release": _gradual, "simple": _simple}[tpl.export](doc, plan)
+    _adaptations_and_sources(doc, plan)
+    _footer(doc)
+    buf = io.BytesIO()
+    doc.save(buf)
+    return buf.getvalue()

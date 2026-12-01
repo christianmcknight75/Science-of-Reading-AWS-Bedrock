@@ -1,0 +1,61 @@
+# Model IDs for the Reading Helper. Code reads these; nothing else may hard-code a model ID.
+# Source of truth for what is allowed: the Hub's IAM permissions boundary `StorefrontModelBoundary`
+# (allows only anthropic.claude-haiku-5-5 and anthropic.claude-sonnet-4-5-20250929-v1:0; no embedding
+# model). The org SCP (id withheld) currently blocks both (see docs/OPEN_QUESTIONS.md #15).
+# Any value can be overridden with its env var.
+region: us-east-2
+
+models:
+  generation:                 # writes the answer
+    id: us.anthropic.claude-sonnet-4-5-20250929-v1:0
+    env_override: GENERATION_MODEL_ID
+  claim_check:                # verifier: is each claim supported by its passage?
+    id: us.anthropic.claude-sonnet-4-5-20250929-v1:0
+    env_override: CLAIM_CHECK_MODEL_ID
+  intended_fast:              # NOT used yet. Switch generation/claim_check to this once the SCP allows it
+    id: us.anthropic.claude-haiku-5-5
+    env_override: FAST_MODEL_ID
+  embeddings:                 # runs locally (no Bedrock embedding model is approved)
+    provider: local
+    id: BAAI/bge-small-en-v1.5
+    env_override: EMBEDDING_MODEL_ID
+    dimensions: 384           # changing it means a migration and re-embedding everything
+    query_prefix: "Represent this sentence for searching relevant passages: "
+
+# ---------------------------------------------------------------------------------------------
+# Hub-subscribed set (storefront check 2026-11-30, region us-east-1). NOT USED until
+# MODEL_SET=hub_target AND the Hub confirms access (docs/OPEN_QUESTIONS.md #15, docs/BEDROCK_SWITCH.md).
+# Ids are never guessed: they come from environment variables, filled in from `make bedrock-check`.
+#   BEDROCK_GENERATION_MODEL_ID    Claude Sonnet 4.5 (writes answers, lesson plans, stories)
+#   BEDROCK_CLAIM_CHECK_MODEL_ID   Claude Haiku 5.5 (claim check)
+#   BEDROCK_BACKUP_CHECK_MODEL_ID  Claude Haiku 4.5 (backup claim check)
+#   BEDROCK_REGION                 default below
+# The backup is used only when `use_backup_claim_check` is true (or BEDROCK_USE_BACKUP_CHECK=true).
+# Each time it is used, a warning is logged. There is never a silent fallback.
+# Claude Sonnet 5.5 shows "Not available" on the storefront, so it is not in this set.
+# ---------------------------------------------------------------------------------------------
+hub_target:
+  region_env: BEDROCK_REGION
+  default_region: us-east-1
+  use_backup_claim_check: false
+  use_backup_env: BEDROCK_USE_BACKUP_CHECK
+  models:
+    generation:               # writes answers, lesson plans and stories
+      name: Claude Sonnet 4.5
+      id_env: BEDROCK_GENERATION_MODEL_ID
+      subscribed_model_id: anthropic.claude-sonnet-4-5-20250929-v1:0
+    claim_check:              # verifier: is each claim supported by its passage?
+      name: Claude Haiku 5.5
+      id_env: BEDROCK_CLAIM_CHECK_MODEL_ID
+      subscribed_model_id: anthropic.claude-haiku-5-5
+    backup_claim_check:       # only when use_backup_claim_check is on
+      name: Claude Haiku 4.5
+      id_env: BEDROCK_BACKUP_CHECK_MODEL_ID
+      subscribed_model_id: anthropic.claude-haiku-4-5-20251001-v1:0
+    decodability:             # reserved: the decodability checker is plain code today (no model)
+      name: Claude Haiku 5.5
+      id_env: BEDROCK_CLAIM_CHECK_MODEL_ID
+
+# Prompt caching for the fixed system prompt (Bedrock Converse `cachePoint`). OFF by default: not every
+# model supports it and the prompt must be long enough. Turn on with PROMPT_CACHING=true after a test.
+prompt_caching: false
