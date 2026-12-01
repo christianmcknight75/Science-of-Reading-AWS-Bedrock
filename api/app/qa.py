@@ -1,13 +1,21 @@
-"""POST /api/ask: the Q&A endpoint. Off until QA_ENABLED=true (kill switch)."""
+"""POST /api/ask and POST /api/ask-stream: Q&A endpoints.
+
+Off until QA_ENABLED=true (kill switch).
+"""
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+import asyncio
+import json
+import logging
+from collections.abc import AsyncIterator, Iterator
 from functools import lru_cache
 from typing import Annotated, Any
 
 import psycopg
 from fastapi import APIRouter, Depends, HTTPException
+from fastapi.responses import StreamingResponse
+from psycopg.rows import dict_row
 
 from . import modelconfig
 from .activity_log import record
@@ -23,6 +31,8 @@ from .ratelimit import RateLimiter
 from .redact import Redactor, get_redactor
 from .schemas import AnswerResponse, AskRequest
 from .style import style_of
+
+log = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api")
 
@@ -109,3 +119,101 @@ def ask(
     record(conn, user, "question", text=redactor.redact(req.question))  # counts only
     conn.commit()
     return answer
+
+
+@router.post("/ask-stream")
+async def ask_stream(
+    req: AskRequest,
+    user: Annotated[str, Depends(require_user)],
+    s: Annotated[Settings, Depends(get_settings)],
+    embedder: Annotated[QueryEmbedder, Depends(get_embedder)],
+    redactor: Annotated[Redactor, Depends(get_redact)],
+) -> StreamingResponse:
+    """Server-sent events stream: progress events then the final answer.
+
+    Progress events: {"type": "progress", "stage": "...", "message": "..."}
+    Result:          {"type": "result",   "result": <AnswerResponse as dict>}
+    Error:           {"type": "error",    "message": "...", "status": <int>}
+    """
+    # Guard with in-process counter (no DB conn in async context; DB-backed cap is incremented
+    # inside the engine thread via cap_fn).
+    guard(user, s)
+
+    q: asyncio.Queue[dict[str, Any]] = asyncio.Queue()
+    loop = asyncio.get_running_loop()
+
+    def _progress_cb(stage: str, message: str) -> None:
+        loop.call_soon_threadsafe(
+            q.put_nowait, {"type": "progress", "stage": stage, "message": message}
+        )
+
+    def _run_engine() -> None:
+        try:
+            with psycopg.connect(s.database_url, row_factory=dict_row) as tc:
+                if s.llm_mode == "fake":
+                    if s.auth_mode == "cognito":
+                        loop.call_soon_threadsafe(
+                            q.put_nowait,
+                            {
+                                "type": "error",
+                                "message": "The fake model is for local development only.",
+                                "status": 503,
+                            },
+                        )
+                        return
+                    llm: LLM = LocalFakeLLM()
+                else:
+                    cap_fn = lambda n: DB_CALL_CAP.take(tc, n)  # noqa: E731
+                    llm = BedrockLLM(
+                        region=modelconfig.region(),
+                        profile=s.aws_profile,
+                        guardrail_id=s.guardrail_id,
+                        guardrail_version=s.guardrail_version,
+                        prompt_caching=modelconfig.prompt_caching(),
+                        daily_cap=s.daily_model_call_cap,
+                        cap_fn=cap_fn,
+                    )
+                engine = Engine(tc, llm, embedder, redactor, s, style=style_of(tc, user))
+                answer = engine.ask(req, progress_cb=_progress_cb)
+                record(tc, user, "question", text=redactor.redact(req.question))
+                tc.commit()
+                loop.call_soon_threadsafe(
+                    q.put_nowait, {"type": "result", "result": answer.model_dump()}
+                )
+        except Exception:
+            log.exception("ask-stream engine error")
+            loop.call_soon_threadsafe(
+                q.put_nowait,
+                {
+                    "type": "error",
+                    "message": "Something went wrong. Please try again.",
+                    "status": 500,
+                },
+            )
+
+    async def _generate() -> AsyncIterator[str]:
+        task = asyncio.create_task(asyncio.to_thread(_run_engine))
+        while True:
+            try:
+                event = await asyncio.wait_for(q.get(), timeout=90.0)
+            except TimeoutError:
+                yield 'data: {"type":"error","message":"That took too long. Try again."}\n\n'
+                task.cancel()
+                return
+            yield f"data: {json.dumps(event)}\n\n"
+            if event.get("type") in ("result", "error"):
+                break
+        try:
+            await task
+        except Exception as exc:  # noqa: BLE001
+            log.debug("ask-stream task cleanup: %s", exc)
+
+    return StreamingResponse(
+        _generate(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "X-Accel-Buffering": "no",
+            "Connection": "keep-alive",
+        },
+    )

@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useReducer, useRef, useState } from "react";
 import {
-  ask,
+  ApiError,
+  askStream,
   getLibraryTopics,
   OFFER,
   sendFeedback,
@@ -28,19 +29,43 @@ import {
   LinkButton,
 } from "../components/ui";
 import { finishAsk, pendingText, savedAnswer } from "../lib/pendingAsk";
-import { useAsync } from "../lib/useAsync";
 
-export function LoadingState() {
+export function LoadingState({ stages }: { stages?: string[] }) {
+  const steps = stages?.length
+    ? stages
+    : ["Reading your question", "Searching the research library"];
+  const prefersReduced =
+    typeof window !== "undefined" &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   return (
     <div
       role="status"
-      className="rh-card flex flex-col items-center gap-3 rounded-card bg-surface p-8 text-center"
+      aria-live="polite"
+      className="rh-card flex flex-col items-start gap-4 rounded-card bg-surface p-8"
     >
-      <Mascot state="thinking" size={120} />
-      <p className="font-heading text-xl font-bold">Looking through the approved research</p>
-      <p className="max-w-xl text-muted">
-        We check every sentence against a source before we show it. This usually takes a few
-        seconds.
+      <Mascot state="thinking" size={80} />
+      <ul className="flex flex-col gap-2">
+        {steps.map((msg, i) => {
+          const isLast = i === steps.length - 1;
+          return (
+            <li key={msg} className="flex items-center gap-2 text-[15px]">
+              {isLast ? (
+                <span
+                  aria-hidden="true"
+                  className={`inline-block h-4 w-4 shrink-0 rounded-full border-2 border-primary border-t-transparent ${
+                    prefersReduced ? "" : "animate-spin"
+                  }`}
+                />
+              ) : (
+                <Icon name="check" className="h-4 w-4 shrink-0 text-ok" />
+              )}
+              <span className={isLast ? "font-semibold" : "text-muted"}>{msg}</span>
+            </li>
+          );
+        })}
+      </ul>
+      <p className="text-sm text-muted">
+        Every sentence is checked against a source before it's shown.
       </p>
     </div>
   );
@@ -340,29 +365,104 @@ export function AnswerBody({ a, q }: { a: AskResult; q: string }) {
   );
 }
 
+type AskState =
+  | { phase: "idle" }
+  | { phase: "loading"; stages: string[] }
+  | { phase: "error"; message: string; stages: string[] }
+  | { phase: "done"; data: AskResult };
+
+type AskAction =
+  | { type: "start" }
+  | { type: "progress"; message: string }
+  | { type: "done"; data: AskResult }
+  | { type: "error"; message: string }
+  | { type: "reset" };
+
+function askReducer(state: AskState, action: AskAction): AskState {
+  switch (action.type) {
+    case "start":
+      return { phase: "loading", stages: [] };
+    case "progress":
+      if (state.phase !== "loading") return state;
+      return { ...state, stages: [...state.stages, action.message] };
+    case "done":
+      return { phase: "done", data: action.data };
+    case "error":
+      return {
+        phase: "error",
+        message: action.message,
+        stages: state.phase === "loading" ? state.stages : [],
+      };
+    case "reset":
+      return { phase: "idle" };
+  }
+}
+
 export default function Answer() {
   const { query } = useLocation();
   const rid = query.get("r") ?? "";
-  // An old link or bookmark with the question in the address: remove the words from the address
-  // and history right away, and do not use them.
   const legacy = query.has("q");
   useEffect(() => {
     if (legacy) window.location.replace("#/ask?note=privacy");
   }, [legacy]);
+
   const text = rid ? pendingText(rid) : null;
   const cached = rid ? savedAnswer(rid) : null;
   const known = !legacy && (text !== null || cached !== null);
-  const { data, error, loading, retry } = useAsync(
-    () => {
-      if (cached) return Promise.resolve(cached);
-      if (text === null) return Promise.reject(new Error("empty"));
-      return ask({ question: text }).then((a) => {
-        finishAsk(rid, a); // the typed words are dropped; only the server's redacted question stays
-        return a;
+
+  const [state, dispatch] = useReducer(askReducer, { phase: "idle" });
+  // tick increments when the teacher hits "Try again"
+  const [tick, setTick] = useState(0);
+  const abortRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    if (!known) return;
+    if (cached) {
+      dispatch({ type: "done", data: cached });
+      return;
+    }
+    if (text === null) {
+      dispatch({ type: "error", message: "Please ask a question." });
+      return;
+    }
+
+    dispatch({ type: "start" });
+    const ctrl = new AbortController();
+    abortRef.current = ctrl;
+
+    askStream(
+      { question: text },
+      (_, message) => dispatch({ type: "progress", message }),
+      ctrl.signal,
+    )
+      .then((a) => {
+        finishAsk(rid, a);
+        dispatch({ type: "done", data: a });
+      })
+      .catch((e: unknown) => {
+        if (e instanceof DOMException && e.name === "AbortError") return;
+        dispatch({
+          type: "error",
+          message:
+            e instanceof ApiError
+              ? e.message
+              : "Something went wrong. Please try again in a moment.",
+        });
       });
-    },
-    known ? rid : "",
-  );
+
+    return () => {
+      ctrl.abort();
+    };
+  }, [known, rid, tick]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const loading = state.phase === "loading";
+  const error = state.phase === "error" ? state.message : null;
+  const data = state.phase === "done" ? state.data : null;
+  const stages = state.phase === "loading" ? state.stages : [];
+  const retry = () => {
+    dispatch({ type: "reset" });
+    setTick((t) => t + 1);
+  };
 
   return (
     <>
@@ -388,12 +488,12 @@ export default function Answer() {
         {known && loading && (
           <>
             <PageHero eyebrow="Your question" title="Looking through the research" />
-            <LoadingState />
+            <LoadingState stages={stages} />
           </>
         )}
         {known && error && (
           <>
-            <PageHero eyebrow="Your question" title="I could not get an answer yet" />
+            <PageHero eyebrow="Your question" title="I could not get an answer" />
             <ErrorMessage onRetry={retry}>{error}</ErrorMessage>
           </>
         )}

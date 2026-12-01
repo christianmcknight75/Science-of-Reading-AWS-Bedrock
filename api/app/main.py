@@ -1,10 +1,15 @@
-"""Reading Helper API. Phase 0: health check only."""
+"""Reading Helper API."""
 
+from typing import Any
+
+import psycopg
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from psycopg.rows import dict_row
 
+from . import modelconfig
 from .accounts import router as accounts_router
 from .activities import router as activities_router
 from .activity import router as activity_router
@@ -49,8 +54,37 @@ app.include_router(speech_router)
 
 
 @app.get("/health")
-def health() -> dict[str, str]:
-    return {"status": "ok"}
+def health() -> dict[str, Any]:
+    """Check database, library (passage count), and model config. No AWS calls."""
+    s = get_settings()
+    import logging
+
+    _hlog = logging.getLogger(__name__)
+
+    db_ok = False
+    passage_count = 0
+    try:
+        with psycopg.connect(s.database_url, connect_timeout=3, row_factory=dict_row) as c:
+            row = c.execute("SELECT COUNT(*) AS n FROM passages").fetchone()
+            passage_count = int(row["n"]) if row else 0
+            db_ok = True
+    except Exception as exc:  # noqa: BLE001
+        _hlog.debug("health db check failed: %s", exc)
+
+    gen_model = ""
+    check_model = ""
+    try:
+        gen_model = modelconfig.model_id("generation")
+        check_model = modelconfig.model_id("claim_check")
+    except Exception as exc:  # noqa: BLE001
+        _hlog.debug("health model config failed: %s", exc)
+
+    return {
+        "status": "ok" if (db_ok and passage_count > 0) else "degraded",
+        "db": "ok" if db_ok else "error",
+        "library": {"passages": passage_count, "ok": passage_count > 0},
+        "models": {"generation": gen_model, "claim_check": check_model},
+    }
 
 
 @app.exception_handler(RequestValidationError)

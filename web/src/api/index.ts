@@ -4,7 +4,7 @@ import * as real from "./client";
 import * as mock from "./mock";
 
 export * from "./types";
-import type { StoryRequest } from "./types";
+import type { AskRequest, AskResult, StoryRequest } from "./types";
 
 export const API_MODE: "mock" | "real" = import.meta.env.VITE_API_MODE === "real" ? "real" : "mock";
 export const IS_MOCK = API_MODE === "mock";
@@ -16,6 +16,26 @@ import * as mockMore from "./mockMore";
 const impl = IS_MOCK ? mock : real;
 const auth = IS_MOCK ? mockAuth : real;
 export const ask = impl.ask;
+
+/** Stream the answer with live progress events. In example mode the stages are simulated. */
+export const askStream: (
+  req: AskRequest,
+  onProgress: (stage: string, message: string) => void,
+  signal?: AbortSignal,
+) => Promise<AskResult> = IS_MOCK
+  ? async (req, onProgress) => {
+      const pause = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+      onProgress("routing", "Reading your question");
+      await pause(150);
+      onProgress("searching", "Searching the research library");
+      await pause(300);
+      onProgress("writing", "Writing the answer");
+      await pause(350);
+      onProgress("checking", "Checking every claim against its source");
+      await pause(150);
+      return mock.ask(req);
+    }
+  : real.askStream;
 export const makeStory = IS_MOCK
   ? (req: StoryRequest) => mockGroups.storyForGroup(req, mock.makeStory)
   : real.makeStory;

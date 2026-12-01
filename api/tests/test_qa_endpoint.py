@@ -1,7 +1,8 @@
-"""Kill switch, auth and rate limit on POST /api/ask (fake model and fake database)."""
+"""Kill switch, auth and rate limit on POST /api/ask and POST /api/ask-stream."""
 
 from __future__ import annotations
 
+import json
 from collections.abc import Iterator
 from typing import Any
 
@@ -86,3 +87,49 @@ def test_rejects_empty_and_oversized_questions(monkeypatch: pytest.MonkeyPatch) 
     c = client(monkeypatch, qa_enabled=True)
     assert c.post("/api/ask", json={"question": ""}).status_code == 422
     assert c.post("/api/ask", json={"question": "x" * 1001}).status_code == 422
+
+
+# ---------------------------------------------------------------- /api/ask-stream (SSE)
+
+
+def _stream_events(c: TestClient, body: dict[str, Any]) -> list[dict[str, Any]]:
+    """Collect all SSE events from /api/ask-stream into a list."""
+    events: list[dict[str, Any]] = []
+    with c.stream("POST", "/api/ask-stream", json=body) as r:
+        assert r.status_code == 200
+        for line in r.iter_lines():
+            if line.startswith("data: "):
+                events.append(json.loads(line[6:]))
+    return events
+
+
+def test_stream_kill_switch_returns_503(monkeypatch: pytest.MonkeyPatch) -> None:
+    assert (
+        client(monkeypatch, qa_enabled=False).post("/api/ask-stream", json=BODY).status_code == 503
+    )
+
+
+def test_stream_returns_sse_content_type(monkeypatch: pytest.MonkeyPatch) -> None:
+    c = client(monkeypatch, qa_enabled=True)
+    with c.stream("POST", "/api/ask-stream", json=BODY) as r:
+        assert r.status_code == 200
+        assert "text/event-stream" in r.headers["content-type"]
+
+
+def test_stream_delivers_progress_then_result(monkeypatch: pytest.MonkeyPatch) -> None:
+    c = client(monkeypatch, qa_enabled=True)
+    events = _stream_events(c, BODY)
+    progress = [e for e in events if e.get("type") == "progress"]
+    results = [e for e in events if e.get("type") == "result"]
+    assert len(progress) >= 1, "expected at least one progress event"
+    assert len(results) == 1, "expected exactly one result event"
+    assert results[0]["result"]["kind"] == "answer"
+    # progress events come before the result
+    assert events.index(progress[0]) < events.index(results[0])
+
+
+def test_stream_result_has_disclaimer(monkeypatch: pytest.MonkeyPatch) -> None:
+    c = client(monkeypatch, qa_enabled=True)
+    events = _stream_events(c, BODY)
+    result = next(e for e in events if e.get("type") == "result")
+    assert result["result"]["disclaimer"]

@@ -96,10 +96,93 @@ async function request<T>(
       window.dispatchEvent(new Event("rh-signed-out"));
     }
     if (r.status === 404) msg = "This part of Reading Helper is not ready yet.";
+    if (r.status === 429) msg = "Too many requests. Wait a moment and try again.";
+    if (r.status === 503 && msg.includes("Something went wrong"))
+      msg = "Reading Helper can't reach its research service right now. Try again in a moment.";
     throw new ApiError(msg, r.status);
   }
   if (r.status === 204) return undefined as T;
   return (await r.json()) as T;
+}
+
+/** Stream the answer with live progress events. Calls onProgress at each pipeline stage.
+ *  Throws ApiError on failure (including network errors and server errors). */
+export async function askStream(
+  req: AskRequest,
+  onProgress: (stage: string, message: string) => void,
+  signal?: AbortSignal,
+): Promise<AskResult> {
+  const token = getToken();
+  let r: Response;
+  try {
+    r = await fetch(`${API_URL}/api/ask-stream`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: JSON.stringify(req),
+      signal,
+    });
+  } catch (e) {
+    if (e instanceof DOMException && e.name === "AbortError") throw e;
+    throw new ApiError(
+      "We could not reach Reading Helper. Check your connection and try again.",
+      0,
+    );
+  }
+
+  if (!r.ok) {
+    let msg = `Something went wrong (${r.status}).`;
+    try {
+      const j = await r.json();
+      if (typeof j.detail === "string") msg = j.detail;
+    } catch {
+      /* keep default */
+    }
+    if (r.status === 401 && token) {
+      clearToken();
+      window.dispatchEvent(new Event("rh-signed-out"));
+    }
+    if (r.status === 429) msg = "Too many requests. Wait a moment and try again.";
+    if (r.status === 503 && msg.includes("Something went wrong"))
+      msg = "Reading Helper can't reach its research service right now. Try again in a moment.";
+    throw new ApiError(msg, r.status);
+  }
+
+  const reader = r.body!.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+
+    buffer += decoder.decode(value, { stream: true });
+    const lines = buffer.split("\n");
+    buffer = lines.pop() ?? "";
+
+    for (const line of lines) {
+      if (!line.startsWith("data: ")) continue;
+      let event: { type: string; stage?: string; message?: string; result?: AskResult; status?: number };
+      try {
+        event = JSON.parse(line.slice(6));
+      } catch {
+        continue;
+      }
+
+      if (event.type === "progress" && event.stage && event.message) {
+        onProgress(event.stage, event.message);
+      } else if (event.type === "result" && event.result) {
+        return event.result;
+      } else if (event.type === "error") {
+        const msg = event.message ?? "Something went wrong. Please try again.";
+        throw new ApiError(msg, event.status ?? 500);
+      }
+    }
+  }
+
+  throw new ApiError("Answer stream ended unexpectedly. Please try again.", 0);
 }
 
 // Built: api/app/qa.py. 503 = kill switch, 429 = rate limit (message is teacher-ready).

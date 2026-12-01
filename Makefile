@@ -97,7 +97,11 @@ _launch:
 	bash -c 'cd web && VITE_API_MODE=real VITE_API_URL=http://localhost:8001 \
 	  npm run dev -- --port 5173 --strictPort >> ../$(RUN_DIR)/web.log 2>&1 &'
 	sleep 2
-	@printf '\n  Reading Helper is running: http://localhost:5173\n  Logs: $(RUN_DIR)/api.log  $(RUN_DIR)/web.log\n  To stop: make stop\n\n'
+	@printf '\n  Reading Helper is running: http://localhost:5173\n'
+	@-curl -sf http://localhost:8001/health 2>/dev/null \
+	  | python3 -c "import sys,json; d=json.load(sys.stdin); p=d['library']['passages']; g=(d['models']['generation'] or 'not configured').split('.')[-1][:40]; print(f'  Library: {p} passages  |  Model: {g}  |  Cap: $(DAILY_MODEL_CALL_CAP) calls/day')" 2>/dev/null \
+	  || printf '  Tip: run  aws sso login --profile sor-dev  if the API did not start.\n'
+	@printf '  Logs: $(RUN_DIR)/api.log  $(RUN_DIR)/web.log\n  To stop: make stop\n\n'
 
 # Research library for teammates: approved, retrievable sources + passages + embeddings -> data/local/library.sql
 # (gitignored; licensed text, repo is public: never commit). Import needs: docker compose up -d db && make migrate

@@ -58,7 +58,7 @@ class MemStore:
 
 
 def make(polly: FakePolly, store: MemStore | None = None, **settings: Any) -> TestClient:
-    s = Settings(auth_mode="dev", **settings)
+    s = Settings(**{"auth_mode": "dev", "llm_mode": "bedrock", **settings})
     app.dependency_overrides[get_settings] = lambda: s
     app.dependency_overrides[speech.get_polly] = lambda: polly
     the_store = store or MemStore()

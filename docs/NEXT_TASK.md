@@ -1,3 +1,42 @@
+## Polish log (2026-12-02)
+
+**Branch:** `polish/production-feel` (from `main` after merging fix/make-demo + overnight-2026-12-01)
+
+| # | Task | Status | Commit | Notes |
+|---|---|---|---|---|
+| 1 | Finish open branch work (start/stop, disclaimer, library date, Polly voice, admin profile) | Done | f909363 | All subtasks A-C completed in prior commit |
+| 2 | Answers feel fast (SSE streaming, live progress stages, LoadingState) | Done | pending | `/api/ask-stream` SSE, 4 stages, `LoadingState` with spinner |
+| 3 | Errors a teacher can understand | Done | pending | OfflineBanner, friendly 503/429/credential messages, stream timeout |
+| 7 | Health: DB, library count, model settings (no AWS calls) | Done | pending | `/health` returns passages count + model IDs |
+| 4 | Visual and interaction polish | In progress | — | — |
+| 5 | Answer page quality | Not started | — | — |
+| 6 | Lesson plan polish | Not started | — | — |
+| 8 | Content wording sweep | Not started | — | — |
+| 9 | Live checks with real models | Needs Viktoriia | — | Needs `aws sso login --profile sor-dev` |
+| 9b | Best models available | Needs Viktoriia | — | Same: needs AWS |
+| 9c | Spending alarm | Needs Viktoriia | — | Steps below |
+| 9d | Real web address (CDK) | In progress | — | `cdk synth` target; deploy steps for Viktoriia |
+| 10 | Docs update | Not started | — | — |
+| 11 | Pull request | Not started | — | — |
+
+### Needs Viktoriia
+- **Task 9** — Run `aws sso login --profile sor-dev`, then `make live-check` (15 questions, ~$2-5)
+- **Task 9b** — After logging in, `make bedrock-check` to list available models, then `make live-check` with alternate models
+- **Task 9c** — Spending alarm steps (see below)
+- **Task 9d** — After `cdk synth` passes: run `cdk deploy` with the steps listed in `infra/README.md`
+
+#### Task 9c: Spending alarm (exact steps for Viktoriia)
+1. Go to AWS Console → Budgets (search "Budgets" in the top bar)
+2. Click "Create budget" → "Use a template" → "Zero spend budget" or "Monthly cost budget"
+3. Choose "Monthly cost budget", click Next
+4. Set budget amount: **$100** for the first alert, repeat for $250 and $500
+5. Under "Alert thresholds", add alerts at 100% of budgeted amount
+6. Email: `viktoriia.lavrentiv@usm.edu`
+7. Repeat for $250 and $500 budgets
+8. Alternative (one command): `aws budgets create-budget --account-id <ACCOUNT_ID> --budget '{"BudgetName":"sor-100","BudgetLimit":{"Amount":"100","Unit":"USD"},"TimeUnit":"MONTHLY","BudgetType":"COST"}' --notifications-with-subscribers '[{"Notification":{"NotificationType":"ACTUAL","ComparisonOperator":"GREATER_THAN","Threshold":100},"Subscribers":[{"SubscriptionType":"EMAIL","Address":"viktoriia.lavrentiv@usm.edu"}]}]'`
+
+---
+
 ## Overnight log (2026-12-01)
 
 **Branch:** `viktoriia/overnight-2026-12-01` (stacked on `viktoriia/bedrock-hub`, PR #10)

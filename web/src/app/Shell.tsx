@@ -12,6 +12,31 @@ import { ClassSwitcher } from "../components/ClassSwitcher";
 import { UserMenu } from "../components/UserMenu";
 import { useCurrentClass } from "../lib/currentClass";
 
+function OfflineBanner() {
+  const [offline, setOffline] = useState(!navigator.onLine);
+  useEffect(() => {
+    const on = () => setOffline(false);
+    const off = () => setOffline(true);
+    window.addEventListener("online", on);
+    window.addEventListener("offline", off);
+    return () => {
+      window.removeEventListener("online", on);
+      window.removeEventListener("offline", off);
+    };
+  }, []);
+  if (!offline) return null;
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      className="no-print flex items-center gap-2 rounded-row bg-warn-bg px-4 py-2 text-sm font-semibold text-warn"
+    >
+      <Icon name="alert" className="h-4 w-4 shrink-0" />
+      No internet connection. Your question is saved — you can try again when you're back online.
+    </div>
+  );
+}
+
 function formatDate(iso: string) {
   const d = new Date(`${iso}T12:00:00`);
   return Number.isNaN(d.getTime())
@@ -241,6 +266,7 @@ export function Shell({
             tabIndex={-1}
             className="mx-auto flex w-full max-w-[1180px] flex-1 flex-col gap-[14px] outline-none"
           >
+            <OfflineBanner />
             {IS_MOCK && (
               <p
                 role="note"
