@@ -18,7 +18,7 @@ from .db import get_conn
 from .embedding import QueryEmbedder, get_query_embedder
 from .engine import Engine
 from .fake_llm import LocalFakeLLM
-from .llm import CALL_CAP, LLM, BedrockLLM
+from .llm import CALL_CAP, LLM, BedrockLLM, DailyCapReached
 from .ratelimit import RateLimiter
 from .redact import Redactor, get_redactor
 from .schemas import AnswerResponse, AskRequest
@@ -81,14 +81,10 @@ def guard(
             if conn is not None:
                 DB_CALL_CAP.check(conn, s.daily_model_call_cap)
             elif CALL_CAP.reached(s.daily_model_call_cap):
-                raise HTTPException(
-                    503,
-                    "Reading Helper has reached its limit for today. Please try again tomorrow.",
-                )
-        except HTTPException:
-            raise
-        except Exception as err:
-            # DailyCapReached from DB_CALL_CAP.check
+                raise DailyCapReached("daily model call cap reached")
+        except DailyCapReached as err:
+            # Only the cap itself becomes this message; a database error must surface as an error,
+            # not be mistaken for "limit reached".
             raise HTTPException(
                 503,
                 "Reading Helper has reached its limit for today. Please try again tomorrow.",

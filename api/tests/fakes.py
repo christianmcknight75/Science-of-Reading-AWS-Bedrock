@@ -109,6 +109,7 @@ class FakeConn:
         self.commits = 0
         self.feedback: list[Any] = []
         self.known_ids: set[int] = {1}
+        self.model_calls = 0  # stands in for today's row in daily_model_calls; new per FakeConn
 
     def execute(self, sql: str, params: Any = None) -> Cursor:
         if "INSERT INTO query_log" in sql and "'feedback'" in sql:
@@ -124,6 +125,11 @@ class FakeConn:
             self.activity = getattr(self, "activity", [])
             self.activity.append(params)
             return Cursor([])
+        if "SELECT calls FROM daily_model_calls" in sql:
+            return Cursor([{"calls": self.model_calls}] if self.model_calls else [])
+        if "INSERT INTO daily_model_calls" in sql:
+            self.model_calls += 1
+            return Cursor([{"calls": self.model_calls}])
         if "FROM teacher_settings" in sql:
             return Cursor([])
         if "FROM myths" in sql:
