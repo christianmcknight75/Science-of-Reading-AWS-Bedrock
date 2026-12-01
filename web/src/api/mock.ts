@@ -25,7 +25,7 @@ import {
 } from "./types";
 
 export const MOCK_DISCLAIMER =
-  "Reading Helper offers research-based ideas for teachers. It is advice only. It does not evaluate you, your students, or any program.";
+  "Reading Helper gives research-based ideas. It doesn't evaluate teachers or students, and it never stores student names or work.";
 export const MOCK_OFFER =
   "I can help with research on phonemic awareness, phonics and decoding, fluency, vocabulary, comprehension, and supporting struggling readers in kindergarten through 3rd grade.";
 export const MOCK_CONTENT_DATE = "2026-11-20";

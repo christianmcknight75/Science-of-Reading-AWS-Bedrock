@@ -8,6 +8,8 @@ export interface Settings {
   readAloud: boolean; // read answers aloud automatically
   soundHints: boolean; // show a sound hint with letters ("m" as in moon)
   reduceMotion: boolean;
+  voice: "Ruth" | "Joanna" | "Matthew"; // natural voice for "Listen to this answer"
+  speechRate: 0.9 | 1 | 1.1; // playback speed of the natural voice
 }
 
 export const DEFAULTS: Settings = {
@@ -18,6 +20,8 @@ export const DEFAULTS: Settings = {
   readAloud: false,
   soundHints: true,
   reduceMotion: false,
+  voice: "Ruth",
+  speechRate: 1,
 };
 
 const KEY = "rh-settings";

@@ -100,3 +100,20 @@ def library_topics(
     q: Annotated[str | None, Query(max_length=300)] = None,
 ) -> list[LibraryTopic]:
     return rank(embedder, q)
+
+
+class ResearchUpdated(BaseModel):
+    research_updated: str | None  # ISO date of the newest approved source, or None
+
+
+@router.get("/library/updated", response_model=ResearchUpdated)
+def research_updated(
+    conn: Annotated[psycopg.Connection[dict[str, Any]], Depends(conn_dep)],
+) -> ResearchUpdated:
+    """When the research library last changed, for the footer. Public: it is only a date."""
+    row = conn.execute(
+        "SELECT max(approved_at) AS d FROM sources WHERE status = 'approved'"
+    ).fetchone()
+    return ResearchUpdated(
+        research_updated=row["d"].date().isoformat() if row and row["d"] else None
+    )

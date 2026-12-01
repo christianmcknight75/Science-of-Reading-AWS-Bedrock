@@ -194,7 +194,7 @@ export function AnswerBody({ a, q }: { a: AskResult; q: string }) {
         title={q ? `“${q}”` : "Your answer"}
         actions={
           <>
-            <ReadAloud text={speech} label="Listen to this answer" />
+            <ReadAloud text={speech} label="Listen to this answer" natural />
             <SaveToGroup
               kind="answer"
               title={q.length > 100 ? `${q.slice(0, 97)}…` : q}

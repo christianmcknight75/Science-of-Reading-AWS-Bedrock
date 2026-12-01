@@ -493,7 +493,7 @@ export default function Plan({ id }: { id: number }) {
             )}
           </div>
           <p className="px-1 text-sm text-muted">
-            Steps marked “Our suggestion” are ideas, not research findings. {plan.disclaimer}
+            Steps marked “Our suggestion” are ideas, not research findings.
           </p>
         </div>
 

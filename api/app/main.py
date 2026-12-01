@@ -21,6 +21,7 @@ from .me import router as me_router
 from .plans import router as plans_router
 from .qa import router as qa_router
 from .school_templates import router as templates_router
+from .speech import router as speech_router
 
 app = FastAPI(title="Reading Helper API", version="0.1.0")
 app.add_middleware(
@@ -44,6 +45,7 @@ app.include_router(behaviors_router)
 app.include_router(activities_router)
 app.include_router(templates_router)
 app.include_router(activity_router)
+app.include_router(speech_router)
 
 
 @app.get("/health")

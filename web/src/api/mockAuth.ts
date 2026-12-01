@@ -131,6 +131,18 @@ export async function getMe(): Promise<Me> {
   if (!u) throw new ApiError("Please sign in.", 401);
   return toMe(u);
 }
+export async function updateMyProfile(b: { name: string; district: string }): Promise<Me> {
+  await delay();
+  const t = getToken();
+  const all = users();
+  const u = all.find((x) => `mock.${x.user_id}` === t);
+  if (!u) throw new ApiError("Please sign in.", 401);
+  if (u.role !== "admin") throw new ApiError("Administrator access is needed for this.", 403);
+  u.name = b.name.trim();
+  u.district = b.district.trim();
+  write(USERS, all);
+  return toMe(u);
+}
 export async function signOutApi(): Promise<void> {
   clearToken();
 }

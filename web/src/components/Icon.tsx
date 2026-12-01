@@ -4,6 +4,8 @@ const PATHS: Record<string, string> = {
   cap: "M2 9l10-5 10 5-10 5L2 9Zm4 3.5V17c0 1.5 3 3 6 3s6-1.5 6-3v-4.5",
   speaker: "M4 9v6h4l5 4V5L8 9H4Zm12 0a4 4 0 0 1 0 6m2.5-9a8 8 0 0 1 0 12",
   stop: "M7 7h10v10H7z",
+  play: "M8 5v14l11-7L8 5Z",
+  pause: "M8 5v14M16 5v14",
   print: "M7 9V3h10v6M7 17H4v-7h16v7h-3M7 14h10v7H7z",
   board: "M3 4h18v12H3zM8 20h8M12 16v4",
   check: "M4 12l5 5L20 6",

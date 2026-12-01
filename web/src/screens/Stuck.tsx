@@ -14,7 +14,7 @@ import {
   LinkButton,
 } from "../components/ui";
 
-// Symptom chips: each fills in an example word-and-what-was-said that you can change to the real words.
+// Symptom chips: each fills in a starting word-and-what-was-said that you can change to the real words.
 const SYMPTOMS: { label: string; pair: MistakePair }[] = [
   { label: "Guesses from pictures", pair: { word: "pony", said: "horse" } },
   { label: "Skips word endings", pair: { word: "jumped", said: "jump" } },
@@ -89,7 +89,7 @@ export default function Stuck() {
               What happened
             </h2>
             <p className="mt-1 text-sm text-muted">
-              Change the example to the real word and what the child said. No names needed.
+              Change the words to the real word and what the child said. No names needed.
             </p>
             <form
               className="mt-4 flex flex-col gap-4"

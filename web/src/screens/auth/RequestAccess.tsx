@@ -94,8 +94,9 @@ export default function RequestAccess() {
         Request access
       </PageTitle>
       <p className="text-lg text-muted">
-        Reading Helper is invite only during the pilot. Tell us where you teach and an administrator
-        at your district will review it. You’ll get an email with a link to set your password.
+        Reading Helper is available by invitation. Ask your district to request access. Tell us
+        where you teach and an administrator at your district will review it. You’ll get an email
+        with a link to set your password.
       </p>
       <p
         role="note"
@@ -214,10 +215,6 @@ export default function RequestAccess() {
           </span>
         </div>
       </form>
-      <p className="border-t border-line pt-3 text-xs text-muted">
-        Advisory only. Reading Helper never stores student names, scores or work, and does not
-        evaluate teachers. Requests are reviewed by a district administrator.
-      </p>
     </div>
   );
 }

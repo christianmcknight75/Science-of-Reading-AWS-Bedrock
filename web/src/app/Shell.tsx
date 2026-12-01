@@ -1,5 +1,5 @@
-import type { ReactNode } from "react";
-import { CONTENT_LAST_UPDATED, DISCLAIMER, IS_MOCK } from "../api";
+import { useEffect, useState, type ReactNode } from "react";
+import { DISCLAIMER, getResearchUpdated, IS_MOCK } from "../api";
 import { GroupMarker } from "../components/GroupMarker";
 import { Icon } from "../components/Icon";
 import { Mascot } from "../components/Mascot";
@@ -19,18 +19,32 @@ function formatDate(iso: string) {
     : d.toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
 }
 
+/** Date of the newest approved source, from the API. null (or a failed call) hides the line. */
+function useResearchUpdated(): string | null {
+  const [date, setDate] = useState<string | null>(null);
+  useEffect(() => {
+    let live = true;
+    getResearchUpdated().then(
+      (d) => live && setDate(d),
+      () => undefined,
+    );
+    return () => {
+      live = false;
+    };
+  }, []);
+  return date;
+}
+
 export function Footer({ compact = false }: { compact?: boolean }) {
+  const updated = useResearchUpdated();
   return (
-    <footer className={compact ? "px-4 py-3" : "px-1 py-4"}>
-      <div className="flex flex-col gap-2">
-        <p className="rounded-row bg-warn-bg p-3 text-sm text-warn" data-testid="disclaimer">
-          <strong>Advice only.</strong> {DISCLAIMER}
+    <footer className={`${compact ? "px-4 py-3" : "px-1 py-4"} text-sm text-muted`}>
+      <p data-testid="disclaimer">{DISCLAIMER}</p>
+      {updated && (
+        <p className="mt-1" data-testid="research-updated">
+          Research library updated <time dateTime={updated}>{formatDate(updated)}</time>
         </p>
-        <p className="text-sm text-muted">
-          Content last updated:{" "}
-          <time dateTime={CONTENT_LAST_UPDATED}>{formatDate(CONTENT_LAST_UPDATED)}</time>
-        </p>
-      </div>
+      )}
     </footer>
   );
 }

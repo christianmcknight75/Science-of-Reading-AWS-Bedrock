@@ -95,7 +95,7 @@ function ReviewForm({ source, onDone }: { source: Source; onDone: () => void }) 
       )}
       <div>
         <label htmlFor="license" className="block font-semibold">
-          2. License (for example cc-by)
+          2. License (such as cc-by)
         </label>
         <input
           id="license"

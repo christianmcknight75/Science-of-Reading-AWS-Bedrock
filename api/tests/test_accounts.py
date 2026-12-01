@@ -476,3 +476,33 @@ def test_the_jwks_endpoint_serves_the_key_that_verifies_tokens(client: TestClien
 def test_create_admin_refuses_a_short_password(db: Any) -> None:
     with pytest.raises(ValueError, match="at least"):
         create_admin(db, email="a@b.org", name="A", district="D", password="short")
+
+
+def test_an_admin_can_change_their_own_name_and_district_only(client: TestClient) -> None:
+    admin = bearer(client)
+    r = client.put(
+        "/api/auth/me/profile",
+        json={"name": " Viktoriia L ", "district": "Mississippi Department of Education"},
+        headers=admin,
+    )
+    assert r.status_code == 200, r.text
+    assert r.json()["name"] == "Viktoriia L"
+    assert r.json()["district"] == "Mississippi Department of Education"
+    assert r.json()["email"] == ADMIN_EMAIL and r.json()["role"] == "admin"
+    assert client.get("/api/auth/me", headers=admin).json()["district"].startswith("Mississippi")
+    assert (
+        client.put(
+            "/api/auth/me/profile", json={"name": " ", "district": "D"}, headers=admin
+        ).status_code
+        == 422
+    )
+
+
+def test_a_teacher_cannot_use_the_profile_endpoint(client: TestClient) -> None:
+    onboard(client)
+    teacher = bearer(client, "teacher@school.example")
+    r = client.put("/api/auth/me/profile", json={"name": "X", "district": "Y"}, headers=teacher)
+    assert r.status_code == 403
+    assert (
+        client.put("/api/auth/me/profile", json={"name": "X", "district": "Y"}).status_code == 401
+    )

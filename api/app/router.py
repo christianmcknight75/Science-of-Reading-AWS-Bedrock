@@ -87,7 +87,7 @@ def route(question: str) -> Route:
         return Route(
             "clarify",
             "too_short",
-            "Could you say a little more? For example: 'How do I teach blending to "
+            "Could you say a little more? You could ask: 'How do I teach blending to "
             "kindergartners?'",
         )
     if _TIER.search(q):

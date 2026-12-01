@@ -190,7 +190,7 @@ export default function NewGroup({ id }: { id?: number }) {
               <Field
                 id="class-schedule"
                 label="When do you teach them? (optional)"
-                hint="For example Reading 9:15–10:30."
+                hint="Such as Reading 9:15–10:30."
               >
                 <input
                   id="class-schedule"

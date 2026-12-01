@@ -35,11 +35,11 @@ import {
 } from "./types";
 
 const DISCLAIMER =
-  "Reading Helper offers research-based ideas for teachers. It is advice only. It does not evaluate you, your students, or any program.";
+  "Reading Helper gives research-based ideas. It doesn't evaluate teachers or students, and it never stores student names or work.";
 const NOTE = "Same grade-level standard, adapted instruction. Follow each student's own plan.";
 const IEP_NOTE = "Check with the IEP team.";
 const NAME_MESSAGE =
-  "Please leave out names of children, schools and people. Describe the group instead, for example 'Tier 2 group'.";
+  "Please leave out names of children, schools and people. Describe the group instead, such as 'Tier 2 group'.";
 const delay = () => new Promise((r) => setTimeout(r, window.__MOCK_DELAY__ === 0 ? 0 : 250));
 
 // ---------------------------------------------------------------- grade topics (mirror of config/grade_topics.yaml)

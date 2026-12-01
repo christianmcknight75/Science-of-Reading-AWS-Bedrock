@@ -76,6 +76,11 @@ export { HELPER_COLORS } from "./mockMore";
 export const signIn = auth.signIn;
 export const signOutApi = auth.signOutApi;
 export const getMe = auth.getMe;
+/** Natural voice audio. Example mode has none, so listening uses the browser voice. */
+export const getSpeech: (text: string, voice: string) => Promise<Blob> = IS_MOCK
+  ? () => Promise.reject(new Error("no natural voice here"))
+  : real.getSpeech;
+export const updateMyProfile = auth.updateMyProfile;
 export const acceptInvite = auth.acceptInvite;
 export const requestAccess = auth.requestAccess;
 export const listAccessRequests = auth.listAccessRequests;
@@ -84,8 +89,11 @@ export const denyAccessRequest = auth.denyAccessRequest;
 export { MOCK_ACCOUNTS } from "./mockAuth";
 export { clearToken, getToken, setToken } from "./session";
 
-export const DISCLAIMER = mock.MOCK_DISCLAIMER; // same wording as api/app/schemas.py DISCLAIMER
+/** The one disclaimer, shown the same way everywhere. Same wording as api/app/schemas.py DISCLAIMER. */
+export const DISCLAIMER = mock.MOCK_DISCLAIMER;
 export const OFFER = mock.MOCK_OFFER;
-/** Footer date. In real mode set VITE_CONTENT_LAST_UPDATED at build time (ISO date). */
-export const CONTENT_LAST_UPDATED: string =
-  import.meta.env.VITE_CONTENT_LAST_UPDATED ?? mock.MOCK_CONTENT_DATE;
+/** Footer date: "Research library updated <date>". Real mode asks the API (newest approved source);
+ *  mock mode uses a fixed date. null hides the line. */
+export const getResearchUpdated: () => Promise<string | null> = IS_MOCK
+  ? async () => mock.MOCK_CONTENT_DATE
+  : real.getResearchUpdated;

@@ -1,19 +1,21 @@
-# Reading Helper — Showcase Script
+# Presenting Reading Helper
 
-5-minute demo for the Mississippi Department of Education.
+A 5-minute walk-through for the Mississippi Department of Education.
 
 ## Before you start
 
 **Real models (Bedrock):**
 1. `aws sso login --profile sor-dev`
-2. `DEMO_PASSWORD=<a 12-char password> make demo`
-3. Wait for "Demo running: http://localhost:5175"
+2. `make start`
+3. Wait for "Reading Helper is running: http://localhost:5173"
 
-**Fake model (no AWS needed — for local testing):**
-1. `DEMO_PASSWORD=<a 12-char password> make demo-fake`
-2. Wait for "Demo running: http://localhost:5175"
+**Stand-in model (no AWS needed, for practice runs):**
+1. `make start-practice`
+2. Wait for the same line.
 
-Sign in with `demo@reading-helper.test` / the password you set.
+Sign in with your own administrator or teacher account. Make the first admin with
+`python -m app.users create-admin` (see `README.md`). Before you present, open Settings and check
+your name, district and the voice you want for "Listen to this answer".
 
 ---
 
@@ -96,29 +98,31 @@ From the plan page, click **Open class board**.
 ## If something breaks
 
 **API is slow or returns errors:**
-1. Check `.demo/api.log` for error messages.
-2. If Bedrock is timing out, switch to example mode:
-   - Stop the demo: `make demo-stop`
-   - Restart with the fake model: `DEMO_PASSWORD=<pw> make demo-fake`
-   - Tell the audience: "While we wait for the cloud connection, I'll show you how it looks with the same interface and pre-loaded answers."
+1. Check `.run/api.log` for error messages.
+2. If Bedrock is timing out, restart with the stand-in model:
+   - `make stop`
+   - `make start-practice`
+   - Tell the audience: "While we wait for the cloud connection, this is the same interface with stand-in answers."
 
 **Web app does not load:**
-1. Check `.demo/web.log`.
-2. Try `npm run dev -- --port 5175` manually from the `web/` directory.
+1. Check `.run/web.log`.
+2. Try `npm run dev -- --port 5173` manually from the `web/` directory.
 
-**Sign-in fails:**
-- Password comes from the `DEMO_PASSWORD` env var you set when running `make demo` or `make demo-fake`.
-- If you forgot it, re-run with a new password — the seed is idempotent and will update the hash.
+**Sign-in fails:** check the email and password of your own account. An administrator can approve
+a new person under Admin > Access requests.
 
-**Stop everything:** `make demo-stop`
+**The natural voice is silent:** "Listen to this answer" falls back to the best voice your browser
+has. In practice mode the natural voice is always off.
+
+**Stop everything:** `make stop`
 
 ---
 
-## After the demo
+## After the presentation
 
 ```
-make demo-stop
+make stop
 ```
 
-The demo account (`demo@reading-helper.test`) and its data stay in the local database until you
-reset it. No AWS resources are created or modified by the demo command.
+No AWS resources are created or modified by `make start`; it only calls Bedrock (answers) and
+Polly (the natural voice) with the Hub-approved account.

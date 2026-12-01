@@ -3,7 +3,7 @@ name: Structured phonics routine
 description: A generic explicit-phonics lesson. Review, new concept, guided practice, word work, connected text and dictation.
 export: simple
 sections:
-  - {id: concept, heading: "Phonics concept", type: short_text, help: "The sound-spelling pattern for today, for example 'ee as in feet'."}
+  - {id: concept, heading: "Phonics concept", type: short_text, help: "The sound-spelling pattern for today, such as 'ee as in feet'."}
   - {id: objective, heading: "Objective", type: objective, role: [objective],
      help: "What students will read or spell by the end, and how well."}
   - {id: standard, heading: "Standard", type: standards, role: [standard], help: "The standard this lesson teaches."}
@@ -14,10 +14,10 @@ sections:
   - {id: guided_practice, heading: "Guided practice", type: list, minutes: 5, role: [guided], research_slot: true,
      help: "Students read and spell words with you. Give feedback right away."}
   - {id: word_work, heading: "Word work", type: list, minutes: 5,
-     help: "Build, read and spell words that use the new pattern (for example with letter tiles). Include a few tricky words."}
+     help: "Build, read and spell words that use the new pattern (such as with letter tiles). Include a few tricky words."}
   - {id: connected_text, heading: "Connected text", type: list, minutes: 7, role: [independent],
      help: "Students read a short decodable text that uses the taught patterns."}
   - {id: dictation, heading: "Dictation", type: list, minutes: 5, role: [formative],
      help: "Say words and a short sentence for students to write. Check each word with the group."}
   - {id: extension, heading: "Early finishers", type: short_text, role: [early_finishers],
-     help: "What a student does if they finish first, for example writing a new sentence with a pattern word."}
+     help: "What a student does if they finish first, such as writing a new sentence with a pattern word."}

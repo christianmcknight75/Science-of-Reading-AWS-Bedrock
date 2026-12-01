@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { markActivityPresented, type ClassActivity } from "../api";
+import { DISCLAIMER, markActivityPresented, type ClassActivity } from "../api";
 import { Link, PageTitle, navigate, useLocation } from "../app/router";
 import { useSettings } from "../app/settings";
 import { useSpeech } from "../app/speech";
@@ -407,10 +407,7 @@ export function BoardView({ id }: { id: number }) {
           </button>
         </div>
       </div>
-      <p className="px-6 pb-3 text-xs text-[#B9C2F0]">
-        Advisory only. This tool does not evaluate teachers or students, and stores no student
-        information.
-      </p>
+      <p className="px-6 pb-3 text-xs text-[#B9C2F0]">{DISCLAIMER}</p>
     </BoardShell>
   );
 }

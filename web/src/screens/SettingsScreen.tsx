@@ -3,6 +3,11 @@ import { useSettings, type Settings } from "../app/settings";
 import { Badge, Card } from "../components/ui";
 import { RadioChips } from "../components/RadioChips";
 import { ReadAloud } from "../components/ReadAloud";
+import { useState } from "react";
+import { updateMyProfile } from "../api";
+import { useAuth } from "../app/auth";
+import { VOICES } from "../app/speech";
+import { Button } from "../components/ui";
 
 function Switch({
   id,
@@ -40,6 +45,70 @@ function Switch({
   );
 }
 
+function ProfileCard() {
+  const { user, adopt } = useAuth();
+  const [name, setName] = useState(user?.name ?? "");
+  const [district, setDistrict] = useState(user?.district ?? "");
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  if (!user || user.role !== "admin") return null;
+  async function save(e: React.FormEvent) {
+    e.preventDefault();
+    if (!name.trim() || !district.trim()) {
+      setMsg({ ok: false, text: "Enter your name and your district." });
+      return;
+    }
+    setBusy(true);
+    setMsg(null);
+    try {
+      adopt(await updateMyProfile({ name: name.trim(), district: district.trim() }));
+      setMsg({ ok: true, text: "Saved." });
+    } catch (err) {
+      setMsg({ ok: false, text: err instanceof Error ? err.message : "Could not save." });
+    } finally {
+      setBusy(false);
+    }
+  }
+  const field =
+    "mt-1 min-h-target w-full rounded-lg border border-control bg-surface px-3 text-ink";
+  return (
+    <Card aria-labelledby="profile">
+      <h2 id="profile" className="mb-3 font-heading text-xl font-semibold">
+        Your name and district
+      </h2>
+      <form onSubmit={save} className="flex flex-col gap-3" noValidate>
+        <label className="font-semibold">
+          Name
+          <input
+            className={field}
+            value={name}
+            maxLength={120}
+            autoComplete="name"
+            onChange={(e) => setName(e.target.value)}
+          />
+        </label>
+        <label className="font-semibold">
+          District
+          <input
+            className={field}
+            value={district}
+            maxLength={120}
+            onChange={(e) => setDistrict(e.target.value)}
+          />
+        </label>
+        <div className="flex flex-wrap items-center gap-3">
+          <Button type="submit" variant="primary" disabled={busy}>
+            {busy ? "Saving…" : "Save"}
+          </Button>
+          <span role="status" className={msg?.ok ? "text-info" : "text-danger"}>
+            {msg?.text}
+          </span>
+        </div>
+      </form>
+    </Card>
+  );
+}
+
 export default function SettingsScreen() {
   const { settings: s, set } = useSettings();
   const preview =
@@ -53,6 +122,7 @@ export default function SettingsScreen() {
       </p>
       <div className="mt-5 grid gap-5 lg:grid-cols-2">
         <div className="flex flex-col gap-5">
+          <ProfileCard />
           <Card aria-labelledby="look">
             <h2 id="look" className="mb-3 font-heading text-xl font-semibold">
               How it looks
@@ -130,8 +200,18 @@ export default function SettingsScreen() {
                 onChange={(v) => set("reduceMotion", v)}
               />
             </div>
+            <div className="mt-4">
+              <RadioChips<Settings["voice"]>
+                legend="Voice for “Listen to this answer”"
+                name="voice"
+                value={s.voice}
+                onChange={(v) => set("voice", v)}
+                options={VOICES.map((v) => ({ value: v.value, label: `${v.label}, ${v.note}` }))}
+              />
+            </div>
             <p className="mt-3 text-sm text-muted">
-              Read aloud uses your device&apos;s own voice. Nothing you hear is sent anywhere.
+              A natural voice reads whole answers. The answer text, never names, is sent to make the
+              audio. If the natural voice is not available, your device&apos;s own voice is used.
             </p>
           </Card>
         </div>
@@ -142,7 +222,7 @@ export default function SettingsScreen() {
           <Badge>Research says</Badge>
           <p className="mt-3 text-lg">{preview}</p>
           <div className="mt-4">
-            <ReadAloud text={preview} label="Read aloud" />
+            <ReadAloud text={preview} label="Read aloud" natural />
           </div>
         </Card>
       </div>

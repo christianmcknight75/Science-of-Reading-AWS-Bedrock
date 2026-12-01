@@ -337,6 +337,38 @@ def me(user: Annotated[dict[str, Any], Depends(current_user)]) -> Me:
     return _me(user)
 
 
+class ProfileIn(BaseModel):
+    name: str = Field(min_length=1, max_length=120)
+    district: str = Field(min_length=1, max_length=120)
+
+    @field_validator("name", "district")
+    @classmethod
+    def _trim(cls, v: str) -> str:
+        v = v.strip()
+        if not v:
+            raise ValueError("required")
+        return v
+
+
+@router.put("/api/auth/me/profile", response_model=Me)
+def update_my_profile(
+    body: ProfileIn,
+    user: Annotated[dict[str, Any], Depends(current_user)],
+    conn: Conn,
+) -> Me:
+    """An administrator changes their own name and district. Nobody else's, and no other field."""
+    if user["role"] != "admin":
+        raise HTTPException(403, "Administrator access is needed for this.")
+    row = conn.execute(
+        """UPDATE users SET name = %s, district = %s WHERE user_id::text = %s
+           RETURNING user_id::text AS user_id, name, email, district, role, status""",
+        (body.name, body.district, user["user_id"]),
+    ).fetchone()
+    if row is None:
+        raise HTTPException(404, "Account not found.")
+    return _me(row)
+
+
 # ------------------------------------------------------------------ admin endpoints
 def _set_audit(conn: Conn, actor: str, reason: str) -> None:
     conn.execute(

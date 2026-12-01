@@ -167,7 +167,7 @@ export default function PlanBuilder() {
               hint={
                 group
                   ? "Leave it empty to use this class’s next topic."
-                  : "For example: vowel teams ai and ay."
+                  : "Such as vowel teams ai and ay."
               }
               error={fieldError ?? undefined}
             >

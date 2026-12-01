@@ -196,7 +196,32 @@ export const signOutApi = async () => {
     clearToken();
   }
 };
+/** MP3 of the answer text from the natural voice (Amazon Polly). Throws when it is not available. */
+export async function getSpeech(text: string, voice: string): Promise<Blob> {
+  const token = getToken();
+  let r: Response;
+  try {
+    r = await fetch(`${API_URL}/api/speech`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: JSON.stringify({ text, voice }),
+    });
+  } catch {
+    throw new ApiError("We could not reach the natural voice.", 0);
+  }
+  if (!r.ok) throw new ApiError("The natural voice is not available right now.", r.status);
+  return r.blob();
+}
 export const getMe = () => request<Me>("GET", "/api/auth/me");
+export const updateMyProfile = (b: { name: string; district: string }) =>
+  request<Me>("PUT", "/api/auth/me/profile", b);
+export const getResearchUpdated = () =>
+  request<{ research_updated: string | null }>("GET", "/api/library/updated").then(
+    (r) => r.research_updated,
+  );
 export const acceptInvite = (email: string, invite_code: string, password: string) =>
   keep(request<SignInResult>("POST", "/api/auth/accept-invite", { email, invite_code, password }));
 export const requestAccess = (b: RequestAccessBody) =>

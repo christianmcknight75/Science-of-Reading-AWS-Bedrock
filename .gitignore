@@ -43,5 +43,5 @@ playwright-report
 .DS_Store
 evals/reports/
 
-# local demo launcher state (PIDs, logs)
-.demo/
+# local launcher state (PIDs, logs)
+.run/

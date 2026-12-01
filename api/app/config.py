@@ -46,6 +46,16 @@ class Settings(BaseSettings):
     # grade; otherwise the engine returns no_research rather than answering from general text.
     norms_gate_enabled: bool = True
 
+    # Natural voice for "Listen to this answer" (Amazon Polly, POST /api/speech). Audio is cached by
+    # text hash; the cap counts characters actually sent to Polly (cache hits are free).
+    speech_enabled: bool = True
+    polly_region: str = "us-east-1"
+    polly_engines: str = "generative,neural"  # tried in this order
+    daily_speech_char_cap: int = (
+        100_000  # DAILY_SPEECH_CHAR_CAP (generative Polly is about $30 per million characters)
+    )
+    speech_rate_per_minute: int = 12
+
 
 def get_settings() -> Settings:
     return Settings()
