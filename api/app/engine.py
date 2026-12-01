@@ -17,10 +17,10 @@ import psycopg
 
 from . import modelconfig, myths, retrieval
 from .config import Settings
-from .norms import is_norm_question, passages_satisfy_norms_gate
 from .embedding import QueryEmbedder
 from .evidence import CitedPassage, EvidenceResult, evidence_result
 from .llm import LLM, LLMError
+from .norms import is_norm_question, passages_satisfy_norms_gate
 from .prompt import ANSWER_TOOL, SYSTEM, build_answer_prompt
 from .redact import Redactor
 from .router import route
@@ -189,8 +189,7 @@ class Engine:
         system = system_with_style(SYSTEM, self.style)
         if strict_quotes:
             system = (
-                system
-                + "\n\nIMPORTANT: At least one passage is marked quote_only=\"true\". "
+                system + '\n\nIMPORTANT: At least one passage is marked quote_only="true". '
                 "For every such passage you cite, you MUST copy the exact words from the "
                 "passage into the quote field — do not paraphrase, summarize, or abbreviate."
             )

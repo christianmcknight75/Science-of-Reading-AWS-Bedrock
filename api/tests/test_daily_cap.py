@@ -2,23 +2,21 @@
 
 from __future__ import annotations
 
-from datetime import date
-
 import pytest
 
 from app.daily_cap import DB_CALL_CAP, DatabaseDailyCallCap, init_schema
 from app.llm import DailyCapReached
-from tests.dbfix import db, session  # noqa: F401  (fixtures)
-from tests.dbfix import Session
-
+from tests.dbfix import Session, db, session  # noqa: F401  (fixtures)
 
 # ------------------------------------------------------------------ unit (no DB needed)
+
 
 def test_singleton_is_a_database_daily_call_cap() -> None:
     assert isinstance(DB_CALL_CAP, DatabaseDailyCallCap)
 
 
 # ------------------------------------------------------------------ integration (real DB)
+
 
 @pytest.fixture(autouse=True)
 def _ensure_table(db):  # type: ignore[no-untyped-def]
@@ -61,9 +59,7 @@ def test_check_does_not_raise_below_cap(db) -> None:  # type: ignore[no-untyped-
 def test_check_raises_at_cap(db) -> None:  # type: ignore[no-untyped-def]
     for _ in range(3):
         DB_CALL_CAP.take(db, cap=5)
-    db.execute(
-        "UPDATE daily_model_calls SET calls = 5 WHERE day = CURRENT_DATE"
-    )
+    db.execute("UPDATE daily_model_calls SET calls = 5 WHERE day = CURRENT_DATE")
     db.commit()
     with pytest.raises(DailyCapReached):
         DB_CALL_CAP.check(db, cap=5)
@@ -83,23 +79,22 @@ def test_cap_zero_always_raises_on_take(db) -> None:  # type: ignore[no-untyped-
 
 # ------------------------------------------------------------------ guard integration
 
+
 def test_guard_uses_db_cap_and_blocks_at_cap(session: Session) -> None:
     """With a conn, guard() raises 503 when the daily cap is exhausted."""
-    import json
+
     from app.config import Settings
     from app.qa import guard
 
     # Simulate reaching the cap in the DB
     s = Settings(llm_mode="bedrock", qa_enabled=True, daily_model_call_cap=1)
-    c = session.as_("teacher@test.example")
+    session.as_("teacher@test.example")
 
     # Create a minimal conn from the session's underlying DB
-    from tests.dbfix import db as db_fixture
     # We can't easily get the conn here; test guard() directly via the ask endpoint
     # instead — this is covered by the existing test_qa.py tests.
     # This test just confirms that guard() accepts the conn parameter without error.
     from unittest.mock import MagicMock
-    from app.llm import DailyCapReached
 
     mock_conn = MagicMock()
     mock_conn.execute.return_value.fetchone.return_value = {"calls": 1}

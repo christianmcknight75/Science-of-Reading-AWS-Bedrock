@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import pytest
-
 from app import lesson_templates as lt
 from app.school_templates import Section as TeacherSection
 from app.template_mapper import (
@@ -14,8 +12,8 @@ from app.template_mapper import (
     score,
 )
 
-
 # ------------------------------------------------------------------ score()
+
 
 def test_identical_headings_score_one() -> None:
     assert score("Guided Practice", "Guided Practice") == 1.0
@@ -35,6 +33,7 @@ def test_partial_overlap_scores_reasonably() -> None:
 
 
 # ------------------------------------------------------------------ best_match()
+
 
 def _bda() -> lt.Template:
     return lt.get("bda")  # type: ignore[return-value]
@@ -84,6 +83,7 @@ def test_threshold_respected() -> None:
 
 # ------------------------------------------------------------------ pick_base()
 
+
 def test_bda_headings_pick_bda() -> None:
     bda_headings = [
         "Before Instruction (Engage)",
@@ -121,6 +121,7 @@ def test_pick_base_with_empty_headings_returns_a_template() -> None:
 
 
 # ------------------------------------------------------------------ map_headings()
+
 
 def _ts(id_: str, heading: str, pos: int = 1) -> TeacherSection:
     return TeacherSection(id=id_, heading=heading, position=pos)
@@ -173,6 +174,7 @@ def test_nothing_is_dropped() -> None:
 # Tests with the actual BDA_Lesson_Plan_Template.docx headings (extracted by extract_headings).
 # The reference .docx uses a table layout so the extractor returns group-level labels.
 
+
 def test_bda_reference_headings_pick_bda_base() -> None:
     # Headings extracted from BDA_Lesson_Plan_Template.docx via school_templates.extract_headings
     bda_ref_headings = [
@@ -195,9 +197,11 @@ def test_bda_ref_materials_maps_to_bda_materials() -> None:
     assert result[0][1] is not None and result[0][1].id == "materials"
 
 
-# ------------------------------------------------------------------ Lesson_Plan_Template_2 (gradual-release style)
+# ------------------------------------------------------------------ Lesson_Plan_Template_2
+# (gradual-release style)
 # Template 2 is a PDF so we cannot use extract_headings on it. These headings are
 # representative of a gradual-release lesson plan form used in many districts.
+
 
 def test_template2_style_headings_pick_gradual_release() -> None:
     template2_headings = [

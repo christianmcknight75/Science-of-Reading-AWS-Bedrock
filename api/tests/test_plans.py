@@ -162,6 +162,7 @@ def test_teacher_template_drafts_in_teacher_heading_order(session: Session) -> N
     c = session.as_(A)
     # Upload a teacher template with gradual-release style headings
     import io
+
     from docx import Document
 
     doc = Document()
@@ -172,7 +173,13 @@ def test_teacher_template_drafts_in_teacher_heading_order(session: Session) -> N
     buf.seek(0)
     upload = c.post(
         "/api/templates",
-        files={"file": ("my_plan.docx", buf.read(), "application/vnd.openxmlformats-officedocument.wordprocessingml.document")},
+        files={
+            "file": (
+                "my_plan.docx",
+                buf.read(),
+                "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            )
+        },
     )
     assert upload.status_code == 201, upload.text
     tid = upload.json()["id"]

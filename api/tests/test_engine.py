@@ -289,17 +289,30 @@ def test_myth_correction_is_looked_up_without_quote_only_sources(
 
 # ---------------------------------------------------------------- quote-only retry (task 5)
 
+
 def test_quote_only_retry_succeeds(monkeypatch: pytest.MonkeyPatch) -> None:
     """When the first generation paraphrases a quote-only source, the engine retries.
     The retry returns the exact quote; the final answer uses the retry result."""
     paraphrase = {
         "answerable": True,
-        "claims": [{"text": "Books matching sounds help.", "passage_ids": ["src_0084_p001"], "quote": "Books that match sounds help kids"}],
+        "claims": [
+            {
+                "text": "Books matching sounds help.",
+                "passage_ids": ["src_0084_p001"],
+                "quote": "Books that match sounds help kids",
+            }
+        ],
         "steps": [],
     }
     exact = {
         "answerable": True,
-        "claims": [{"text": "Books matching sounds help.", "passage_ids": ["src_0084_p001"], "quote": QO_QUOTE}],
+        "claims": [
+            {
+                "text": "Books matching sounds help.",
+                "passage_ids": ["src_0084_p001"],
+                "quote": QO_QUOTE,
+            }
+        ],
         "steps": [],
     }
     llm = FakeLLM(scripts={"submit_answer": [paraphrase, exact]})
@@ -320,7 +333,13 @@ def test_quote_only_retry_still_fails_gracefully(monkeypatch: pytest.MonkeyPatch
     'insufficient' (no fabricated answer is shown)."""
     paraphrase = {
         "answerable": True,
-        "claims": [{"text": "Books match sounds.", "passage_ids": ["src_0084_p001"], "quote": "Books that match sounds help kids"}],
+        "claims": [
+            {
+                "text": "Books match sounds.",
+                "passage_ids": ["src_0084_p001"],
+                "quote": "Books that match sounds help kids",
+            }
+        ],
         "steps": [],
     }
     llm = FakeLLM(scripts={"submit_answer": [paraphrase, paraphrase]})

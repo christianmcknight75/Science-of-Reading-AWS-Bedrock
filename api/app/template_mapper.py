@@ -78,9 +78,9 @@ def pick_base(teacher_headings: list[str]) -> Template:
 
 
 def map_headings(
-    teacher_sections: "list[TeacherSection]",
+    teacher_sections: list[TeacherSection],
     builtin: Template,
-) -> "list[tuple[TeacherSection, TemplateSection | None]]":
+) -> list[tuple[TeacherSection, TemplateSection | None]]:
     """Return (teacher_section, best_builtin_match_or_None) for each teacher section.
 
     Each builtin section is used at most once (first-come greedy match).

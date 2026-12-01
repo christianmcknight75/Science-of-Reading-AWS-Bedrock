@@ -87,12 +87,12 @@ def guard(
                 )
         except HTTPException:
             raise
-        except Exception:
+        except Exception as err:
             # DailyCapReached from DB_CALL_CAP.check
             raise HTTPException(
                 503,
                 "Reading Helper has reached its limit for today. Please try again tomorrow.",
-            )
+            ) from err
     if not _limiter(s.rate_limit_per_minute).allow(user):
         raise HTTPException(429, "Too many requests. Please wait a minute and try again.")
 

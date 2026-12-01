@@ -546,6 +546,7 @@ def draft_plan(engine: Engine, owner: str, req: PlanRequest) -> LessonPlan:
     teacher_map: list[tuple[TeacherSection, lt.TemplateSection | None]] | None = None
     teacher_tpl_name: str | None = None
 
+    tpl: lt.Template | None = None
     if req.template_id.startswith("teacher:"):
         # Teacher's own uploaded template: pick the best-matching built-in as the generation base
         try:

@@ -165,7 +165,9 @@ def run(conn: psycopg.Connection[dict[str, Any]], password: str) -> None:
             "research_says": [],
             "idea_for_class": [
                 {
-                    "text": "Write 'sh' on the board. Say: 'These two letters make one sound: /sh/.'",
+                    "text": (
+                        "Write 'sh' on the board. Say: 'These two letters make one sound: /sh/.'"
+                    ),
                     "minutes": 2,
                 },
                 {
