@@ -398,7 +398,7 @@ def test_credential_error_returns_unavailable(monkeypatch: pytest.MonkeyPatch) -
     from app.llm import LLMCredentialError
 
     class CredErrorLLM:
-        def converse(self, **_: object) -> None:  # type: ignore[return]
+        def converse(self, **_: object) -> None:
             raise LLMCredentialError("credentials expired")
 
     engine, _ = make(monkeypatch, [passage()], CredErrorLLM())  # type: ignore[arg-type]

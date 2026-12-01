@@ -35,8 +35,7 @@ export function LoadingState({ stages }: { stages?: string[] }) {
     ? stages
     : ["Reading your question", "Searching the research library"];
   const prefersReduced =
-    typeof window !== "undefined" &&
-    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   return (
     <div
       role="status"
@@ -244,8 +243,7 @@ export function AnswerBody({ a, q }: { a: AskResult; q: string }) {
                 {a.research_says.map((c, i) => (
                   <span key={c.text}>
                     {i > 0 && " "}
-                    {c.text}{" "}
-                    <Citations ns={c.citations} />
+                    {c.text} <Citations ns={c.citations} />
                   </span>
                 ))}
               </p>

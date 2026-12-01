@@ -164,7 +164,13 @@ export async function askStream(
 
     for (const line of lines) {
       if (!line.startsWith("data: ")) continue;
-      let event: { type: string; stage?: string; message?: string; result?: AskResult; status?: number };
+      let event: {
+        type: string;
+        stage?: string;
+        message?: string;
+        result?: AskResult;
+        status?: number;
+      };
       try {
         event = JSON.parse(line.slice(6));
       } catch {

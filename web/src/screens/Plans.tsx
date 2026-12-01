@@ -48,7 +48,10 @@ export default function Plans() {
       {loading && (
         <div className="flex flex-col gap-3" aria-label="Loading plans">
           {[0, 1].map((i) => (
-            <div key={i} className="flex items-center gap-4 rounded-card bg-surface p-5 shadow-card">
+            <div
+              key={i}
+              className="flex items-center gap-4 rounded-card bg-surface p-5 shadow-card"
+            >
               <Skeleton className="h-11 w-11 rounded-tile" />
               <div className="flex-1">
                 <Skeleton className="h-5 w-48" />

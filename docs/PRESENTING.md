@@ -34,10 +34,13 @@ Type:
 
 Select grade **1**, press **Enter**.
 
-Point out:
+Point out the **live progress**: "Reading your question → Searching the research library → Writing
+the answer → Checking every claim against its source." Each stage lights up as the pipeline runs.
+
+Then, once the answer appears:
 - The **evidence label** ("Very sure" / "Fairly sure") — it is rule-based, not guessed by the model.
 - The **numbered citations** in the answer. Click one to jump to the source panel.
-- The **"Try it in class"** steps — clearly labelled as suggestions, not research.
+- The **"Idea for your class"** steps — clearly labelled as suggestions, not research.
 - The **source card**: title, year, type, the exact passage used, page number.
 
 > "Nothing in this answer can be made up. Every claim is verified against the actual text. If the model cannot find a quote that matches, the claim is removed."

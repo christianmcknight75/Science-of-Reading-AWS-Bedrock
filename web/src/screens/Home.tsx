@@ -336,7 +336,10 @@ export default function Home() {
   useEffect(() => {
     listPlans().then(setPlans, () => setPlans([]));
     getActivity().then(
-      (m) => { setMonth(m); setMonthLoading(false); },
+      (m) => {
+        setMonth(m);
+        setMonthLoading(false);
+      },
       () => setMonthLoading(false),
     );
   }, []);
