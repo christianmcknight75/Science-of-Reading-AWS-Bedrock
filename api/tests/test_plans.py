@@ -156,6 +156,52 @@ def test_bad_requests(session: Session) -> None:  # noqa: F811
     assert c.post("/api/lesson-plans/draft", json=body(profiles=["gifted"])).status_code == 422
 
 
+def test_teacher_template_drafts_in_teacher_heading_order(session: Session) -> None:  # noqa: F811
+    """A plan built with teacher:N uses the teacher's headings in the teacher's order."""
+    use_llm(LocalFakeLLM())
+    c = session.as_(A)
+    # Upload a teacher template with gradual-release style headings
+    import io
+    from docx import Document
+
+    doc = Document()
+    for heading in ["I Do", "We Do", "You Do", "Closing"]:
+        doc.add_heading(heading, level=1)
+    buf = io.BytesIO()
+    doc.save(buf)
+    buf.seek(0)
+    upload = c.post(
+        "/api/templates",
+        files={"file": ("my_plan.docx", buf.read(), "application/vnd.openxmlformats-officedocument.wordprocessingml.document")},
+    )
+    assert upload.status_code == 201, upload.text
+    tid = upload.json()["id"]
+
+    plan = c.post("/api/lesson-plans/draft", json=body(template_id=f"teacher:{tid}")).json()
+    assert plan["template_id"] == f"teacher:{tid}"
+    assert plan["template_name"] == "my_plan"  # teacher template name, not built-in name
+
+    # Sections are in the teacher's heading order (lead research first, then teacher headings)
+    suggestion_headings = [s["heading"] for s in plan["sections"] if s["kind"] == "suggestion"]
+    assert suggestion_headings == ["I Do", "We Do", "You Do", "Closing"]
+
+    # Teacher heading "I Do" maps to the gradual-release i_do section
+    i_do = next(s for s in plan["sections"] if s["heading"] == "I Do")
+    assert i_do["section_id"] == "i_do"
+
+
+def test_teacher_template_missing_or_wrong_owner_returns_422(session: Session) -> None:  # noqa: F811
+    use_llm(LocalFakeLLM())
+    c = session.as_(A)
+    # Non-existent teacher template
+    r = c.post("/api/lesson-plans/draft", json=body(template_id="teacher:999999"))
+    assert r.status_code == 422
+
+    # teacher:NaN → bad parse
+    r = c.post("/api/lesson-plans/draft", json=body(template_id="teacher:notanumber"))
+    assert r.status_code == 422
+
+
 def test_kill_switch_and_templates_list(session: Session) -> None:  # noqa: F811
     c = session.as_(A)
     names = {t["id"] for t in c.get("/api/lesson-templates").json()}

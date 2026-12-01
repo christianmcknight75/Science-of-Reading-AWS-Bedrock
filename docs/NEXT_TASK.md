@@ -4,14 +4,14 @@
 
 | # | Task | Status | Commit | Notes |
 |---|---|---|---|---|
-| 1 | Check last night's work | In progress | — | — |
-| 2 | Demo in one command | — | — | — |
-| 3 | Fake-model eval no-research gate | — | — | — |
-| 4 | OPEN_QUESTIONS #33 norms gate | — | — | — |
-| 5 | Quote-only retry | — | — | — |
-| 6 | English-learner retrieval fix | — | — | — |
-| 7 | Eval set for new sources | — | — | — |
-| 8 | Teacher template heading mapping | — | — | — |
+| 1 | Check last night's work | Done | 8f3aaeb | .gitleaksignore: one fingerprint, no servers |
+| 2 | Demo in one command | Done | 8f3aaeb | make demo/demo-fake/demo-stop/demo-seed; docs/DEMO.md |
+| 3 | Fake-model eval no-research gate | Done | 8f3aaeb | Fixed: no_research_hard → model_must_refuse in run_pipeline |
+| 4 | OPEN_QUESTIONS #33 norms gate | Done | 8f3aaeb | NORMS_GATE_ENABLED flag + norms.py + 15 tests + 5 eval Qs |
+| 5 | Quote-only retry | Done | 8f3aaeb | Retry with strict-quotes system prompt; 3 tests |
+| 6 | English-learner retrieval fix | Done | 8f3aaeb | EL FTS synonym expansion; 4 eval Qs |
+| 7 | Eval set for new sources | Done | — | 15 Qs: writing, dyslexia, decodable, phonics RCTs, PLC |
+| 8 | Teacher template heading mapping | Done | — | template_mapper.py + pick_base + map_headings; 24+2 tests |
 | 9 | Daily model-call cap in DB | — | — | — |
 | 10 | Real-mode e2e rate-limit setup | — | — | — |
 | 11 | Accessibility and polish | — | — | — |

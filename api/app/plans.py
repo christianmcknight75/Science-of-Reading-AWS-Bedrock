@@ -46,6 +46,8 @@ from .privacy import clean_list, clean_text
 from .qa import guard
 from .router import route
 from .schemas import DISCLAIMER, ResearchClaim, SourceOut
+from .school_templates import Section as TeacherSection
+from .template_mapper import map_headings, pick_base
 
 router = APIRouter(prefix="/api")
 
@@ -399,7 +401,12 @@ def _adaptations(raw: Any, profiles: Sequence[str]) -> list[Adaptation]:
 
 
 def build_sections(
-    tpl: lt.Template, idea: dict[str, Any], g: f.Grounded, standard: str
+    tpl: lt.Template,
+    idea: dict[str, Any],
+    g: f.Grounded,
+    standard: str,
+    *,
+    teacher_map: list[tuple[TeacherSection, lt.TemplateSection | None]] | None = None,
 ) -> list[PlanSection]:
     listed = idea.get("sections")
     raw = {
@@ -407,6 +414,10 @@ def build_sections(
         for x in (listed if isinstance(listed, list) else [])
         if isinstance(x, dict) and isinstance(x.get("id"), str)
     }
+
+    if teacher_map is not None:
+        return _build_sections_teacher(tpl, raw, g, standard, teacher_map)
+
     used: set[int] = set()
     body: list[PlanSection] = []
     for ts in tpl.sections:
@@ -448,6 +459,63 @@ def build_sections(
     return lead + body
 
 
+def _build_sections_teacher(
+    tpl: lt.Template,
+    raw: dict[str, Any],
+    g: f.Grounded,
+    standard: str,
+    teacher_map: list[tuple[TeacherSection, lt.TemplateSection | None]],
+) -> list[PlanSection]:
+    """Build plan sections in the teacher's heading order (teacher template path)."""
+    # Pre-compute content keyed by builtin section id
+    builtin_text: dict[str, str] = {}
+    builtin_minutes: dict[str, int | None] = {}
+    builtin_type: dict[str, str] = {}
+    for ts in tpl.sections:
+        item = raw.get(ts.id, {})
+        if "standard" in ts.role:
+            text = standard
+        else:
+            text = _block(item.get("text"))
+        minutes = ts.minutes
+        if ts.minutes and isinstance(item.get("minutes"), int):
+            minutes = max(1, min(45, item["minutes"]))
+        builtin_text[ts.id] = text
+        builtin_minutes[ts.id] = minutes
+        builtin_type[ts.id] = ts.type
+
+    body: list[PlanSection] = []
+    for teacher_sec, matched in teacher_map:
+        if matched is not None:
+            body.append(
+                PlanSection(
+                    id=teacher_sec.id,
+                    section_id=matched.id,
+                    heading=teacher_sec.heading,
+                    kind="suggestion",
+                    type=builtin_type[matched.id],
+                    text=builtin_text.get(matched.id, ""),
+                    minutes=builtin_minutes.get(matched.id),
+                )
+            )
+        else:
+            # Teacher heading with no matching built-in section: blank, teacher fills it in
+            body.append(
+                PlanSection(
+                    id=teacher_sec.id,
+                    section_id=None,
+                    heading=teacher_sec.heading,
+                    kind="suggestion",
+                    type="long_text",
+                    text="",
+                )
+            )
+
+    # All research claims go as lead items (no section-level research slots in teacher path)
+    lead = [_research(j, g, None, "Research behind this lesson") for j in range(len(g.claims))]
+    return lead + body
+
+
 def _research(j: int, g: f.Grounded, section_id: str | None, heading: str) -> PlanSection:
     rc = g.research[j]
     return PlanSection(
@@ -475,9 +543,30 @@ def plan_query(skill: str, grade: str) -> str:
 
 def draft_plan(engine: Engine, owner: str, req: PlanRequest) -> LessonPlan:
     started = engine.clock()
-    tpl = lt.get(req.template_id)
-    if tpl is None:
-        raise f.BadInput("I do not know that lesson template.")
+    teacher_map: list[tuple[TeacherSection, lt.TemplateSection | None]] | None = None
+    teacher_tpl_name: str | None = None
+
+    if req.template_id.startswith("teacher:"):
+        # Teacher's own uploaded template: pick the best-matching built-in as the generation base
+        try:
+            tid = int(req.template_id.split(":", 1)[1])
+        except (ValueError, IndexError) as exc:
+            raise f.BadInput("I do not know that lesson template.") from exc
+        tpl_row = engine.conn.execute(
+            "SELECT id, name, structure FROM teacher_templates WHERE id = %s AND owner = %s",
+            (tid, owner),
+        ).fetchone()
+        if tpl_row is None:
+            raise f.BadInput("I could not find that template.")
+        teacher_sections = [TeacherSection(**s) for s in tpl_row["structure"]]
+        teacher_tpl_name = tpl_row["name"]
+        tpl = pick_base([s.heading for s in teacher_sections])
+        teacher_map = map_headings(teacher_sections, tpl)
+    else:
+        tpl = lt.get(req.template_id)
+        if tpl is None:
+            raise f.BadInput("I do not know that lesson template.")
+
     red, conn = engine.redactor, engine.conn
     skill = clean_text(red, req.skill, limit=80)
     materials = clean_list(red, req.materials, limit=60)
@@ -503,7 +592,11 @@ def draft_plan(engine: Engine, owner: str, req: PlanRequest) -> LessonPlan:
             meta=meta,
             max_tokens=engine.settings.plan_max_output_tokens,
         )
-    sections = build_sections(tpl, g.idea, g, standard_text(conn, code)) if g is not None else []
+    sections = (
+        build_sections(tpl, g.idea, g, standard_text(conn, code), teacher_map=teacher_map)
+        if g is not None
+        else []
+    )
     if g is None or not any(s.kind == "suggestion" and s.text for s in sections):
         f._finish(
             engine,
@@ -522,7 +615,7 @@ def draft_plan(engine: Engine, owner: str, req: PlanRequest) -> LessonPlan:
     qid, updated = f._finish(
         engine, "lesson_plan", query, g.ids, f"{len(sections)} sections", g.label, started, meta
     )
-    content = {
+    content: dict[str, Any] = {
         "sections": [s.model_dump() for s in sections],
         "adaptations": [a.model_dump() for a in _adaptations(g.idea.get("adaptations"), profiles)],
         "research_says": [c.model_dump() for c in g.research],
@@ -532,12 +625,15 @@ def draft_plan(engine: Engine, owner: str, req: PlanRequest) -> LessonPlan:
         "content_last_updated": updated,
         "query_id": qid,
     }
+    if teacher_tpl_name is not None:
+        content["teacher_template_name"] = teacher_tpl_name
     title = f"{ctx.skill[:80]}, grade {ctx.grade}"
     conn.execute(
         "DELETE FROM lesson_plans WHERE owner = %s AND NOT saved "
         "AND created_at < now() - interval '7 days'",
         (owner,),
     )
+    stored_id = req.template_id  # teacher:N stored as-is
     row = conn.execute(
         """INSERT INTO lesson_plans (owner, group_id, template_id, title, grade, skill,
                standard_code, minutes, profiles, built_from, content)
@@ -545,7 +641,7 @@ def draft_plan(engine: Engine, owner: str, req: PlanRequest) -> LessonPlan:
         (
             owner,
             ctx.group_id,
-            tpl.id,
+            stored_id,
             title,
             ctx.grade,
             ctx.skill,
@@ -565,10 +661,16 @@ def draft_plan(engine: Engine, owner: str, req: PlanRequest) -> LessonPlan:
 def plan_out(row: dict[str, Any]) -> LessonPlan:
     c = row["content"]
     tpl = lt.get(row["template_id"])
+    if tpl is not None:
+        tpl_name = tpl.name
+    elif c.get("teacher_template_name"):
+        tpl_name = c["teacher_template_name"]
+    else:
+        tpl_name = row["template_id"]
     return LessonPlan(
         id=row["id"],
         template_id=row["template_id"],
-        template_name=tpl.name if tpl else row["template_id"],
+        template_name=tpl_name,
         title=row["title"],
         grade=row["grade"],
         skill=row["skill"],
