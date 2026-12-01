@@ -716,8 +716,8 @@ def templates(user: User) -> list[TemplateOut]:
 
 
 @router.post("/lesson-plans/draft", response_model=LessonPlan)
-def draft(req: PlanRequest, user: User, s: Cfg, engine: Eng) -> LessonPlan:
-    guard(user, s)
+def draft(req: PlanRequest, user: User, s: Cfg, conn: Conn, engine: Eng) -> LessonPlan:
+    guard(user, s, conn)
     try:
         return draft_plan(engine, user, req)
     except (f.BadInput, f.FeatureUnavailable) as exc:

@@ -12,7 +12,7 @@
 | 6 | English-learner retrieval fix | Done | 8f3aaeb | EL FTS synonym expansion; 4 eval Qs |
 | 7 | Eval set for new sources | Done | — | 15 Qs: writing, dyslexia, decodable, phonics RCTs, PLC |
 | 8 | Teacher template heading mapping | Done | — | template_mapper.py + pick_base + map_headings; 24+2 tests |
-| 9 | Daily model-call cap in DB | — | — | — |
+| 9 | Daily model-call cap in DB | Done | — | daily_cap.py + migration 0021; cap_fn in BedrockLLM; guard uses DB |
 | 10 | Real-mode e2e rate-limit setup | — | — | — |
 | 11 | Accessibility and polish | — | — | — |
 | 12 | Content notes for SME | — | — | — |
