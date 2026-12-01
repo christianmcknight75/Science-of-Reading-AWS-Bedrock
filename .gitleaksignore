@@ -1,0 +1,2 @@
+# False positive: a public Bedrock model id in a Makefile comment (no secret). Reworded afterwards.
+270194e1893a5509607cfd4895c53a400bbdbee2:Makefile:generic-api-key:44

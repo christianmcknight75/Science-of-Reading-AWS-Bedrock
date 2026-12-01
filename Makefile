@@ -41,7 +41,7 @@ bedrock-invoke:
 # ---- Local demo with the real Hub models (needs: aws sso login --profile sor-dev; docker compose up -d db) ----
 # One terminal each:  make demo-api   then   make demo-web   -> http://localhost:5175
 # The claim check uses Haiku 4.5 until the Hub enables Haiku 5.5 (OPEN_QUESTIONS 15). To try 5.5 later:
-#   make demo-api CLAIM_CHECK_MODEL=us.anthropic.claude-haiku-5-5
+#   make demo-api CLAIM_CHECK_MODEL=<the Haiku 5.5 profile id from make bedrock-check>
 CLAIM_CHECK_MODEL ?= us.anthropic.claude-haiku-4-5-20251001-v1:0
 demo-api:
 	cd api && AWS_PROFILE=sor-dev AUTH_MODE=local QA_ENABLED=true MODEL_SET=hub_target \
