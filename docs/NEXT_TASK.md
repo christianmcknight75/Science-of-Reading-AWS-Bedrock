@@ -47,7 +47,7 @@ See `docs/decisions/DECISIONS.md` → "2026-12-02 — Phase 5 infra decisions" f
 5. `cdk deploy --profile sor-dev`
 6. Add GitHub Secrets: `AWS_DEPLOY_ROLE_ARN`, `API_URL`, `COGNITO_USER_POOL_ID`, `COGNITO_CLIENT_ID`, `WEB_BUCKET_NAME`, `CF_DISTRIBUTION_ID`
 7. `make library-import` (imports research library to live database)
-8. Create Viktoriia's admin account: `cd api && uv run python -m app.users create-admin --email viktoriia.lavrentiv@usm.edu --name "Viktoriia Lavrentiv"`
+8. Create Viktoriia's admin account (requires `--district`; prompts for a password): `cd api && uv run python -m app.users create-admin --email viktoriia.lavrentiv@usm.edu --name "Viktoriia Lavrentiv" --district "USM AI Innovation Hub"` — generate a strong password with `python3 -c "import secrets; print(secrets.token_urlsafe(20))"` and save it in `data/local/launch/ADMIN_PASSWORD.txt`
 9. `gh workflow run deploy.yml` → `gh run watch`
 
 **Other items needing human input:**
