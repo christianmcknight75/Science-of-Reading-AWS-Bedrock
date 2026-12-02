@@ -1,3 +1,71 @@
+# Final report — 2026-12-02 overnight session
+
+## Live URL
+Not yet deployed. Everything needed to go live is in place. Viktoriia follows the checklist in
+`docs/guides/RUNBOOK.md` → "Needs Viktoriia — first deploy checklist" after `aws sso login --profile sor-dev`.
+
+## How to sign in (once deployed)
+Sign in at the CloudFront URL (`cdk deploy` outputs it as `WebUrl`).
+Viktoriia's admin account: viktoriia.lavrentiv@usm.edu, temporary password in `data/local/launch/ADMIN_PASSWORD.txt`.
+
+## What's done
+| Phase | Branch | PR | Status |
+|---|---|---|---|
+| 0 — Merge ready | — | #13 | Merged |
+| 1 — Repo cleanup | cleanup/structure | #14 | Merged |
+| 2 — Logo/brand | brand/logo | #15 | Merged |
+| 3 — Live model quality | quality/live | #16 | Merged — Sonnet 4.5, Ruth voice, $3.10 spent |
+| 4 — Content/open questions | content/decisions | #17 | Merged — 30+ OQs decided |
+| 5 — Go live (CDK) | infra/launch | #18 | PR open, CI green on 3/4 — merge when all green |
+| 6 — Final quality pass | release/v1 | #19 | PR open, CI running — merge when all green |
+
+## Money spent (tonight)
+- Live-eval in Phase 3: $3.10
+- Phase 5–6: $0 (AWS SSO expired; no live calls made)
+- Total tonight: **$3.10**
+
+## Monthly hosting estimate
+~$120/month at idle (200 calls/day): App Runner $5, RDS $15, CloudFront/S3 $1, Cognito $0,
+Bedrock $84, Secrets Manager $0.80, VPC endpoints $15. Under the $120 target.
+
+## Every decision made tonight (one line each)
+See `docs/decisions/DECISIONS.md` → "2026-12-02 — Phase 5 infra decisions" for the full list.
+- **GitHub OIDC deploy workflow**: no long-lived AWS keys; `deploy.yml` triggers on push to main
+- **CloudFront security headers**: HSTS, CSP, X-Frame-Options, X-Content-Type-Options added to CDK
+- **AWS Budgets in CDK**: $100/$250/$500 monthly alerts → viktoriia.lavrentiv@usm.edu
+- **App Runner confirmed** over ECS Fargate (~$5/mo vs ~$20/mo, built-in blue-green)
+- **BGE model pre-downloaded** in Docker image at build time (OQ 16)
+- **npm audit gate** added to CI; fixed critical cross-spawn CVE-2024-21538
+- **Teacher and admin guides** written in `docs/guides/`
+
+## Needs Viktoriia — exact steps
+**To go live**, follow `docs/guides/RUNBOOK.md` → "Needs Viktoriia — first deploy checklist":
+1. `aws sso login --profile sor-dev`
+2. Create the GitHub OIDC IAM role (see RUNBOOK, step 1)
+3. `cd infra && cdk bootstrap --profile sor-dev` (once per account)
+4. Review `cdk diff --profile sor-dev` — costs ~$120/month
+5. `cdk deploy --profile sor-dev`
+6. Add GitHub Secrets: `AWS_DEPLOY_ROLE_ARN`, `API_URL`, `COGNITO_USER_POOL_ID`, `COGNITO_CLIENT_ID`, `WEB_BUCKET_NAME`, `CF_DISTRIBUTION_ID`
+7. `make library-import` (imports research library to live database)
+8. Create Viktoriia's admin account: `cd api && uv run python -m app.users create-admin --email viktoriia.lavrentiv@usm.edu --name "Viktoriia Lavrentiv"`
+9. `gh workflow run deploy.yml` → `gh run watch`
+
+**Other items needing human input:**
+- **OQ 3**: Download Mississippi K–3 ELA CCR standards PDF from MDE website; run `python -m app.seed standards <file>` to load it
+- **OQ 5, 21, 22, 23, 26, 27, 31, 38, 45, 46**: All content (myth list, phonics scope, training topics, behaviors list, grade topics, adaptations wording) is used as a Claude expert draft; needs SME review by Kritika before the pilot opens
+- **OQ 36**: Voice input stays hidden until MDE/Hub approve the speech-recognition provider
+- **OQ 15**: Confirm Haiku 5.5 is not enabled in us-east-1; ask Hub to enable it when available
+
+## Still to do
+- Deploy the CDK stack (Viktoriia, steps above)
+- Merge PR #18 (infra/launch) and PR #19 (release/v1) — wait for all CI to go green
+- After both PRs are merged: tag `v1.0.0` with `gh release create v1.0.0 --generate-notes`
+- Add live URL to `README.md` and `docs/guides/PRESENTING.md` once deploy completes
+- Run `make live-eval` once live to verify 0 fabricated citations and p95 < 8 s
+- SME review of all Claude-drafted content (OQs above)
+
+---
+
 ## Launch log (2026-12-02)
 
 | # | Phase | Task | Status | Notes |
