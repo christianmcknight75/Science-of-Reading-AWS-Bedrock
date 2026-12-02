@@ -56,7 +56,7 @@ def test_every_phase_4_endpoint_works_with_the_fake_model(monkeypatch: pytest.Mo
     assert story["all_decodable"] and story["flagged"] == []
     stuck = c.post("/api/stuck", json={"pairs": [{"word": "ship", "said": "sip"}]})
     assert stuck.status_code == 200 and stuck.json()["try_it"]["text"].startswith("[Fake model]")
-    assert c.get("/api/training/topics/blending").status_code == 200
+    assert c.get("/api/training/topics/phonological-awareness").status_code == 200
     assert c.get("/api/refresher/today").status_code == 200
 
 

@@ -1,36 +1,60 @@
-# TYPICAL K-3 reading topics, in a typical teaching order. Shown to teachers as "typical topics".
-# This is a planning aid, not the Mississippi standards. It will be checked against the Mississippi CCR
-# standards file when docs/OPEN_QUESTIONS.md #3 is resolved. Draft by Claude; needs an SME pass (#27).
-# `graphemes` (optional) are the sounds a taught topic adds, used to pre-fill "Make a story".
-# They must be names the decodability checker knows (see api/app/decodable).
+# TYPICAL K-3 reading topics, in a standard Science of Reading scope and sequence order.
+# Shown to teachers as "typical topics" — a planning aid, not the Mississippi standards.
+# Will be checked against the Mississippi CCR standards file when OPEN_QUESTIONS.md #3 is resolved.
+# `graphemes` (optional) are the sounds a taught topic adds; names must match api/seed/grapheme_scope.json.
+# Draft by Claude; needs SME pass against Mississippi program scope (#27).
 label: "Typical topics"
 grades:
   K:
     - {id: rhyme, name: "Rhyme", area: "Phonological awareness"}
     - {id: syllables, name: "Syllables", area: "Phonological awareness"}
     - {id: onset-rime, name: "Onset and rime", area: "Phonological awareness"}
-    - {id: phonemes, name: "Hearing and saying single sounds", area: "Phonological awareness"}
-    - {id: letter-names-sounds, name: "Letter names and sounds", area: "Letters and sounds",
-       graphemes: [s, a, t, p, i, n, m, c, d]}
-    - {id: cvc-blending, name: "Blending CVC words", area: "Decoding", graphemes: [o, g, b, h, r]}
-    - {id: high-frequency-words, name: "High-frequency words", area: "Word recognition"}
+    - {id: phoneme-id, name: "Hearing and isolating single sounds", area: "Phonological awareness"}
+    - {id: phoneme-blend, name: "Blending spoken sounds into words", area: "Phonological awareness"}
+    - {id: letter-names-sounds, name: "Letter names and sounds (s, a, t, p, i, n, m, d)",
+       area: "Letters and sounds", graphemes: [s, a, t, p, i, n, m, d]}
+    - {id: more-consonants, name: "More consonants (c/k, g, f, l, h, b, r, j, v, w, x, y, z)",
+       area: "Letters and sounds", graphemes: [c, k, g, f, l, h, b, r, j, v, w, x, y, z]}
+    - {id: short-vowels-k, name: "Short vowels (a, e, i, o, u) in CVC words",
+       area: "Decoding", graphemes: [e, o, u]}
+    - {id: cvc-blending, name: "Blending and reading CVC words", area: "Decoding"}
+    - {id: high-frequency-words, name: "High-frequency (heart) words", area: "Word recognition"}
   "1":
-    - {id: short-vowels, name: "Short vowels", area: "Phonics", graphemes: [a, e, i, o, u]}
-    - {id: digraphs, name: "Digraphs (sh, ch, th, wh, ck)", area: "Phonics", graphemes: [sh, ch, th, ck]}
+    - {id: digraphs, name: "Digraphs (sh, ch, th, wh, ck)", area: "Phonics",
+       graphemes: [sh, ch, th, wh, ck]}
     - {id: blends, name: "Consonant blends", area: "Phonics"}
-    - {id: cvce, name: "Silent e (CVCe)", area: "Phonics", graphemes: [a_e, i_e, o_e, u_e]}
-    - {id: endings, name: "Endings -s, -ed, -ing", area: "Word parts"}
-    - {id: decodable-fluency, name: "Fluency with decodable texts", area: "Fluency"}
+    - {id: doubled-consonants, name: "Doubled consonants (ff, ll, ss)", area: "Phonics",
+       graphemes: [ff, ll, ss]}
+    - {id: ng-nk, name: "-ng and -nk endings", area: "Phonics", graphemes: [ng, nk]}
+    - {id: cvce, name: "Silent e / long vowels (a_e, i_e, o_e, u_e, e_e)", area: "Phonics",
+       graphemes: [a_e, i_e, o_e, u_e, e_e]}
+    - {id: vowel-teams-1, name: "Common vowel teams (ee, ai, ay, oa)", area: "Phonics",
+       graphemes: [ee, ai, ay, oa]}
+    - {id: endings, name: "Word endings (-s, -ed, -ing)", area: "Word parts"}
+    - {id: fluency-1, name: "Fluency with taught decodable texts", area: "Fluency"}
+    - {id: hfw-1, name: "High-frequency words (grade 1 set)", area: "Word recognition"}
   "2":
-    - {id: vowel-teams, name: "Vowel teams (ee, ea, ai, oa)", area: "Phonics", graphemes: [ee, ea, ai, oa]}
-    - {id: r-controlled, name: "R-controlled vowels (ar, or, er, ir, ur)", area: "Phonics", graphemes: [ar, or, er, ir, ur]}
-    - {id: two-syllable, name: "Two-syllable words", area: "Word parts"}
-    - {id: prefixes-suffixes, name: "Prefixes and suffixes", area: "Word parts"}
-    - {id: fluency, name: "Fluency", area: "Fluency"}
-    - {id: vocabulary, name: "Vocabulary", area: "Language"}
+    - {id: vowel-teams-2, name: "More vowel teams (ea, oo, ow, igh)", area: "Phonics",
+       graphemes: [ea, oo, ow, igh]}
+    - {id: r-controlled, name: "R-controlled vowels (ar, or, er, ir, ur)", area: "Phonics",
+       graphemes: [ar, or, er, ir, ur]}
+    - {id: diphthongs, name: "Diphthongs (oi, oy, ou, aw, au)", area: "Phonics",
+       graphemes: [oi, oy, ou, aw, au]}
+    - {id: long-u-patterns, name: "Long-u patterns (ew, ue)", area: "Phonics",
+       graphemes: [ew, ue]}
+    - {id: two-syllable, name: "Two-syllable words (open and closed syllables)", area: "Word parts"}
+    - {id: prefixes-suffixes-2, name: "Common prefixes and suffixes (-ful, -less, re-, un-)",
+       area: "Word parts"}
+    - {id: fluency-2, name: "Fluency: rate, accuracy, and prosody", area: "Fluency"}
+    - {id: vocabulary-2, name: "Vocabulary: Tier 2 words and context clues", area: "Language"}
+    - {id: comprehension-2, name: "Comprehension: retelling and asking questions",
+       area: "Comprehension"}
   "3":
-    - {id: multisyllabic, name: "Multisyllabic words", area: "Word parts"}
-    - {id: morphology, name: "Morphology (roots and word parts)", area: "Word parts"}
-    - {id: fluency, name: "Fluency", area: "Fluency"}
-    - {id: comprehension, name: "Comprehension", area: "Comprehension"}
-    - {id: vocabulary-context, name: "Vocabulary in context", area: "Language"}
+    - {id: multisyllabic, name: "Multisyllabic words (syllable types and division)",
+       area: "Word parts"}
+    - {id: morphology, name: "Morphology: roots, prefixes, and suffixes", area: "Word parts"}
+    - {id: gh-ph, name: "Irregular spellings (gh, ph, silent letters)", area: "Phonics"}
+    - {id: fluency-3, name: "Fluency: reading longer connected texts", area: "Fluency"}
+    - {id: vocabulary-3, name: "Vocabulary: morphology and multiple meanings", area: "Language"}
+    - {id: comprehension-3, name: "Comprehension: main idea, inference, and text structure",
+       area: "Comprehension"}

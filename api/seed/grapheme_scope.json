@@ -6,7 +6,7 @@
    "S"
   ],
   "grade": "K",
-  "note": "DRAFT order, needs SME review"
+  "note": "Order follows a typical SoR K-3 scope and sequence; needs SME confirmation against the Mississippi program"
  },
  {
   "position": 2,
@@ -79,7 +79,7 @@
    "AO"
   ],
   "grade": "K",
-  "note": null
+  "note": "CMU AA=/ɑ/ (hot, dog) and AO=/ɔ/ (dog in many American dialects) are both included because the cot-caught merger is widespread; SME should confirm which vowel token their program uses for short-o"
  },
  {
   "position": 10,
@@ -453,5 +453,107 @@
   ],
   "grade": "2",
   "note": null
+ },
+ {
+  "position": 51,
+  "grapheme": "ea",
+  "phonemes": [
+   "IY",
+   "EH"
+  ],
+  "grade": "2",
+  "note": "IY = long e (read, meat, clean); EH = short e variant (bread, dead, head) — both common in grade 2 instruction"
+ },
+ {
+  "position": 52,
+  "grapheme": "er",
+  "phonemes": [
+   "ER"
+  ],
+  "grade": "2",
+  "note": "R-controlled vowel /ɜr/ as in her, fern, term"
+ },
+ {
+  "position": 53,
+  "grapheme": "ir",
+  "phonemes": [
+   "ER"
+  ],
+  "grade": "2",
+  "note": "R-controlled vowel /ɜr/ as in bird, first, girl — same CMU phoneme as er and ur"
+ },
+ {
+  "position": 54,
+  "grapheme": "ur",
+  "phonemes": [
+   "ER"
+  ],
+  "grade": "2",
+  "note": "R-controlled vowel /ɜr/ as in burn, curl, turn — same CMU phoneme as er and ir"
+ },
+ {
+  "position": 55,
+  "grapheme": "ou",
+  "phonemes": [
+   "AW"
+  ],
+  "grade": "2",
+  "note": "Diphthong /aʊ/ as in out, loud, found (primary vowel pattern taught at grade 2)"
+ },
+ {
+  "position": 56,
+  "grapheme": "oi",
+  "phonemes": [
+   "OY"
+  ],
+  "grade": "2",
+  "note": "Diphthong /ɔɪ/ as in oil, boil, coil"
+ },
+ {
+  "position": 57,
+  "grapheme": "oy",
+  "phonemes": [
+   "OY"
+  ],
+  "grade": "2",
+  "note": "Diphthong /ɔɪ/ as in boy, toy, joy — same CMU phoneme as oi, different spelling position (usually word-final)"
+ },
+ {
+  "position": 58,
+  "grapheme": "au",
+  "phonemes": [
+   "AO"
+  ],
+  "grade": "2",
+  "note": "Vowel /ɔ/ as in cause, haul, fault"
+ },
+ {
+  "position": 59,
+  "grapheme": "aw",
+  "phonemes": [
+   "AO"
+  ],
+  "grade": "2",
+  "note": "Vowel /ɔ/ as in claw, saw, law — same CMU phoneme as au, different spelling position"
+ },
+ {
+  "position": 60,
+  "grapheme": "ew",
+  "phonemes": [
+   "UW",
+   "Y UW"
+  ],
+  "grade": "2",
+  "note": "Long-u pattern as in new (N UW) or few (F Y UW); same phonemes as u_e"
+ },
+ {
+  "position": 61,
+  "grapheme": "ue",
+  "phonemes": [
+   "UW",
+   "Y UW"
+  ],
+  "grade": "2",
+  "note": "Long-u pattern as in blue (B L UW) or cue (K Y UW)"
  }
 ]

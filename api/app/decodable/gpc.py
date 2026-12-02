@@ -102,6 +102,7 @@ _LIST: list[Gpc] = [
     _g("aw", "AO", "AA", vowel=True),
     _g("au", "AO", "AA", vowel=True),
     _g("ew", "UW", vowel=True),
+    _g("ue", "UW", "Y UW", vowel=True),
     _g("igh", "AY", vowel=True),
     _g("ie", "IY", "AY", vowel=True),
     # r-controlled vowels
