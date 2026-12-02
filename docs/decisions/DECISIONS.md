@@ -400,3 +400,15 @@ Fake model and local embeddings only; no AWS calls made.
 - **Phase 6 security: npm audit gate added to CI at --audit-level=high.** Fixed one pre-existing critical vulnerability (cross-spawn 7.0.x command injection, CVE-2024-21538) with `npm audit fix`. pip-audit runs via `uvx` (no project dependency change) and shows no vulnerabilities.
 
 - **Phase 6 teacher and admin guides written.** Two-page teacher guide in `docs/guides/TEACHER_GUIDE.md` explains sign-in, asking questions, evidence labels, saving, lesson plans, decodable stories, accessibility. Admin guide in `docs/guides/ADMIN_GUIDE.md` covers approving accounts, license checklist, library management, monitoring, handling complaints, privacy rules.
+
+## 2026-12-02 — Post-launch session (overnight session 2)
+
+- **CDK S3Origin → S3BucketOrigin (OAC).** Replaced the deprecated `aws_cloudfront_origins.S3Origin` (deprecated in CDK 2.138) with `S3BucketOrigin.with_origin_access_control()` to remove the CDK deprecation warning and migrate from Origin Access Identity (OAI) to Origin Access Control (OAC), which is the recommended approach for new CloudFront + S3 setups.
+
+- **CDK CfnResource.add_dependency → add_resource_dependency.** Updated the explicit L1 construct dependency between `ApiService` and `VpcConnector` to use the non-deprecated `add_resource_dependency()` method.
+
+- **App Runner maintenance mode: keep for PoC pilot.** AWS placed App Runner in maintenance mode on 2026-03-31. For the PoC pilot (< 500 teachers, one team) this is acceptable because: (a) App Runner still functions; (b) AWS gives advance notice before any service retirement; (c) migrating to ECS Fargate + ALB would add ~$15–20/mo, pushing past the $120/mo target. The CDK docstring now documents the migration path. If the pilot is extended, migrate to ECS Fargate before App Runner is retired.
+
+- **Hub SCP blocks all CloudFormation operations (blocker).** Tested 2026-12-02: the `msaih_IsbUsersPS` SSO role in account 328238828710 is blocked from cloudformation:*, s3:ListBuckets, rds:DescribeDBInstances, ec2:DescribeVpcs, ecs:ListClusters, and cognito-idp:ListUserPools by an explicit deny in SCP p-bzauo53j. Only Bedrock model calls are permitted. CDK cannot deploy until the Hub grants CloudFormation + service permissions. See RUNBOOK.md → "Needs Viktoriia — SCP permission issue".
+
+- **v1.0.0 tagged on code-complete main.** All 6 phases are merged and CI is green. The tag captures the code state; the live URL is pending the SCP fix and CDK deploy.
