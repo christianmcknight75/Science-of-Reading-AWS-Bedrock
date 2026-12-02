@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" role="img" aria-label="Reading Helper — research-backed help for K–3 reading teachers">
+  <!-- Background -->
+  <rect width="1200" height="630" fill="#F4F6FA"/>
+  <!-- Left accent bar -->
+  <rect width="8" height="630" fill="#2032C4"/>
+  <!-- Logo mark (380px, centered vertically in left column) -->
+  <g transform="translate(80,135) scale(0.74)">
+    <rect width="512" height="512" rx="96" fill="#A9DCFF"/>
+    <path d="M256 92c96 0 156 70 156 170 0 100-70 160-156 160S100 362 100 262c0-100 60-170 156-170z" fill="#0B1033"/>
+    <path d="M238 100c-6-28 4-48 24-54-2 14 2 24 8 30 8-14 22-18 34-14-12 8-16 22-18 38z" fill="#FFD86B"/>
+    <path d="M256 214c60 0 96 42 96 96 0 58-42 100-96 100s-96-42-96-100c0-54 36-96 96-96z" fill="#F4F6FA"/>
+    <circle cx="212" cy="196" r="30" fill="#fff"/>
+    <circle cx="300" cy="196" r="30" fill="#fff"/>
+    <circle cx="214" cy="206" r="15" fill="#0B1033"/>
+    <circle cx="298" cy="206" r="15" fill="#0B1033"/>
+    <circle cx="219" cy="200" r="5" fill="#fff"/>
+    <circle cx="303" cy="200" r="5" fill="#fff"/>
+    <path d="M236 236q20-8 40 0l-20 24z" fill="#FFB020" stroke="#FFB020" stroke-width="8" stroke-linejoin="round"/>
+    <path d="M130 352q64-24 126 10 62-34 126-10v88q-64-24-126 10-62-34-126-10z" fill="#2032C4"/>
+    <path d="M142 360q52-18 108 8v68q-56-24-108-8z" fill="#fff"/>
+    <path d="M370 360q-52-18-108 8v68q56-24 108-8z" fill="#fff"/>
+  </g>
+  <!-- Product name -->
+  <text x="490" y="268" font-family="'Bricolage Grotesque', system-ui, sans-serif" font-size="80" font-weight="800" fill="#0B1033">Reading Helper</text>
+  <!-- Tagline -->
+  <text x="490" y="336" font-family="'Bricolage Grotesque', system-ui, sans-serif" font-size="36" font-weight="700" fill="#4A5872">Research-backed help for K–3 reading teachers</text>
+  <!-- Butter accent line under tagline -->
+  <rect x="490" y="360" width="560" height="6" rx="3" fill="#FFD86B"/>
+  <!-- Attribution -->
+  <text x="490" y="430" font-family="'Bricolage Grotesque', system-ui, sans-serif" font-size="26" font-weight="700" fill="#4A5872">USM AI Innovation Hub · Mississippi Department of Education</text>
+  <!-- Bottom bar -->
+  <rect x="0" y="600" width="1200" height="30" fill="#2032C4"/>
+  <!-- Disclaimer -->
+  <text x="490" y="508" font-family="system-ui, sans-serif" font-size="22" fill="#4A5872">Advisory only · Teachers only · No student data stored</text>
+</svg>

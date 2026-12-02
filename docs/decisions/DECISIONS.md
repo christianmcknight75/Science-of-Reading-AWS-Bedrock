@@ -302,3 +302,12 @@ Fake model and local embeddings only; no AWS calls made.
 - **Added CONTRIBUTING.md, .editorconfig.** CONTRIBUTING.md covers branch names, CI gates, ADRs, and secrets policy. .editorconfig: utf-8, LF, 4-space Python, 2-space everything else, tabs for Makefile.
 - **Rewrote root README.md.** Short: what it is, quick start, layout table, sections for local dev / deploy / docs. Placeholder for live URL after Phase 5.
 - **Added `make help` and `make live-check` / `make live-eval` to Makefile.** `make help` prints grouped targets. `live-check` and `live-eval` guard against missing AWS credentials and pass `--profile sor-dev` to the eval runner.
+
+## 2026-12-02 - Logo and brand (branch `brand/logo`)
+
+- **Final logo: option 1, Wren with an open book.** Three options in `docs/design/logo/` with updated preview.html. Option 1 is used everywhere: it matches the Wren mascot on Home and sign-in, reads clearly at 16 px, and has strong contrast (ink #0B1033 body on sky #A9DCFF bg: ~9.7:1).
+- **Updated to Sky design colours.** Background: #A9DCFF (was #DCE6FF). Wren body/eyes: #0B1033 (was #141B4D / #0A0F33). Wren belly: #F4F6FA (was #F4F1FF). Rules met: Wren never sits on its own blues; mark contrast ≥3:1 on light and dark.
+- **theme_color / meta:** index.html and site.webmanifest updated to #2032C4 (was #1F4E8C, old design system primary).
+- **Social preview SVG (1200x630):** `web/public/social-preview.svg`. Open Graph and Twitter card meta tags added to index.html.
+- **Word export header:** "Reading Helper" in primary blue (#2032C4), 9 pt, bold — added via `_header()` in `api/app/plan_export.py`.
+- **Needs Viktoriia — PNG icons:** favicon-32.png, apple-touch-icon.png, icon-192.png, icon-512.png, icon-maskable-512.png still use old colours. The favicon.svg (preferred by modern browsers) is updated. To regenerate: open `docs/design/logo/preview.html`, screenshot option 1 at 32, 180, 192, 512 px, replace the files in `web/public/`, or install `sharp` + a Vite icon-generation plugin.

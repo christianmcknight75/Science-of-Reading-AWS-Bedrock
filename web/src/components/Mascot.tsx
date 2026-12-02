@@ -7,8 +7,8 @@ export type MascotState = "idle" | "thinking" | "pointing" | "nothing";
 import { HELPER_COLORS } from "../api";
 import { useHelper } from "../app/helper";
 
-const NAVY = "#141B4D";
-const INK = "#0A0F33";
+const NAVY = "#0B1033";
+const INK = "#0B1033";
 const BLUE = "#2032C4";
 const WING = "#2E44E0";
 
@@ -72,7 +72,7 @@ export function Mascot({
           />
           <path
             d="M110 104c26 0 42 18 42 42 0 26-18 44-42 44s-42-18-42-44c0-24 16-42 42-42z"
-            fill="#F4F1FF"
+            fill="#F4F6FA"
           />
           <ellipse cx="78" cy="116" rx="8" ry="5" fill="#FF8A6B" opacity=".85" />
           <ellipse cx="142" cy="116" rx="8" ry="5" fill="#FF8A6B" opacity=".85" />

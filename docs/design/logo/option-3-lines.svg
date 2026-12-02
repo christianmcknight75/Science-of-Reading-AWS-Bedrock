@@ -1,7 +1,12 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Reading Helper logo, option 3: lines of text with a golden highlight">
-  <rect width="512" height="512" rx="112" fill="#1F4E8C"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Reading Helper logo option 3: lines of text with a highlighted word">
+  <!-- Primary blue background -->
+  <rect width="512" height="512" rx="96" fill="#2032C4"/>
+  <!-- Full-width line (white) -->
   <rect x="96" y="132" width="320" height="52" rx="26" fill="#fff"/>
-  <rect x="96" y="230" width="236" height="52" rx="26" fill="#FFB020"/>
+  <!-- Highlighted word (butter) -->
+  <rect x="96" y="230" width="236" height="52" rx="26" fill="#FFD86B"/>
+  <!-- Third line (white) -->
   <rect x="96" y="328" width="290" height="52" rx="26" fill="#fff"/>
-  <circle cx="392" cy="256" r="26" fill="#FFB020"/>
+  <!-- Highlight marker dot (butter) -->
+  <circle cx="392" cy="256" r="26" fill="#FFD86B"/>
 </svg>

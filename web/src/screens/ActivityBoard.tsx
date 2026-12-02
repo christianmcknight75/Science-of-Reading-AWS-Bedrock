@@ -153,7 +153,7 @@ export function BoardSetup({ id }: { id: number }) {
       className={`flex cursor-pointer flex-col gap-2 rounded-[22px] p-6 has-[:focus-visible]:outline has-[:focus-visible]:outline-[3px] has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-amber ${
         mode === m
           ? "bg-[#1E2757] shadow-[inset_0_0_0_3px_#A9DDFF]"
-          : "bg-[#141B4D] shadow-[inset_0_0_0_1px_#5F6794]"
+          : "bg-[#0B1033] shadow-[inset_0_0_0_1px_#5F6794]"
       }`}
     >
       <input
@@ -267,7 +267,7 @@ export function BoardView({ id }: { id: number }) {
         className={`flex min-w-[9rem] flex-col items-center justify-center gap-3 rounded-[40px] px-10 py-8 ${
           hit
             ? "bg-[#3A3340] shadow-[inset_0_0_0_6px_#FFD86B]"
-            : "bg-[#141B4D] shadow-[inset_0_0_0_1px_#5F6794]"
+            : "bg-[#0B1033] shadow-[inset_0_0_0_1px_#5F6794]"
         }`}
       >
         <span
