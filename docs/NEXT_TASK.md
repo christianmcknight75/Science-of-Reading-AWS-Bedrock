@@ -5,9 +5,9 @@
 | 0 | Merge ready work | Merge PR #13 (`polish/production-feel`) | Done | All CI green; merged 2026-12-02 |
 | 1 | Repo cleanup | `cleanup/structure` branch | Done | PR #14 merged — backend/ gone, sor-frontend/ worktree removed, docs/ reorganized |
 | 2 | Logo/brand | `brand/logo` branch | Done | PR #15 merged — Sky colours logo, social preview, Word header |
-| 3 | Live model quality | `quality/live` branch | In progress | AWS available; live-eval done ($3.10); 4/5 gates pass |
+| 3 | Live model quality | `quality/live` branch | Done | PR #16 merged — live-eval $3.10; 4/5 gates pass; Sonnet 4.5 chosen; Ruth voice default |
 | 4 | Content/open questions | `content/decisions` branch | Done | PR #17 — myths, grapheme scope, grade topics, training topics, behaviors typed, OQs 1/4/14/16/20/24/25/28-30/34-37/43/44 decided |
-| 5 | Go live on AWS | `infra/launch` branch | Not started | |
+| 5 | Go live on AWS | `infra/launch` branch | In progress | CDK + security headers + Budgets done; deploy workflow written; AWS SSO expired — needs Viktoriia |
 | 6 | Final quality pass | `release/v1` branch | Not started | |
 
 ---
