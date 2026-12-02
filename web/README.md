@@ -16,7 +16,7 @@ npm run screenshots  # writes docs-screens/*.png
 | `VITE_CONTENT_LAST_UPDATED`                | mock date               | ISO date shown in every footer (real mode)                               |
 | `VITE_FLAG_BEHAVIOR`, `VITE_FLAG_PROGRESS` | off                     | Parked features; keep off until the sponsor confirms                     |
 
-All endpoints in `src/api/client.ts` are built on the API (`docs/API_CONTRACT.md`), behind its kill switch and a
+All endpoints in `src/api/client.ts` are built on the API (`docs/architecture/API_CONTRACT.md`), behind its kill switch and a
 **fake model** while Bedrock is blocked. Admin review page: `#/admin` (admin accounts only).
 
 ## Real mode against the local API

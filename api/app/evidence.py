@@ -1,6 +1,6 @@
 """Evidence label, computed by code (never guessed by the model).
 
-Rules (Viktoriia, 2026-11-19; docs/DECISIONS.md):
+Rules (Viktoriia, 2026-11-19; docs/decisions/DECISIONS.md):
 1. WWC practice guides carry a rating per recommendation, stored on that recommendation's passages:
    Strong -> Very sure, Moderate -> Fairly sure, Minimal -> Not sure yet.
    An unrated WWC passage does not raise the label.

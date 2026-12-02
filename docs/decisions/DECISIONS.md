@@ -291,3 +291,14 @@ Fake model and local embeddings only; no AWS calls made.
 - **Logo: option 1, Wren with a book (2026-12-02).** Three originals in `docs/design/logo/`. Wren is already the mascot, so the logo matches Home and sign-in. Used for the favicon, apple-touch icon, manifest icons (including a maskable one) and the sidebar and sign-in marks (`web/src/components/Logo.tsx`). Awaiting Viktoriia's confirmation.
 - **Loading placeholders use `role="status"` with a label (2026-12-02).** A bare `div` with `aria-label` fails axe (`aria-prohibited-attr`). Only visible with a slow API, so the instant mock hid it; there is now a mock e2e test with a slow API.
 - **Old e2e tests updated, not the screens (2026-12-02).** Claims as one paragraph and no "Full credit:" label are intended (task 5); tests were out of date.
+
+## 2026-12-02 - Repo cleanup (branch `cleanup/structure`)
+
+- **Removed `backend/` stub Lambda.** The Lambda contained a placeholder handler returning "AI response". `api/` is the real backend; `backend/` was never used after Phase 0. Deleted.
+- **Removed `sor-frontend/` git worktree.** The `viktoriia/sky-redesign` branch's work is fully incorporated in `web/`. The worktree was local-only and gitignored; `git worktree remove` clean.
+- **Removed root `design/` directory.** Contained two old HTML wireframe exports (`SoR Assistant Walkthrough.html`, `SoR Assistant Wireframes.html`) and a `.gitkeep`. Final design artifacts are in `docs/design/`: DESIGN_RULES.md, `sky/` (HTML screens), `teammate/` (PDF + pages), `logo/`.
+- **Deleted stale docs.** Removed: MORNING_SUMMARY.md, PLAN.md (superseded by NEXT_TASK.md and git history), TEAM_UPDATE_2026-12-01.md, WHAT_CHANGED_2026-12-02.md, DESIGN_DIRECTION.md (content absorbed into docs/design/DESIGN_RULES.md).
+- **docs/ subdirectories.** Moved files into: `docs/architecture/` (API_CONTRACT.md, BEDROCK_SWITCH.md), `docs/decisions/` (DECISIONS.md, adr/), `docs/guides/` (PRESENTING.md, ACCESSIBILITY_REVIEW.md). Moved `docs/mascot/` and `docs/screenshots/` into `docs/design/`. Created `docs/README.md` as an index. Updated CLAUDE.md, all code comments, and ADR references.
+- **Added CONTRIBUTING.md, .editorconfig.** CONTRIBUTING.md covers branch names, CI gates, ADRs, and secrets policy. .editorconfig: utf-8, LF, 4-space Python, 2-space everything else, tabs for Makefile.
+- **Rewrote root README.md.** Short: what it is, quick start, layout table, sections for local dev / deploy / docs. Placeholder for live URL after Phase 5.
+- **Added `make help` and `make live-check` / `make live-eval` to Makefile.** `make help` prints grouped targets. `live-check` and `live-eval` guard against missing AWS credentials and pass `--profile sor-dev` to the eval runner.

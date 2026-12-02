@@ -1,4 +1,6 @@
-"""Phase 4 endpoints (docs/API_CONTRACT.md). All model-backed ones sit behind the kill switch."""
+"""Phase 4 endpoints (docs/architecture/API_CONTRACT.md).
+
+All model-backed endpoints sit behind the kill switch."""
 
 from __future__ import annotations
 

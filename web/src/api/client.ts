@@ -194,7 +194,7 @@ export async function askStream(
 // Built: api/app/qa.py. 503 = kill switch, 429 = rate limit (message is teacher-ready).
 export const ask = (req: AskRequest) => request<AskResult>("POST", "/api/ask", req);
 
-// Phase 4 (built behind the fake model client: docs/API_CONTRACT.md)
+// Phase 4 (built behind the fake model client: docs/architecture/API_CONTRACT.md)
 export const makeStory = (req: StoryRequest) => request<Story>("POST", "/api/story", req);
 export const diagnoseMistakes = (pairs: MistakePair[]) =>
   request<MistakeResult>("POST", "/api/stuck", { pairs });
@@ -207,7 +207,7 @@ export const checkDecodable = (req: DecodableCheckRequest) =>
 export const getRefresher = () => request<Refresher>("GET", "/api/refresher/today");
 export const sendFeedback = (fb: Feedback) => request<void>("POST", "/api/feedback", fb);
 
-// Groups, lesson plans, saved items (docs/API_CONTRACT.md "Groups, lesson plans and saved items")
+// Groups, lesson plans, saved items (docs/architecture/API_CONTRACT.md "Groups, lesson plans and saved items")
 export const getGradeTopics = (grade: Grade) =>
   request<GradeTopics>("GET", `/api/grades/${grade}/topics`);
 export const listGroups = (grade?: Grade) =>
@@ -270,7 +270,7 @@ export const getSavedItem = (id: number) => request<SavedItem>("GET", `/api/save
 export const getLibraryTopics = (q?: string) =>
   request<LibraryTopic[]>("GET", `/api/library/topics${q ? `?q=${encodeURIComponent(q)}` : ""}`);
 
-// Accounts (contract: docs/API_CONTRACT.md). Public: sign-in, request-access, accept-invite.
+// Accounts (contract: docs/architecture/API_CONTRACT.md). Public: sign-in, request-access, accept-invite.
 const keep = async (p: Promise<SignInResult>) => {
   const r = await p;
   setToken(r.access_token);

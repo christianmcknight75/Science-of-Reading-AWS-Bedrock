@@ -7,7 +7,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 # Bedrock list price, USD per million tokens (Sonnet 4.5). Third-party listing: confirm on the
-# AWS pricing page (docs/DECISIONS.md). Used only for the report's cost line.
+# AWS pricing page (docs/decisions/DECISIONS.md). Used only for the report's cost line.
 PRICE_IN_PER_M = 3.0
 PRICE_OUT_PER_M = 15.0
 P95_LIMIT_MS = 8000

@@ -61,7 +61,7 @@ export interface AnswerResponse {
   query_id: number | null; // pass to sendFeedback
 }
 
-/** On every feature response (docs/API_CONTRACT.md "Rules every endpoint follows"). */
+/** On every feature response (docs/architecture/API_CONTRACT.md "Rules every endpoint follows"). */
 export interface Meta {
   disclaimer: string;
   content_last_updated: string | null;
@@ -175,7 +175,7 @@ export class ApiError extends Error {
 }
 
 // ---------------------------------------------------------------- Accounts
-// Matches ../Science-of-Reading-AWS-Bedrock/docs/API_CONTRACT.md "Accounts (closed access)".
+// Matches ../Science-of-Reading-AWS-Bedrock/docs/architecture/API_CONTRACT.md "Accounts (closed access)".
 // Server models (api/app/accounts.py) were not written yet when this was built.
 export type Role = "teacher" | "admin";
 
@@ -217,7 +217,7 @@ export interface ApproveResult {
   invite_code: string; // shown to the admin once; production emails it instead
 }
 
-// ---------------------------------------------------------------- Groups, lesson plans (docs/API_CONTRACT.md, added 2026-11-28)
+// ---------------------------------------------------------------- Groups, lesson plans (docs/architecture/API_CONTRACT.md, added 2026-11-28)
 // A group is a set of kids (a class, a reading group, an intervention group). Never one child.
 export type Color = "sky" | "coral" | "butter" | "mint" | "violet" | "navy";
 export type Outcome = "worked" | "so_so" | "not_yet";

@@ -29,7 +29,7 @@ export const MOCK_DISCLAIMER =
 export const MOCK_OFFER =
   "I can help with research on phonemic awareness, phonics and decoding, fluency, vocabulary, comprehension, and supporting struggling readers in kindergarten through 3rd grade.";
 export const MOCK_CONTENT_DATE = "2026-11-20";
-/** Fields every real feature response carries (docs/API_CONTRACT.md). Mock ids are fake. */
+/** Fields every real feature response carries (docs/architecture/API_CONTRACT.md). Mock ids are fake. */
 const META = {
   disclaimer: MOCK_DISCLAIMER,
   content_last_updated: MOCK_CONTENT_DATE,

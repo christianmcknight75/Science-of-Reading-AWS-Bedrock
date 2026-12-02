@@ -8,7 +8,7 @@
 #   permission      – excellent content, but rights reserved. Ask the publisher/authors first.
 #   quote_only      – CC BY-NC-ND. Allowed as QUOTE-ONLY (decision 2026-11-29): loads into the review queue
 #                     like `ready`; once approved, answers may use it only as an exact quotation with its
-#                     attribution, never paraphrased (see docs/DECISIONS.md).
+#                     attribution, never paraphrased (see docs/decisions/DECISIONS.md).
 #   candidate       – suggested to fill a gap found by the eval (evals/reports/*-calibrate.md). NOT loaded
 #                     by `sor-ingest curated`. Aidan's licence review decides if it becomes `ready`.
 #                     URLs on candidates must be checked against the publisher's page first.
@@ -297,7 +297,7 @@ sources:
     note: "Licence checked 2026-11-29: IES resource page (https://ies.ed.gov/use-work/resource-library/resource/fact-sheetinfographicfaq/tip-sheet-understanding-and-teaching-students-dyslexic-characteristics) has no licence statement, so the federal-work rule applies. The PDF is dated July 2026, the page says August 2026. Snapshot note: docs/license_snapshots/2026-11-29_licence_checks.md"
 
   # ---------- Candidates (added 2026-11-28 from the retrieval eval; licence review pending) ----------
-  # Gaps seen when reading the top passages for the 92-question set (see docs/DECISIONS.md, 2026-11-28):
+  # Gaps seen when reading the top passages for the 92-question set (see docs/decisions/DECISIONS.md, 2026-11-28):
   #   - spelling and writing instruction (c03, q16)
   #   - multisyllabic words, morphology and prefixes/suffixes, grades 2-3 (c01, c02, l08, l13): the only
   #     hits are family-facing activity sheets (src_0123) and generic phonics
