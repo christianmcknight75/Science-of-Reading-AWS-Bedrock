@@ -3,7 +3,7 @@ import { ApiError, requestAccess } from "../../api";
 import { Link, navigate, PageTitle } from "../../app/router";
 import { ErrorSummary, Field, TextInput, describedBy, inputClass } from "../../components/Field";
 import { Icon } from "../../components/Icon";
-import { Mascot } from "../../components/Mascot";
+import { Logo } from "../../components/Logo";
 import { Button, ToggleChip } from "../../components/ui";
 import { DisplayControls } from "./AuthLayout";
 
@@ -71,7 +71,7 @@ export default function RequestAccess() {
     <div className="mx-auto flex w-full max-w-[640px] flex-1 flex-col gap-5 px-5 py-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link to="/signin" className="flex min-h-target items-center gap-2.5 text-ink">
-          <Mascot size={38} bob={false} testId="mascot-logo" />
+          <Logo size={38} />
           <span className="font-heading text-lg font-extrabold tracking-[-0.02em]">
             Reading Helper
           </span>

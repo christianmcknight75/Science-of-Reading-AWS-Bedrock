@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Reading Helper logo, option 2: open book with a golden bookmark">
+  <rect width="512" height="512" rx="112" fill="#141B4D"/>
+  <path d="M96 164q80-34 160 12 80-46 160-12v216q-80-34-160 12-80-46-160-12z" fill="#2032C4"/>
+  <path d="M112 182q68-26 136 12v176q-68-38-136-12z" fill="#F4F1FF"/>
+  <path d="M400 182q-68-26-136 12v176q68-38 136-12z" fill="#F4F1FF"/>
+  <path d="M296 120h56v122l-28-22-28 22z" fill="#FFB020"/>
+  <path d="M142 232q42-12 82 6M142 272q42-12 82 6M142 312q42-12 82 6" stroke="#9AA6EE" stroke-width="14" stroke-linecap="round" fill="none"/>
+</svg>

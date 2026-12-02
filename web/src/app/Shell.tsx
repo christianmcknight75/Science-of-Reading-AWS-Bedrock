@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { DISCLAIMER, getResearchUpdated, IS_MOCK } from "../api";
 import { GroupMarker } from "../components/GroupMarker";
 import { Icon } from "../components/Icon";
-import { Mascot } from "../components/Mascot";
+import { Logo } from "../components/Logo";
 import { useGroupList } from "../lib/useGroupList";
 import { useAuth } from "./auth";
 import { flags } from "./flags";
@@ -111,7 +111,7 @@ function Sidebar() {
       className="no-print flex flex-col gap-5 rounded-[26px] bg-surface px-3 py-5 md:sticky md:top-[14px] md:max-h-[calc(100vh-28px)] md:w-[250px] md:shrink-0 md:self-start md:overflow-y-auto"
     >
       <Link to="/" className="flex min-h-target items-center gap-2.5 px-1.5 text-ink">
-        <Mascot size={38} bob={false} testId="mascot-logo" />
+        <Logo size={38} />
         <span className="flex flex-col leading-tight">
           <span className="font-heading text-lg font-extrabold tracking-[-0.02em]">
             Reading Helper
