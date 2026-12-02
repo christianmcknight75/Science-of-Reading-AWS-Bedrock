@@ -83,20 +83,32 @@ e2e-real:
 # Sign in first: aws sso login --profile sor-dev
 # Each run prints a cost estimate and stops at $50.
 
-# 15 representative questions: fast sanity check before a full eval.
-# (Phase 3 adds --subset check to the eval runner; for now runs the full set.)
+# 15 representative questions: 10 core/myth/edge cases + 5 planning/story cases.
+# Models: Sonnet 4.5 (generation), Haiku 4.5 (claim check) in us-east-1.
+# Haiku 5.5 shows ACTIVE in bedrock-check but AccessDeniedException on converse: OPEN_QUESTIONS 15 not resolved.
+# Cost estimate ~$0.07; hard stop at $5.
+LIVE_CHECK_IDS := q01,q02,q07,q08,q09,m01,m04,n01,o01,p01,l01,l03,l05,s01,e01
+BEDROCK_GEN_ID  := us.anthropic.claude-sonnet-4-5-20250929-v1:0
+BEDROCK_CHK_ID  := us.anthropic.claude-haiku-4-5-20251001-v1:0
 live-check:
 	@aws sts get-caller-identity --profile sor-dev --no-cli-pager >/dev/null 2>&1 || \
 	  { printf '\n  AWS credentials not found.\n  Run: aws sso login --profile sor-dev\n\n'; exit 1; }
 	cd api && AWS_PROFILE=sor-dev SOR_ALLOW_LIVE_MODEL_CALLS=1 \
-	  uv run python ../evals/run.py --mode live --live --profile sor-dev
+	  MODEL_SET=hub_target BEDROCK_REGION=us-east-1 \
+	  BEDROCK_GENERATION_MODEL_ID=$(BEDROCK_GEN_ID) \
+	  BEDROCK_CLAIM_CHECK_MODEL_ID=$(BEDROCK_CHK_ID) \
+	  uv run python ../evals/run.py --mode live --live --profile sor-dev \
+	  --ids $(LIVE_CHECK_IDS) --max-cost 5
 
-# Full eval set. Results in evals/reports/ (gitignored).
+# Full eval set. Results in evals/reports/ (gitignored). Hard stop at $50.
 live-eval:
 	@aws sts get-caller-identity --profile sor-dev --no-cli-pager >/dev/null 2>&1 || \
 	  { printf '\n  AWS credentials not found.\n  Run: aws sso login --profile sor-dev\n\n'; exit 1; }
 	cd api && AWS_PROFILE=sor-dev SOR_ALLOW_LIVE_MODEL_CALLS=1 \
-	  uv run python ../evals/run.py --mode live --live --profile sor-dev
+	  MODEL_SET=hub_target BEDROCK_REGION=us-east-1 \
+	  BEDROCK_GENERATION_MODEL_ID=$(BEDROCK_GEN_ID) \
+	  BEDROCK_CLAIM_CHECK_MODEL_ID=$(BEDROCK_CHK_ID) \
+	  uv run python ../evals/run.py --mode live --live --profile sor-dev --max-cost 50
 
 # ---- AWS / Bedrock -------------------------------------------------------
 # Is the Hub's Claude access working? Read-only and free. Sign in first: aws sso login --profile sor-dev
@@ -113,8 +125,7 @@ bedrock-invoke:
 # make start-practice  stand-in model, no AWS calls (for trying things out and testing)
 # make stop            stops the website, the API and the database
 # Everything runs in the background; logs and process ids are in .run/ (website: http://localhost:5173).
-# The claim check uses Haiku 4.5 until the Hub enables Haiku 5.5 (OPEN_QUESTIONS 15). To try 5.5 later:
-#   make start CLAIM_CHECK_MODEL=<the Haiku 5.5 profile id from make bedrock-check>
+# Haiku 5.5 shows ACTIVE in bedrock-check but raises AccessDeniedException; keep 4.5 (OPEN_QUESTIONS 15).
 CLAIM_CHECK_MODEL ?= us.anthropic.claude-haiku-4-5-20251001-v1:0
 DAILY_MODEL_CALL_CAP ?= 200
 RUN_DIR := .run

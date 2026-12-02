@@ -36,10 +36,10 @@ class Settings(BaseSettings):
     rate_limit_per_minute: int = 6
     daily_model_call_cap: int = 500  # DAILY_MODEL_CALL_CAP: Q&A turns off for the day when reached
     max_output_tokens: int = 900
-    claim_check_max_tokens: int = 500
+    claim_check_max_tokens: int = 300
     plan_max_output_tokens: int = 3500  # a full lesson plan (BDA has about 20 sections)
     retrieval_top_k: int = 6
-    min_similarity: float = 0.62  # provisional: calibrated on 38 questions (see DECISIONS.md)
+    min_similarity: float = 0.62  # calibrated on 116 questions (see DECISIONS.md)
     recent_years: int = 10  # studies/meta-analyses older than this are dropped unless allow-listed
     # Norms gate (OPEN_QUESTIONS 33): questions asking for a specific norm, benchmark, cut score, or
     # "how many/how much" need a retrieved passage that explicitly states a number for the target
