@@ -32,6 +32,10 @@ class LLMAccessDenied(LLMError):
     """Bedrock said AccessDenied. The message says what to check; it never includes credentials."""
 
 
+class LLMCredentialError(LLMError):
+    """AWS credentials are missing, expired, or invalid. Engine returns "unavailable" for this."""
+
+
 class DailyCapReached(LLMError):
     """DAILY_MODEL_CALL_CAP model calls were made today (UTC). Q&A is off until tomorrow."""
 
@@ -219,6 +223,19 @@ class BedrockLLM:
                 if code == "AccessDeniedException":
                     hint = access_denied_hint(_error_message(exc))
                     raise LLMAccessDenied(f"access denied for {model_id}: {hint}") from exc
+                if code in {
+                    "ExpiredTokenException",
+                    "InvalidClientTokenId",
+                    "ExpiredToken",
+                    "AuthFailure",
+                } or type(exc).__name__ in {
+                    "NoCredentialsError",
+                    "TokenRetrievalError",
+                    "RefreshWithMFAUnsupportedError",
+                }:
+                    raise LLMCredentialError(
+                        f"AWS credentials invalid or expired for {model_id}"
+                    ) from exc
                 if code in RETRY_CODES and attempt < MAX_ATTEMPTS:
                     delay = min(MAX_DELAY_S, BASE_DELAY_S * 2 ** (attempt - 1))
                     delay = random.uniform(0, delay)  # noqa: S311 (jitter, not security)

@@ -1,4 +1,4 @@
-.PHONY: dev test eval lint migrate seed e2e e2e-real bedrock-check bedrock-invoke demo-api demo-web demo demo-fake demo-stop demo-seed library-export library-import
+.PHONY: dev test eval lint migrate seed e2e e2e-real bedrock-check bedrock-invoke start start-practice stop library-export library-import
 
 dev:
 	docker compose up --build
@@ -36,9 +36,8 @@ e2e:
 e2e-real:
 	@test -n "$(REAL_ADMIN_PASSWORD)" || { printf '\n  Set REAL_ADMIN_PASSWORD before running.\n\n'; exit 1; }
 	docker compose up -d db
-	@printf 'Creating test admin...\n'
-	cd api && AUTH_MODE=local uv run python -m app.users create-admin \
-	  real.admin@example.org "$(REAL_ADMIN_PASSWORD)" 2>/dev/null || true
+	@printf 'Creating test admin (skipped if it already exists)...\n'
+	cd api && REAL_ADMIN_PASSWORD="$(REAL_ADMIN_PASSWORD)" uv run python -c "import os, psycopg; from psycopg.rows import dict_row; from app.users import create_admin; from app.config import get_settings; c = psycopg.connect(get_settings().database_url, row_factory=dict_row); create_admin(c, email='real.admin@example.org', name='Test Admin', district='Test District', password=os.environ['REAL_ADMIN_PASSWORD']); c.commit()" 2>/dev/null || printf '  (admin already exists: use the password it was made with)\n'
 	@printf 'Starting API (fake model, rate limit 60/min)...\n'
 	bash -c 'cd api && AUTH_MODE=local QA_ENABLED=true LLM_MODE=fake \
 	  RATE_LIMIT_PER_MINUTE=60 CORS_ORIGINS=http://localhost:5175 \
@@ -58,62 +57,51 @@ bedrock-check:
 bedrock-invoke:
 	cd api && uv run python -m app.bedrock_check --invoke
 
-# ---- Local demo with the real Hub models (needs: aws sso login --profile sor-dev; docker compose up -d db) ----
-# One terminal each:  make demo-api   then   make demo-web   -> http://localhost:5175
+# ---- Run Reading Helper on your computer ----
+# make start           real models (Hub-approved Claude, us-east-1). Needs: aws sso login --profile sor-dev
+# make start-practice  stand-in model, no AWS calls (for trying things out and testing)
+# make stop            stops the website, the API and the database
+# Everything runs in the background; logs and process ids are in .run/ (website: http://localhost:5173).
 # The claim check uses Haiku 4.5 until the Hub enables Haiku 5.5 (OPEN_QUESTIONS 15). To try 5.5 later:
-#   make demo-api CLAIM_CHECK_MODEL=<the Haiku 5.5 profile id from make bedrock-check>
+#   make start CLAIM_CHECK_MODEL=<the Haiku 5.5 profile id from make bedrock-check>
 CLAIM_CHECK_MODEL ?= us.anthropic.claude-haiku-4-5-20251001-v1:0
-demo-api:
-	cd api && AWS_PROFILE=sor-dev AUTH_MODE=local QA_ENABLED=true MODEL_SET=hub_target \
-	  BEDROCK_GENERATION_MODEL_ID=us.anthropic.claude-sonnet-4-5-20250929-v1:0 \
-	  BEDROCK_CLAIM_CHECK_MODEL_ID=$(CLAIM_CHECK_MODEL) \
-	  BEDROCK_REGION=us-east-1 DAILY_MODEL_CALL_CAP=200 CORS_ORIGINS=http://localhost:5175 \
-	  uv run uvicorn app.main:app --port 8001
+DAILY_MODEL_CALL_CAP ?= 200
+RUN_DIR := .run
 
-demo-web:
-	cd web && VITE_API_MODE=real VITE_API_URL=http://localhost:8001 npm run dev -- --port 5175 --strictPort
-
-# ---- One-command demo launcher (use demo-fake for local testing without AWS) ----
-# Saves background PIDs to .demo/ so make demo-stop can clean up.
-# Logs: .demo/api.log and .demo/web.log
-DEMO_DIR := .demo
-
-demo:
+start:
 	@aws sts get-caller-identity --profile sor-dev --no-cli-pager >/dev/null 2>&1 || \
 	  { printf '\n  AWS credentials not found.\n  Run: aws sso login --profile sor-dev\n\n'; exit 1; }
-	@$(MAKE) _demo-launch DEMO_LLM=bedrock
+	@$(MAKE) _launch LLM=bedrock
 
-demo-fake:
-	@$(MAKE) _demo-launch DEMO_LLM=fake
+start-practice:
+	@$(MAKE) _launch LLM=fake
 
-demo-stop:
-	-pkill -f "uvicorn app.main:app --port 8001" 2>/dev/null || true
-	-pkill -f "vite.*5175" 2>/dev/null || true
+stop:
+	-pkill -f "uvicorn app.main:app --port 8001"
+	-pkill -f "vite.*5173"
 	-docker compose stop db
-	@printf '  Demo stopped.\n'
+	@printf '  Reading Helper stopped.\n'
 
-demo-seed:
-	cd api && AUTH_MODE=local uv run python -m app.demo_seed
-
-DEMO_LLM ?= fake
-
-_demo-launch:
-	mkdir -p $(DEMO_DIR)
+_launch:
+	mkdir -p $(RUN_DIR)
 	docker compose up -d db
-	@echo "Seeding demo data..."
-	cd api && AUTH_MODE=local LLM_MODE=$(DEMO_LLM) uv run python -m app.demo_seed
-	@echo "Starting API..."
-	bash -c 'cd api && AWS_PROFILE=sor-dev AUTH_MODE=local QA_ENABLED=true \
-	  LLM_MODE=$(DEMO_LLM) CORS_ORIGINS=http://localhost:5175 DAILY_MODEL_CALL_CAP=200 \
+	cd api && uv run alembic upgrade head
+	@echo "Starting the API..."
+	bash -c 'cd api && AWS_PROFILE=sor-dev AUTH_MODE=local QA_ENABLED=true MODEL_SET=hub_target \
+	  LLM_MODE=$(LLM) CORS_ORIGINS=http://localhost:5173 DAILY_MODEL_CALL_CAP=200 \
 	  BEDROCK_GENERATION_MODEL_ID=us.anthropic.claude-sonnet-4-5-20250929-v1:0 \
 	  BEDROCK_CLAIM_CHECK_MODEL_ID=$(CLAIM_CHECK_MODEL) BEDROCK_REGION=us-east-1 \
-	  uv run uvicorn app.main:app --port 8001 >> ../$(DEMO_DIR)/api.log 2>&1 & echo $$! > ../$(DEMO_DIR)/api.pid'
+	  uv run uvicorn app.main:app --port 8001 >> ../$(RUN_DIR)/api.log 2>&1 &'
 	sleep 4
-	@echo "Starting web..."
+	@echo "Starting the website..."
 	bash -c 'cd web && VITE_API_MODE=real VITE_API_URL=http://localhost:8001 \
-	  npm run dev -- --port 5175 --strictPort >> ../$(DEMO_DIR)/web.log 2>&1 & echo $$! > ../$(DEMO_DIR)/web.pid'
+	  npm run dev -- --port 5173 --strictPort >> ../$(RUN_DIR)/web.log 2>&1 &'
 	sleep 2
-	@printf '\n  Demo running: http://localhost:5175\n  Logs: $(DEMO_DIR)/api.log  $(DEMO_DIR)/web.log\n  To stop: make demo-stop\n\n'
+	@printf '\n  Reading Helper is running: http://localhost:5173\n'
+	@-curl -sf http://localhost:8001/health 2>/dev/null \
+	  | python3 -c "import sys,json; d=json.load(sys.stdin); p=d['library']['passages']; g=(d['models']['generation'] or 'not configured').split('.')[-1][:40]; cap=$(DAILY_MODEL_CALL_CAP); spend=round(cap*0.014,0); print(f'  Library: {p} passages  |  Model: {g}  |  Cap: {cap} calls/day (~\$${spend:.0f}/day max)')" 2>/dev/null \
+	  || printf '  Tip: run  aws sso login --profile sor-dev  if the API did not start.\n'
+	@printf '  Logs: $(RUN_DIR)/api.log  $(RUN_DIR)/web.log\n  To stop: make stop\n\n'
 
 # Research library for teammates: approved, retrievable sources + passages + embeddings -> data/local/library.sql
 # (gitignored; licensed text, repo is public: never commit). Import needs: docker compose up -d db && make migrate

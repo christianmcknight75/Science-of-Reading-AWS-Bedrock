@@ -4,7 +4,7 @@ import * as real from "./client";
 import * as mock from "./mock";
 
 export * from "./types";
-import type { StoryRequest } from "./types";
+import type { AskRequest, AskResult, StoryRequest } from "./types";
 
 export const API_MODE: "mock" | "real" = import.meta.env.VITE_API_MODE === "real" ? "real" : "mock";
 export const IS_MOCK = API_MODE === "mock";
@@ -16,6 +16,26 @@ import * as mockMore from "./mockMore";
 const impl = IS_MOCK ? mock : real;
 const auth = IS_MOCK ? mockAuth : real;
 export const ask = impl.ask;
+
+/** Stream the answer with live progress events. In example mode the stages are simulated. */
+export const askStream: (
+  req: AskRequest,
+  onProgress: (stage: string, message: string) => void,
+  signal?: AbortSignal,
+) => Promise<AskResult> = IS_MOCK
+  ? async (req, onProgress) => {
+      const pause = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+      onProgress("routing", "Reading your question");
+      await pause(150);
+      onProgress("searching", "Searching the research library");
+      await pause(300);
+      onProgress("writing", "Writing the answer");
+      await pause(350);
+      onProgress("checking", "Checking every claim against its source");
+      await pause(150);
+      return mock.ask(req);
+    }
+  : real.askStream;
 export const makeStory = IS_MOCK
   ? (req: StoryRequest) => mockGroups.storyForGroup(req, mock.makeStory)
   : real.makeStory;
@@ -76,6 +96,11 @@ export { HELPER_COLORS } from "./mockMore";
 export const signIn = auth.signIn;
 export const signOutApi = auth.signOutApi;
 export const getMe = auth.getMe;
+/** Natural voice audio. Example mode has none, so listening uses the browser voice. */
+export const getSpeech: (text: string, voice: string) => Promise<Blob> = IS_MOCK
+  ? () => Promise.reject(new Error("no natural voice here"))
+  : real.getSpeech;
+export const updateMyProfile = auth.updateMyProfile;
 export const acceptInvite = auth.acceptInvite;
 export const requestAccess = auth.requestAccess;
 export const listAccessRequests = auth.listAccessRequests;
@@ -84,8 +109,11 @@ export const denyAccessRequest = auth.denyAccessRequest;
 export { MOCK_ACCOUNTS } from "./mockAuth";
 export { clearToken, getToken, setToken } from "./session";
 
-export const DISCLAIMER = mock.MOCK_DISCLAIMER; // same wording as api/app/schemas.py DISCLAIMER
+/** The one disclaimer, shown the same way everywhere. Same wording as api/app/schemas.py DISCLAIMER. */
+export const DISCLAIMER = mock.MOCK_DISCLAIMER;
 export const OFFER = mock.MOCK_OFFER;
-/** Footer date. In real mode set VITE_CONTENT_LAST_UPDATED at build time (ISO date). */
-export const CONTENT_LAST_UPDATED: string =
-  import.meta.env.VITE_CONTENT_LAST_UPDATED ?? mock.MOCK_CONTENT_DATE;
+/** Footer date: "Research library updated <date>". Real mode asks the API (newest approved source);
+ *  mock mode uses a fixed date. null hides the line. */
+export const getResearchUpdated: () => Promise<string | null> = IS_MOCK
+  ? async () => mock.MOCK_CONTENT_DATE
+  : real.getResearchUpdated;

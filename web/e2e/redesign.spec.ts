@@ -5,6 +5,7 @@ import {
   expectNoSeriousViolations,
   expectTargets,
   fast,
+  slow,
 } from "./helpers";
 
 // The 2026-11-29 redesign: guided picker, one "My learning" item, helper colour, voice flag off,
@@ -385,15 +386,25 @@ test("reloading an answer asks again instead of keeping the words", async ({ pag
   await expect(page.getByText(/questions are not kept in the address bar/)).toBeVisible();
 });
 
-test("the claims show once: a list with sources, and no repeated paragraph", async ({ page }) => {
+test("the claims show once: one short paragraph with numbered sources, no repeated text", async ({
+  page,
+}) => {
   await fast(page);
   await askQuestion(page, "My kids know letter sounds but can't read words");
-  const claims = page.locator('[aria-labelledby="research-says"] ul > li');
-  const texts = await claims.allInnerTexts();
-  expect(texts.length).toBeGreaterThan(0);
-  expect(new Set(texts).size).toBe(texts.length);
-  // the short-answer paragraph (the same sentences) is not shown above the list
-  await expect(page.locator('[aria-labelledby="research-says"] > p')).toHaveCount(0);
+  const card = page.locator('[aria-labelledby="research-says"]');
+  // One paragraph, not a list and not a second copy of the same sentences.
+  await expect(card.locator("> p")).toHaveCount(1);
+  await expect(card.locator("ul > li")).toHaveCount(0);
+  const spans = await card.locator("> p > span").allInnerTexts();
+  expect(spans.length).toBeGreaterThan(0);
+  expect(new Set(spans).size).toBe(spans.length);
+  // Every claim carries a numbered source button.
+  await expect(
+    card
+      .locator("> p")
+      .getByRole("button", { name: /^Source \d+:/ })
+      .first(),
+  ).toBeVisible();
 });
 
 test("a quote-only claim carries a short credit; the sources panel has the full one and a fair type", async ({
@@ -401,12 +412,12 @@ test("a quote-only claim carries a short credit; the sources panel has the full 
 }) => {
   await fast(page);
   await askQuestion(page, "Are decodable books better");
-  const claim = page.locator('[aria-labelledby="research-says"] ul > li').last();
+  const claim = page.locator('[aria-labelledby="research-says"] > p > span').last();
   await expect(claim).toContainText("(Hiebert, 2024)");
   await expect(claim).not.toContainText("The Reading Teacher");
   await claim.getByRole("button", { name: /^Source 3:/ }).click();
   const panel = page.getByRole("dialog", { name: "Sources" });
-  await expect(panel).toContainText("Full credit: Hiebert, E. H. (2024)");
+  await expect(panel).toContainText("Hiebert, E. H. (2024). Enhancing Opportunities");
   await expect(panel).toContainText("practice article");
   await expect(panel).not.toContainText("single study");
 });
@@ -429,4 +440,31 @@ test("lesson planner: a failed build shows the message and gives the button back
   await expect(page.getByRole("alert")).toContainText("did not find research");
   await expect(build).toBeEnabled();
   await expect(page.getByText("Looking through the approved research…")).toHaveCount(0);
+});
+
+test("Home greets the teacher by first name", async ({ page }) => {
+  await fast(page);
+  await page.goto("/#/");
+  await expect(page.getByText(/Welcome back, Demo/)).toBeVisible();
+});
+
+test("Home loading placeholders are announced and pass the accessibility check", async ({
+  page,
+}) => {
+  await slow(page);
+  await page.goto("/#/");
+  await expect(page.getByRole("status", { name: /^Loading/ }).first()).toBeVisible();
+  await expectNoSeriousViolations(page);
+});
+
+test("the logo and app icons are linked in the page head", async ({ page }) => {
+  await fast(page);
+  await page.goto("/#/");
+  await expect(page.locator('link[rel="icon"][href="/favicon.svg"]')).toHaveCount(1);
+  await expect(page.locator('link[rel="apple-touch-icon"]')).toHaveCount(1);
+  await expect(page.locator('link[rel="manifest"]')).toHaveCount(1);
+  for (const f of ["/favicon.svg", "/apple-touch-icon.png", "/icon-512.png", "/site.webmanifest"]) {
+    const r = await page.request.get(f);
+    expect(r.ok(), f).toBe(true);
+  }
 });

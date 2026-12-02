@@ -1,8 +1,8 @@
-import type { ReactNode } from "react";
-import { CONTENT_LAST_UPDATED, DISCLAIMER, IS_MOCK } from "../api";
+import { useEffect, useState, type ReactNode } from "react";
+import { DISCLAIMER, getResearchUpdated, IS_MOCK } from "../api";
 import { GroupMarker } from "../components/GroupMarker";
 import { Icon } from "../components/Icon";
-import { Mascot } from "../components/Mascot";
+import { Logo } from "../components/Logo";
 import { useGroupList } from "../lib/useGroupList";
 import { useAuth } from "./auth";
 import { flags } from "./flags";
@@ -12,6 +12,31 @@ import { ClassSwitcher } from "../components/ClassSwitcher";
 import { UserMenu } from "../components/UserMenu";
 import { useCurrentClass } from "../lib/currentClass";
 
+function OfflineBanner() {
+  const [offline, setOffline] = useState(!navigator.onLine);
+  useEffect(() => {
+    const on = () => setOffline(false);
+    const off = () => setOffline(true);
+    window.addEventListener("online", on);
+    window.addEventListener("offline", off);
+    return () => {
+      window.removeEventListener("online", on);
+      window.removeEventListener("offline", off);
+    };
+  }, []);
+  if (!offline) return null;
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      className="no-print flex items-center gap-2 rounded-row bg-warn-bg px-4 py-2 text-sm font-semibold text-warn"
+    >
+      <Icon name="alert" className="h-4 w-4 shrink-0" />
+      No internet connection. Your question is saved — you can try again when you're back online.
+    </div>
+  );
+}
+
 function formatDate(iso: string) {
   const d = new Date(`${iso}T12:00:00`);
   return Number.isNaN(d.getTime())
@@ -19,18 +44,32 @@ function formatDate(iso: string) {
     : d.toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
 }
 
+/** Date of the newest approved source, from the API. null (or a failed call) hides the line. */
+function useResearchUpdated(): string | null {
+  const [date, setDate] = useState<string | null>(null);
+  useEffect(() => {
+    let live = true;
+    getResearchUpdated().then(
+      (d) => live && setDate(d),
+      () => undefined,
+    );
+    return () => {
+      live = false;
+    };
+  }, []);
+  return date;
+}
+
 export function Footer({ compact = false }: { compact?: boolean }) {
+  const updated = useResearchUpdated();
   return (
-    <footer className={compact ? "px-4 py-3" : "px-1 py-4"}>
-      <div className="flex flex-col gap-2">
-        <p className="rounded-row bg-warn-bg p-3 text-sm text-warn" data-testid="disclaimer">
-          <strong>Advice only.</strong> {DISCLAIMER}
+    <footer className={`${compact ? "px-4 py-3" : "px-1 py-4"} text-sm text-muted`}>
+      <p data-testid="disclaimer">{DISCLAIMER}</p>
+      {updated && (
+        <p className="mt-1" data-testid="research-updated">
+          Research library updated <time dateTime={updated}>{formatDate(updated)}</time>
         </p>
-        <p className="text-sm text-muted">
-          Content last updated:{" "}
-          <time dateTime={CONTENT_LAST_UPDATED}>{formatDate(CONTENT_LAST_UPDATED)}</time>
-        </p>
-      </div>
+      )}
     </footer>
   );
 }
@@ -72,7 +111,7 @@ function Sidebar() {
       className="no-print flex flex-col gap-5 rounded-[26px] bg-surface px-3 py-5 md:sticky md:top-[14px] md:max-h-[calc(100vh-28px)] md:w-[250px] md:shrink-0 md:self-start md:overflow-y-auto"
     >
       <Link to="/" className="flex min-h-target items-center gap-2.5 px-1.5 text-ink">
-        <Mascot size={38} bob={false} testId="mascot-logo" />
+        <Logo size={38} />
         <span className="flex flex-col leading-tight">
           <span className="font-heading text-lg font-extrabold tracking-[-0.02em]">
             Reading Helper
@@ -227,13 +266,14 @@ export function Shell({
             tabIndex={-1}
             className="mx-auto flex w-full max-w-[1180px] flex-1 flex-col gap-[14px] outline-none"
           >
+            <OfflineBanner />
             {IS_MOCK && (
               <p
                 role="note"
                 className="no-print rounded-row bg-butter px-4 py-2 text-center text-sm font-semibold text-ink"
               >
-                Example mode: everything here is sample content so you can try the screens. It is
-                not a real answer from the research.
+                Sample content: these answers and plans are examples so you can try the screens.
+                They are not real answers from the research.
               </p>
             )}
             {children}

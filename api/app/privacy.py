@@ -12,7 +12,7 @@ from .redact import Redactor
 
 NAME_MESSAGE = (
     "Please leave out names of children, schools and people. "
-    "Describe the group instead, for example 'Tier 2 group'."
+    "Describe the group instead, such as 'Tier 2 group'."
 )
 
 

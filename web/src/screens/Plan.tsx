@@ -309,7 +309,7 @@ export default function Plan({ id }: { id: number }) {
       const p = await updatePlan(plan!.id, { saved: true });
       setPlan(p);
       groupsChanged();
-      setMsg(p.group_id ? `Saved to ${groupName ?? "your group"}.` : "Saved.");
+      setMsg(p.group_id ? `Saved to ${groupName ?? "your class"}.` : "Saved.");
     } catch (e) {
       setFail(apiMessage(e));
     }
@@ -493,7 +493,7 @@ export default function Plan({ id }: { id: number }) {
             )}
           </div>
           <p className="px-1 text-sm text-muted">
-            Steps marked “Our suggestion” are ideas, not research findings. {plan.disclaimer}
+            Steps marked “Our suggestion” are ideas, not research findings.
           </p>
         </div>
 

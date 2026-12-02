@@ -230,3 +230,10 @@ When `NORMS_GATE_ENABLED` is on (default) and a question asks for a specific num
 
 ### Quote-only paraphrase retry
 When the verifier drops claims because a quote-only passage was paraphrased, the generation is retried once with a system-prompt instruction to copy the exact words. If the retry still fails, the answer is returned without those claims. Normal (non-quote-only) sources never trigger the retry. Each retried question costs one additional generation call.
+
+## Production polish (2026-12-01)
+
+- `GET /api/library/updated` (public, no token) -> `{research_updated: "YYYY-MM-DD" | null}`: approval date of the newest approved source. The footer shows "Research library updated <date>" and hides the line on `null`.
+- `PUT /api/auth/me/profile` (administrators only; 403 otherwise) `{name, district}` -> `Me`. Changes only the caller's own name and district.
+- `POST /api/speech` `{text (1-3000 chars), voice: "Ruth" | "Joanna" | "Matthew" (default Ruth)}` -> `audio/mpeg`. `422` text holds a name or is empty; `429` rate limit; `503` natural voice off, practice mode, Polly refused, or the daily character cap reached. On any non-200 the web app falls back to the browser voice. See ADR 0007.
+- `disclaimer` in every response is now: "Reading Helper gives research-based ideas. It doesn't evaluate teachers or students, and it never stores student names or work."

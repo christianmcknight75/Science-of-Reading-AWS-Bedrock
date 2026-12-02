@@ -2,7 +2,7 @@ import { Link, PageTitle } from "../app/router";
 import { TopBar } from "../app/Shell";
 import { GroupMarker } from "../components/GroupMarker";
 import { Icon } from "../components/Icon";
-import { Badge, Button, Card, ErrorMessage, LinkButton } from "../components/ui";
+import { Badge, Button, Card, ErrorMessage, LinkButton, Skeleton } from "../components/ui";
 import { gradeName, useCurrentClass } from "../lib/currentClass";
 import { readersText, supportText } from "../lib/supports";
 import { useGroupList } from "../lib/useGroupList";
@@ -34,9 +34,28 @@ export default function Groups() {
       </p>
       {error && <ErrorMessage onRetry={reload}>We could not load your classes.</ErrorMessage>}
       {groups === null && !error && (
-        <p role="status" className="text-muted">
-          Loading your classes…
-        </p>
+        <ul className="flex flex-col gap-[14px]" aria-label="Loading classes">
+          {[0, 1].map((i) => (
+            <li key={i}>
+              <div className="rounded-card bg-surface p-5 shadow-card">
+                <Skeleton className="h-7 w-48" />
+                <Skeleton className="mt-2 h-4 w-32" />
+                <Skeleton className="mt-4 h-9 w-36" />
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+      {groups !== null && groups.length === 0 && !error && (
+        <div className="rounded-card bg-surface p-8 text-center shadow-card">
+          <p className="font-heading text-xl font-bold">No classes yet</p>
+          <p className="mt-2 text-muted">Add your first class to get started.</p>
+          <div className="mt-4">
+            <LinkButton to="/classes/new" icon="plus" variant="primary">
+              Add your first class
+            </LinkButton>
+          </div>
+        </div>
       )}
       <ul className="flex flex-col gap-[14px]">
         {(groups ?? []).map((g) => {

@@ -16,14 +16,14 @@ Teachers can:
 
 Admins can review and approve sources, manage teacher access, and approve access requests.
 
-**What is not live yet:** real Bedrock model calls are not running in class (the SCP status in us-east-1 is unconfirmed — see OPEN_QUESTIONS 15). Everything is tested with a fake stand-in model. The showcase uses `make demo-fake`.
+**What is not live yet:** real Bedrock model calls are not running in class (the SCP status in us-east-1 is unconfirmed — see OPEN_QUESTIONS 15). Everything is tested with a fake stand-in model. Practice runs use `make start-practice`.
 
 ---
 
 ## What was done last night (2026-12-01 overnight)
 
-### Demo in one command
-You can now run `DEMO_PASSWORD=<password> make demo-fake` and get the full app — database, API, and web — started in one step, with a demo teacher account and sample data already loaded. No AWS credentials needed for `demo-fake`. See `docs/DEMO.md` for the five-minute showcase script.
+### Start it in one command
+`make start` (real models, after `aws sso login --profile sor-dev`) or `make start-practice` (stand-in model, no AWS) starts the database, API and website in the background at http://localhost:5173; `make stop` stops them. Logs are in `.run/`. Sign in with a real account. See `docs/PRESENTING.md` for the five-minute walk-through.
 
 ### Eval gate fix
 The automated test suite (the "eval") was not correctly catching the case where the app was supposed to say "no research found" but instead answered anyway. That is fixed. The eval now catches those cases.
@@ -71,9 +71,9 @@ Three phonics-accuracy issues were found in the app's data files and logged in O
 ## How to run the app today
 
 ```
-# No AWS needed — fake model, all features:
-DEMO_PASSWORD=<any 12+ char password> make demo-fake
-# Open http://localhost:5175 — sign in with demo@reading-helper.test
+# No AWS needed — stand-in model, all features:
+make start-practice
+# Open http://localhost:5173 — sign in with your own account
 
 # Tests and lint:
 make test
@@ -81,4 +81,4 @@ make lint
 cd web && npm run build   # check frontend builds
 ```
 
-Full instructions: `README.md`. Showcase script: `docs/DEMO.md`.
+Full instructions: `README.md`. Presenting: `docs/PRESENTING.md`.

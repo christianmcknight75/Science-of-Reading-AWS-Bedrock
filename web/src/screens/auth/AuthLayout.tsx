@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Link } from "../../app/router";
 import { useSettings } from "../../app/settings";
 import { Icon } from "../../components/Icon";
+import { Logo } from "../../components/Logo";
 import { Mascot, type MascotState } from "../../components/Mascot";
 
 /** The small display controls on the public pages: text size, high contrast, language. */
@@ -66,7 +67,7 @@ export function AuthLayout({
       <div className="flex flex-col gap-6 px-6 py-6 sm:px-12">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Link to="/signin" className="flex min-h-target items-center gap-2.5 text-ink">
-            <Mascot size={38} bob={false} testId="mascot-logo" />
+            <Logo size={38} />
             <span className="flex flex-col leading-tight">
               <span className="font-heading text-lg font-extrabold tracking-[-0.02em]">
                 Reading Helper

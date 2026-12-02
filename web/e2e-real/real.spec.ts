@@ -72,7 +72,11 @@ test("invite loop: request, admin approves, teacher sets a password; a teacher c
   await expectNoSeriousViolations(page);
   await page.getByRole("tab", { name: "Access requests" }).click();
   await expect(page.getByText(/Local Elementary/).first()).toBeVisible();
-  await page.getByRole("button", { name: "Approve Real Teacher" }).click();
+  await page
+    .getByRole("listitem")
+    .filter({ hasText: TEACHER })
+    .getByRole("button", { name: "Approve Real Teacher" })
+    .click();
   const note = await page.getByRole("status").filter({ hasText: "Invite code:" }).textContent();
   const code = /Invite code: (\S+)\./.exec(note ?? "")?.[1];
   expect(code).toBeTruthy();
@@ -252,7 +256,7 @@ test("privacy: a student's name is redacted; not in the address, the history, th
   // what the server sent back is the redacted question
   const answer = await page.evaluate(() => document.querySelector("h1")?.textContent ?? "");
   expect(answer).toMatch(/\[PERSON\]/);
-  const ask = calls.find((c) => c.url === "/api/ask")!;
+  const ask = calls.find((c) => c.url === "/api/ask-stream")!;
   expect(ask.url).not.toContain("Maria"); // the address of the request has no question text
   // saving it keeps the redacted title only
   await page.getByRole("button", { name: "Save to a class" }).click();
@@ -281,6 +285,117 @@ test("check what I wrote: a name is refused by the server; a plan gets notes, no
   await expectNoSeriousViolations(page);
 });
 
+test("real mode says nothing about examples, samples, mocks, fakes, demos or prototypes", async ({
+  page,
+}) => {
+  const banned = /\b(examples?|samples?|mock|fake|demo|prototypes?)\b/i;
+  for (const hash of ["#/signin", "#/request-access", "#/forgot-password"]) {
+    await page.goto(`/${hash}`);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    expect(await page.locator("body").innerText(), hash).not.toMatch(banned);
+  }
+  await signInTeacher(page);
+  for (const hash of [
+    "#/",
+    "#/plans",
+    "#/plans/new",
+    "#/activities",
+    "#/classes",
+    "#/classes/new",
+    "#/behaviors",
+    "#/settings",
+    "#/activity",
+  ]) {
+    await page.goto(`/${hash}`);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await page.waitForLoadState("networkidle");
+    expect(await page.locator("body").innerText(), hash).not.toMatch(banned);
+  }
+  // the API's own wording too
+  for (const path of ["/api/grades", "/api/library/updated"]) {
+    const r = await page.request.get(`${API}${path}`, {
+      headers: {
+        Authorization: `Bearer ${await page.evaluate(() => window.sessionStorage.getItem("rh-token"))}`,
+      },
+    });
+    expect(await r.text(), path).not.toMatch(banned);
+  }
+});
+
+test("one disclaimer in the footer, and the research library date comes from the API", async ({
+  page,
+}) => {
+  const DISCLAIMER =
+    "Reading Helper gives research-based ideas. It doesn't evaluate teachers or students, and it never stores student names or work.";
+  await page.goto("/#/signin");
+  await expect(page.getByText(DISCLAIMER)).toHaveCount(1);
+  await expect(page.getByText(/Content last updated/)).toHaveCount(0);
+  const r = await page.request.get(`${API}/api/library/updated`);
+  const { research_updated } = await r.json();
+  if (research_updated) {
+    await expect(page.getByTestId("research-updated")).toContainText("Research library updated");
+  } else {
+    await expect(page.getByTestId("research-updated")).toHaveCount(0);
+  }
+});
+
+test("an administrator changes their own name and district; a teacher has no such form", async ({
+  page,
+}) => {
+  await signIn(page, ADMIN, ADMIN_PW);
+  await expect(page.getByRole("navigation", { name: "Main" })).toBeVisible();
+  await page.goto("/#/settings");
+  const district = page.getByRole("textbox", { name: "District" });
+  await district.fill("Mississippi Department of Education");
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Saved." })).toBeVisible();
+  const token = await page.evaluate(() => window.sessionStorage.getItem("rh-token"));
+  const me = await page.request.get(`${API}/api/auth/me`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  expect((await me.json()).district).toBe("Mississippi Department of Education");
+  await page.evaluate(() => window.sessionStorage.clear());
+  await page.reload();
+  await signInTeacher(page);
+  await page.goto("/#/settings");
+  await expect(page.getByRole("heading", { name: "Your name and district" })).toHaveCount(0);
+});
+
+test("listen to this answer: the natural voice is off in practice mode, so the browser voice is used", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const spoken: string[] = [];
+    (window as unknown as { __spoken: string[] }).__spoken = spoken;
+    Object.defineProperty(window, "speechSynthesis", {
+      configurable: true,
+      value: {
+        getVoices: () => [{ name: "Ava (Premium)", lang: "en-US", localService: true }],
+        speak: (u: { voice?: { name: string } }) => spoken.push(u.voice?.name ?? "default"),
+        cancel: () => undefined,
+        pause: () => undefined,
+        resume: () => undefined,
+      },
+    });
+    (window as unknown as { SpeechSynthesisUtterance: unknown }).SpeechSynthesisUtterance =
+      function (this: Record<string, unknown>, text: string) {
+        this.text = text;
+      };
+  });
+  const calls = record(page);
+  await signInTeacher(page);
+  await page.goto("/#/ask");
+  const box = page.locator("#ask-here");
+  await box.fill("How do I teach blending to kindergartners?");
+  await box.press("Enter");
+  await page.getByRole("button", { name: "Listen to this answer" }).click();
+  await expect
+    .poll(() => page.evaluate(() => (window as unknown as { __spoken: string[] }).__spoken))
+    .toEqual(["Ava (Premium)"]);
+  const speech = calls.find((c) => c.url === "/api/speech");
+  expect(speech?.auth).toMatch(/^Bearer /);
+});
+
 test("your activity: counts only, for this teacher; every call carried the token; sign-out ends the session", async ({
   page,
 }) => {
@@ -293,7 +408,11 @@ test("your activity: counts only, for this teacher; every call carried the token
   await expectNoSeriousViolations(page);
   const token = await page.evaluate(() => window.sessionStorage.getItem("rh-token"));
   expect(token).toBeTruthy();
-  const apiCalls = calls.filter((c) => c.url.startsWith("/api/") && !c.url.includes("/auth/"));
+  // the footer date is public (it is only a date), so it is sent on the sign-in page without a token
+  const apiCalls = calls.filter(
+    (c) =>
+      c.url.startsWith("/api/") && !c.url.includes("/auth/") && c.url !== "/api/library/updated",
+  );
   expect(apiCalls.length).toBeGreaterThan(0);
   expect(apiCalls.every((c) => c.auth?.startsWith("Bearer "))).toBe(true);
   await signOutViaMenu(page, /Real Teacher/);

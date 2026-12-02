@@ -114,8 +114,7 @@ export default function SignIn() {
           Don&apos;t have an account?
         </h2>
         <p className="mt-1">
-          Reading Helper is invite only during the pilot. If your district is taking part and you
-          don’t have an account yet, ask for one.
+          Reading Helper is available by invitation. Ask your district to request access.
         </p>
         <Link
           to="/request-access"
@@ -133,17 +132,13 @@ export default function SignIn() {
           I have an invite code
         </Link>
       </Card>
-      <p className="text-sm text-muted">
-        Advisory only. Reading Helper never stores student names, scores or work. It does not
-        evaluate teachers.
-      </p>
       {IS_MOCK && (
         <Card aria-labelledby="examples" className="border-dashed">
           <h2 id="examples" className="font-heading text-base font-semibold">
             Example accounts (example mode only)
           </h2>
           <p className="mt-1 text-sm text-muted">
-            These are fake accounts for trying the screens. They unlock nothing real.
+            These are sample accounts for trying the screens. They unlock nothing real.
           </p>
           <dl className="mt-2 grid gap-2 text-sm sm:grid-cols-2">
             {MOCK_ACCOUNTS.map((a) => (

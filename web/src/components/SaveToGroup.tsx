@@ -69,8 +69,7 @@ export function SaveToGroup({
           >
             <Dialog.Title className="font-heading text-xl font-bold">Save to a class</Dialog.Title>
             <p id="save-help" className="mt-1 text-sm text-muted">
-              It goes in the group&apos;s folder so you can find it with the group&apos;s other
-              work.
+              It goes in the class folder so you can find it with that class&apos;s other work.
             </p>
             {groups && groups.length === 0 ? (
               <p className="mt-4">
@@ -97,7 +96,7 @@ export function SaveToGroup({
                   {groups?.find((g) => g.id === gid) && (
                     <GroupMarker color={groups.find((g) => g.id === gid)!.color} />
                   )}
-                  Group names describe sets of kids, never a child.
+                  Class names describe sets of students, never a single child.
                 </p>
               </div>
             )}

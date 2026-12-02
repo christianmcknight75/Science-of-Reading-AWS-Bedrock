@@ -5,9 +5,9 @@ export: bda
 sections:
   - {id: lesson_title, heading: "Lesson Title", type: short_text, group: "General Information",
      help: "A short name for the lesson."}
-  - {id: subjects, heading: "Subject(s)", type: short_text, help: "For example, ELA (foundational skills)."}
+  - {id: subjects, heading: "Subject(s)", type: short_text, help: "Such as ELA (foundational skills)."}
   - {id: grade_setting, heading: "Grade/Level/Setting", type: short_text,
-     help: "Grade and the kind of group, for example 'Grade 2, whole class'. Describe the group, never a child."}
+     help: "Grade and the kind of group, such as 'Grade 2, whole class'. Describe the group, never a child."}
   - {id: prerequisites, heading: "Prerequisite Skills/Prior Knowledge", type: list,
      help: "What students already know, or need to know, to take part in this lesson."}
   - {id: standards, heading: "State/National Academic Standard(s)", type: standards, group: "Standards and Objectives",

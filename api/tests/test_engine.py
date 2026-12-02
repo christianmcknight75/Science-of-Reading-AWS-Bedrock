@@ -355,3 +355,53 @@ def test_no_retry_for_normal_sources(monkeypatch: pytest.MonkeyPatch) -> None:
     assert r.kind == "answer"
     # Only one submit_answer call (no retry)
     # FakeLLM.answer is used (not scripts), so we cannot count easily — just confirm no error.
+
+
+# ---------------------------------------------------------------- progress callback
+
+
+def test_progress_callback_called_at_each_stage(monkeypatch: pytest.MonkeyPatch) -> None:
+    engine, _ = make(monkeypatch, [passage()], FakeLLM(GOOD_ANSWER))
+    stages: list[str] = []
+    engine.ask(Q, progress_cb=lambda stage, msg: stages.append(stage))
+    assert "routing" in stages
+    assert "searching" in stages
+    assert "writing" in stages
+    assert "checking" in stages
+    # stages arrive in pipeline order
+    assert stages.index("routing") < stages.index("searching")
+    assert stages.index("searching") < stages.index("writing")
+    assert stages.index("writing") < stages.index("checking")
+
+
+def test_progress_callback_not_called_when_none(monkeypatch: pytest.MonkeyPatch) -> None:
+    engine, _ = make(monkeypatch, [passage()], FakeLLM(GOOD_ANSWER))
+    r = engine.ask(Q, progress_cb=None)
+    assert r.kind == "answer"
+
+
+def test_progress_callback_stops_at_no_research(monkeypatch: pytest.MonkeyPatch) -> None:
+    """When no passages found, only routing + searching stages fire (no writing or checking)."""
+    engine, _ = make(monkeypatch, [], FakeLLM(GOOD_ANSWER))
+    stages: list[str] = []
+    engine.ask(Q, progress_cb=lambda s, _: stages.append(s))
+    assert "routing" in stages
+    assert "searching" in stages
+    assert "writing" not in stages
+    assert "checking" not in stages
+
+
+# ---------------------------------------------------------------- credential errors
+
+
+def test_credential_error_returns_unavailable(monkeypatch: pytest.MonkeyPatch) -> None:
+    from app.llm import LLMCredentialError
+
+    class CredErrorLLM:
+        def converse(self, **_: object) -> None:
+            raise LLMCredentialError("credentials expired")
+
+    engine, _ = make(monkeypatch, [passage()], CredErrorLLM())  # type: ignore[arg-type]
+    r = engine.ask(Q)
+    assert r.kind == "unavailable"
+    assert "can't reach" in r.message.lower() or "try again" in r.message.lower()

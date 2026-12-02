@@ -27,7 +27,7 @@ export default function SavedItem({ id }: { id: number }) {
         <>
           <PageHero title={data.title} />
           <Card>
-            <p>This saved {data.kind} has no stored text. It is a sample item.</p>
+            <p>This saved {data.kind} has no stored text.</p>
           </Card>
         </>
       )}

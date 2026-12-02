@@ -19,7 +19,7 @@ from . import modelconfig, myths, retrieval
 from .config import Settings
 from .embedding import QueryEmbedder
 from .evidence import CitedPassage, EvidenceResult, evidence_result
-from .llm import LLM, LLMError
+from .llm import LLM, LLMCredentialError, LLMError
 from .norms import is_norm_question, passages_satisfy_norms_gate
 from .prompt import ANSWER_TOOL, SYSTEM, build_answer_prompt
 from .redact import Redactor
@@ -56,11 +56,17 @@ class Engine:
     clock: Callable[[], float] = time.perf_counter
     style: str = "straight"  # the teacher's answer style: wording only (style.py)
 
-    def ask(self, req: AskRequest) -> AnswerResponse:
+    def ask(
+        self,
+        req: AskRequest,
+        progress_cb: Callable[[str, str], None] | None = None,
+    ) -> AnswerResponse:
         started = self.clock()
         meta: dict[str, Any] = {}
+        if progress_cb:
+            progress_cb("routing", "Reading your question")
         redacted = self.redactor.redact(req.question)
-        response, retrieved_ids = self._run(req, redacted, meta)
+        response, retrieved_ids = self._run(req, redacted, meta, progress_cb=progress_cb)
         response.question = redacted  # the page shows this, never the raw text
         response.content_last_updated = self.last_updated()
         self._log(redacted, retrieved_ids, response, int((self.clock() - started) * 1000), meta)
@@ -68,7 +74,11 @@ class Engine:
 
     # ------------------------------------------------------------------ pipeline
     def _run(
-        self, req: AskRequest, redacted: str, meta: dict[str, Any]
+        self,
+        req: AskRequest,
+        redacted: str,
+        meta: dict[str, Any],
+        progress_cb: Callable[[str, str], None] | None = None,
     ) -> tuple[AnswerResponse, list[str]]:
         r = route(redacted)
         if r.kind == "answer":  # redaction can hide a word the refusal rules look for
@@ -90,6 +100,8 @@ class Engine:
             return _non_answer("out_of_scope", r.reply), []
 
         s = self.settings
+        if progress_cb:
+            progress_cb("searching", "Searching the research library")
         found = retrieval.search(
             self.conn,
             redacted,
@@ -127,10 +139,24 @@ class Engine:
 
         retrieved = {p.passage_id: p for p in found}
 
-        draft = self._generate(redacted, found, req.grade, meta)
+        if progress_cb:
+            progress_cb("writing", "Writing the answer")
+        try:
+            draft = self._generate(redacted, found, req.grade, meta)
+        except LLMCredentialError:
+            meta["generation_error"] = "credential_error"
+            return (
+                _non_answer(
+                    "unavailable",
+                    "Reading Helper can't reach its AI service right now. Try again in a moment.",
+                ),
+                ids,
+            )
         if draft is None or not draft.answerable or not draft.claims:
             return _non_answer("insufficient", _INSUFFICIENT), ids
 
+        if progress_cb:
+            progress_cb("checking", "Checking every claim against its source")
         result = verify(
             draft.claims,
             retrieved,
@@ -146,7 +172,10 @@ class Engine:
         # stronger instruction to copy the exact words.  One extra model call; costs ~the same
         # as the first generation call.  Only retried when claims were dropped for this reason.
         if result.quote_only_paraphrases > 0:
-            retry = self._generate(redacted, found, req.grade, meta, strict_quotes=True)
+            try:
+                retry = self._generate(redacted, found, req.grade, meta, strict_quotes=True)
+            except LLMCredentialError:
+                retry = None
             if retry is not None and retry.answerable and retry.claims:
                 retry_result = verify(
                     retry.claims,
@@ -201,6 +230,8 @@ class Engine:
                 max_tokens=self.settings.max_output_tokens,
                 tool=ANSWER_TOOL,
             )
+        except LLMCredentialError:
+            raise  # propagate: the caller handles this as "unavailable"
         except LLMError as exc:
             meta["generation_error"] = str(exc)
             return None

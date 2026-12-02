@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
 import { getActivity, listPlans, type ActivityMonth, type PlanSummary } from "../api";
+import { useAuth } from "../app/auth";
 import { useHelper } from "../app/helper";
 import { Link, PageTitle, navigate } from "../app/router";
 import { TopBar } from "../app/Shell";
 import { AskForm } from "../components/AskForm";
 import { Icon } from "../components/Icon";
 import { Mascot } from "../components/Mascot";
-import { Card, LinkButton } from "../components/ui";
+import { Card, LinkButton, Skeleton } from "../components/ui";
 import { gradeName, useCurrentClass } from "../lib/currentClass";
 import { startAsk } from "../lib/pendingAsk";
 import { useOnboarding } from "../lib/useOnboarding";
@@ -82,7 +83,9 @@ function Picker() {
   const { current } = useCurrentClass();
   const { name } = useTopics();
   const helper = useHelper();
+  const { user } = useAuth();
   const [need, setNeed] = useState<Need | null>(null);
+  const firstName = user?.name?.trim().split(/\s+/)[0] ?? "";
   const topic = current
     ? (current.working_on[0] ? name(current.grade, current.working_on[0]) : "phonics").toLowerCase()
     : "phonics";
@@ -91,7 +94,8 @@ function Picker() {
     <header className="rh-hero rh-rise relative overflow-hidden px-6 py-8 sm:px-9">
       <span className="inline-flex items-center gap-2 rounded-full bg-surface px-3 py-1.5 text-sm font-semibold text-info">
         <span aria-hidden="true" className="h-2 w-2 rounded-full bg-amber" />
-        Every answer cites approved research
+        {firstName ? `Welcome back, ${firstName}` : "Every answer cites approved research"}
+        {firstName && current ? `. Next up for ${current.name}: ${topic}` : ""}
       </span>
       <PageTitle className="mt-4 font-heading text-[clamp(2.2rem,4.5vw,3.5rem)] font-extrabold leading-[1] tracking-[-0.035em]">
         Let’s find what you need
@@ -235,13 +239,18 @@ function Tile({
   );
 }
 
-function Continue({ plans }: { plans: PlanSummary[] }) {
+function Continue({ plans, loading }: { plans: PlanSummary[]; loading: boolean }) {
   return (
     <Card aria-labelledby="continue" className="rh-rise">
       <h2 id="continue" className="font-heading text-xl font-bold">
         Pick up where you left off
       </h2>
-      {plans.length === 0 ? (
+      {loading ? (
+        <div className="mt-3 flex flex-col gap-3" role="status" aria-label="Loading lesson plans">
+          <Skeleton className="h-12" />
+          <Skeleton className="h-12" />
+        </div>
+      ) : plans.length === 0 ? (
         <p className="mt-3 text-muted">
           Your plans show up here.{" "}
           <Link to="/plans" className="font-semibold text-primary underline">
@@ -273,7 +282,7 @@ function Continue({ plans }: { plans: PlanSummary[] }) {
   );
 }
 
-function ThisMonth({ m }: { m: ActivityMonth | null }) {
+function ThisMonth({ m, loading }: { m: ActivityMonth | null; loading: boolean }) {
   return (
     <Card aria-labelledby="month" className="rh-rise">
       <div className="flex items-baseline justify-between gap-3">
@@ -287,7 +296,16 @@ function ThisMonth({ m }: { m: ActivityMonth | null }) {
           See details
         </Link>
       </div>
-      {m ? (
+      {loading ? (
+        <div className="mt-3 grid grid-cols-3 gap-3" role="status" aria-label="Loading activity">
+          {[0, 1, 2].map((i) => (
+            <div key={i}>
+              <Skeleton className="h-9 w-16" />
+              <Skeleton className="mt-1 h-3 w-20" />
+            </div>
+          ))}
+        </div>
+      ) : m ? (
         <>
           <dl className="mt-3 grid grid-cols-3 gap-3">
             {[
@@ -307,9 +325,7 @@ function ThisMonth({ m }: { m: ActivityMonth | null }) {
             </p>
           )}
         </>
-      ) : (
-        <p className="mt-3 text-muted">Loading…</p>
-      )}
+      ) : null}
       <p className="mt-3 border-t border-line pt-3 text-xs text-muted">
         Counts what you planned and ran. No student names, scores or progress are stored.
       </p>
@@ -318,11 +334,18 @@ function ThisMonth({ m }: { m: ActivityMonth | null }) {
 }
 
 export default function Home() {
-  const [plans, setPlans] = useState<PlanSummary[]>([]);
+  const [plans, setPlans] = useState<PlanSummary[] | null>(null);
   const [month, setMonth] = useState<ActivityMonth | null>(null);
+  const [monthLoading, setMonthLoading] = useState(true);
   useEffect(() => {
     listPlans().then(setPlans, () => setPlans([]));
-    getActivity().then(setMonth, () => undefined);
+    getActivity().then(
+      (m) => {
+        setMonth(m);
+        setMonthLoading(false);
+      },
+      () => setMonthLoading(false),
+    );
   }, []);
   return (
     <>
@@ -353,13 +376,13 @@ export default function Home() {
             to="/behaviors"
             icon="help"
             title="Reading behaviors"
-            text="Describe the reading, or how the group is sitting, and get next steps."
+            text="Describe the reading, or how the class is doing, and get next steps."
           />
         </div>
       </section>
       <div className="grid items-start gap-[14px] lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
-        <Continue plans={plans} />
-        <ThisMonth m={month} />
+        <Continue plans={plans ?? []} loading={plans === null} />
+        <ThisMonth m={month} loading={monthLoading} />
       </div>
     </>
   );

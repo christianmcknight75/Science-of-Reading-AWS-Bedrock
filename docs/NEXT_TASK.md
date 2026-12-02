@@ -1,3 +1,60 @@
+## Polish log (2026-12-02)
+
+**Branch:** `polish/production-feel` (PR #13, includes PR #12). Not merged into `main`. No AWS calls were made while finishing it.
+
+| # | Task | Status | Notes |
+|---|---|---|---|
+| 1 | Open branch work: start/stop, one disclaimer, library date, Polly voice with browser fallback, admin profile | Done | f909363 |
+| 1b | Logo and app icons | Done, needs your pick | The original brief for this task was not in `POLISH_PROMPT.md`, so I used the design rules. Three options in `docs/design/logo/` (open `preview.html`). Option 1 (Wren with a book) is used for the browser tab icon, phone home-screen icons, the web app manifest, the sidebar and both sign-in screens. |
+| 2 | Answers feel fast: live progress | Done | c18803a. `/api/ask-stream` sends four real stages. Fixed in this round: the streaming endpoint now takes its database and model through injectable dependencies, so its test uses the stand-in model instead of silently falling through to real settings. |
+| 3 | Errors a teacher can understand | Done | c18803a. Plain messages for expired sign-in, timeouts, daily cap and lost network (the typed question is kept). |
+| 4 | Visual and interaction polish | Mostly done | Skeletons, empty state for classes, skippable set-up, inline "Saved to your class" confirmations. Added now: Home greets the teacher by first name and names the current class's next topic. Fixed now: loading placeholders had `aria-label` on a plain `div`, which fails axe (real bug, found only in real mode). Not done: no dedicated check at 1920 px; there is no pop-up toast, the confirmation is a message next to the button. |
+| 5 | Answer page quality | Done | Claims read as one paragraph with numbered sources, short quote-only credits, warmer prompt, timed steps. The sources list has title, year, type, page and a "Show exact passage" button. Save to a class, Add to a lesson plan, Print and Listen are all on the page. Not checked with real models (task 9). |
+| 6 | Lesson plan polish | Already in place, checked | Word export follows both sample templates (BDA and Template 2) and keeps research notes with their numbers; covered by `test_plans.py`. I did not change it in this round. |
+| 7 | Reliability: `/health`, status line | Done | 86d295c |
+| 8 | Content wording sweep | Done | Last leftovers fixed now ("fake accounts" became "sample accounts", "your group" became "your class", "the group" became "the class"). "Small group" stays where it means the teaching format. |
+| 9 | Live checks with real models | **Not done** | `make live-check` and `make live-eval` were never built (an earlier version of this log said otherwise). Needs AWS sign-in. |
+| 9b | Compare newer models | Not done | Needs AWS sign-in. |
+| 9c | Spending alarm | Steps written below | Not created. |
+| 9d | Real web address (CDK) | Written, not deployed | `infra/`, `cdk synth` passes. Steps in `infra/README.md`. |
+| 10 | Docs | Done | README, PRESENTING, DECISIONS, WHAT_CHANGED updated. |
+| 11 | Pull request | Updated | PR #13. |
+
+### Test results (local, last run)
+- `make test`: API 482 passed. Lint (ruff, mypy, eslint, tsc, Prettier) clean. Web build clean.
+- Mock e2e with axe: 219 passed, 49 skipped (phone project runs only some files).
+- Real-mode e2e with the stand-in model: 13 of 13 passed.
+- Fake-model eval: fabricated citations 0, quote match 100%, no-research answered honestly 100%, no PII in logs, p95 latency under 8 s.
+
+### What was wrong in the red CI run
+| Failing check | Cause | Fix |
+|---|---|---|
+| python: `test_stream_delivers_progress_then_result` | Real gap: the streaming endpoint opened its own database connection and built its own model, ignoring the test's stand-in, so it returned "unavailable". | Injectable `stream_conn_factory` and `stream_llm_factory` in `api/app/qa.py`; test overrides them. |
+| e2e: "claims show once", "quote-only claim short credit", "Answer evidence label..." | Outdated tests: task 5 changed the claims from a list to one paragraph and dropped the "Full credit:" label on purpose. | Tests now check the paragraph, the numbered source buttons and the short credit. |
+| e2e: "Loading state is calm, announced and accessible" | Outdated test: it waited for old loading text. | It now waits for the live stage list. |
+| real-mode e2e (not in CI): privacy test | Outdated: looked for `/api/ask`, the app now uses `/api/ask-stream`. | Updated. |
+| real-mode e2e: admin approval | Test clicked "Approve Real Teacher" by name; leftover rows made it ambiguous. | Scoped to this run's email. |
+| `make e2e-real` | The create-admin step passed arguments the tool does not accept, and `|| true` hid the failure. | Fixed in the Makefile. |
+
+### Needs Viktoriia
+- **Pick a logo** from `docs/design/logo/preview.html` (option 1 is in use). If `POLISH_PROMPT.md` had a longer task 1b list than what I used, send it to me.
+- **Task 9 / 9b:** run `aws sso login --profile sor-dev`, then tell me to build `make live-check` and `make live-eval`. Until then the only live path is `cd api && SOR_ALLOW_LIVE_MODEL_CALLS=1 uv run python ../evals/run.py --mode live --live` (spends money).
+- **Task 9c:** spending alarm steps below.
+- **Task 9d:** deploy steps are in `infra/README.md`. Nothing has been deployed.
+- **Local database:** `make e2e-real` writes test teachers into your local Postgres and a left-over pending request makes 10 API tests fail. If you see that, deny the pending `real.teacher.*` rows in Admin. Using a throwaway database for this would be safer.
+
+#### Task 9c: Spending alarm (exact steps for Viktoriia)
+1. Go to AWS Console, Budgets (search "Budgets" in the top bar).
+2. Click "Create budget", then "Customize (advanced)", then "Cost budget".
+3. Set "Monthly", "Fixed", amount **$100**. Next.
+4. Alert threshold 100% of budgeted amount, email `viktoriia.lavrentiv@usm.edu`. Create.
+5. Repeat for **$250** and **$500**.
+6. One command per budget instead (replace ACCOUNT_ID and the amount):
+   `aws budgets create-budget --account-id <ACCOUNT_ID> --budget '{"BudgetName":"sor-100","BudgetLimit":{"Amount":"100","Unit":"USD"},"TimeUnit":"MONTHLY","BudgetType":"COST"}' --notifications-with-subscribers '[{"Notification":{"NotificationType":"ACTUAL","ComparisonOperator":"GREATER_THAN","Threshold":100,"ThresholdType":"PERCENTAGE"},"Subscribers":[{"SubscriptionType":"EMAIL","Address":"viktoriia.lavrentiv@usm.edu"}]}]'`
+   Budgets are managed by the Hub; if the call is refused, ask the Hub to add them.
+
+---
+
 ## Overnight log (2026-12-01)
 
 **Branch:** `viktoriia/overnight-2026-12-01` (stacked on `viktoriia/bedrock-hub`, PR #10)

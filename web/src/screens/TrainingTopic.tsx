@@ -232,10 +232,12 @@ export default function TrainingTopic({ id }: { id: string }) {
               <SourceList />
             </div>
           </div>
-          <p className="mt-4 text-sm text-muted">
-            Sample content. Steps and research summary are examples until checked by our content
-            lead.
-          </p>
+          {data.example && (
+            <p className="mt-4 text-sm text-muted">
+              Sample content. Steps and research summary are examples until checked by our content
+              lead.
+            </p>
+          )}
         </SourcesScope>
       )}
     </>

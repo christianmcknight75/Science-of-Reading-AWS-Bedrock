@@ -127,9 +127,11 @@ export default function Refreshers() {
           </SourcesScope>
         )}
       </div>
-      <p className="mt-4 text-sm text-muted">
-        Sample content. The sound clips and practice-out-loud refreshers are not built yet.
-      </p>
+      {data?.example && (
+        <p className="mt-4 text-sm text-muted">
+          Sample content. The sound clips and practice-out-loud refreshers are not built yet.
+        </p>
+      )}
     </>
   );
 }

@@ -114,3 +114,5 @@ sticky header with pill navigation, tinted "Research says" and warm "Idea for yo
 motion tokens and the entrance, hover, panel and mascot animations, and the sign-in screens. Nothing was removed:
 all 14 screens, the no-scores rule, the feature flags and the disclaimers are unchanged.
 
+### Logo and app icons
+Three options in `docs/design/logo/` (`preview.html` shows them at tab, toolbar and phone sizes, on light and dark): **1 Wren with a book** (chosen, matches the mascot), 2 open book with a bookmark, 3 lines of text with a highlight. Option 1 is in `web/public/` as `favicon.svg`, `favicon-32.png`, `apple-touch-icon.png`, `icon-192.png`, `icon-512.png`, `icon-maskable-512.png` and `site.webmanifest`, and in the app as `Logo.tsx`.

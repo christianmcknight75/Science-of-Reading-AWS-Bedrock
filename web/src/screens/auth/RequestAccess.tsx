@@ -3,7 +3,7 @@ import { ApiError, requestAccess } from "../../api";
 import { Link, navigate, PageTitle } from "../../app/router";
 import { ErrorSummary, Field, TextInput, describedBy, inputClass } from "../../components/Field";
 import { Icon } from "../../components/Icon";
-import { Mascot } from "../../components/Mascot";
+import { Logo } from "../../components/Logo";
 import { Button, ToggleChip } from "../../components/ui";
 import { DisplayControls } from "./AuthLayout";
 
@@ -71,7 +71,7 @@ export default function RequestAccess() {
     <div className="mx-auto flex w-full max-w-[640px] flex-1 flex-col gap-5 px-5 py-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link to="/signin" className="flex min-h-target items-center gap-2.5 text-ink">
-          <Mascot size={38} bob={false} testId="mascot-logo" />
+          <Logo size={38} />
           <span className="font-heading text-lg font-extrabold tracking-[-0.02em]">
             Reading Helper
           </span>
@@ -94,8 +94,9 @@ export default function RequestAccess() {
         Request access
       </PageTitle>
       <p className="text-lg text-muted">
-        Reading Helper is invite only during the pilot. Tell us where you teach and an administrator
-        at your district will review it. You’ll get an email with a link to set your password.
+        Reading Helper is available by invitation. Ask your district to request access. Tell us
+        where you teach and an administrator at your district will review it. You’ll get an email
+        with a link to set your password.
       </p>
       <p
         role="note"
@@ -214,10 +215,6 @@ export default function RequestAccess() {
           </span>
         </div>
       </form>
-      <p className="border-t border-line pt-3 text-xs text-muted">
-        Advisory only. Reading Helper never stores student names, scores or work, and does not
-        evaluate teachers. Requests are reviewed by a district administrator.
-      </p>
     </div>
   );
 }

@@ -140,12 +140,7 @@ function SourceCard({ source: s, active }: { source: SourceOut; active: boolean 
         {s.section ? ` · ${s.section}` : ""}
         {s.page ? ` · page ${s.page}` : ""}
       </p>
-      {s.attribution && (
-        <p className="mt-2 text-sm">
-          <span className="font-semibold">Full credit: </span>
-          {s.attribution}
-        </p>
-      )}
+      {s.attribution && <p className="mt-2 text-sm text-muted">{s.attribution}</p>}
       <blockquote className="mt-3 border-l-4 border-control pl-3">
         <Quoted text={s.passage_text} quote={s.quote} />
       </blockquote>

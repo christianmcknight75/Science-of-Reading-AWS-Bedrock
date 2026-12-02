@@ -8,8 +8,8 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 DISCLAIMER = (
-    "Reading Helper offers research-based ideas for teachers. It is advice only. It does not "
-    "evaluate you, your students, or any program."
+    "Reading Helper gives research-based ideas. It doesn't evaluate teachers or students, "
+    "and it never stores student names or work."
 )
 OFFER = (
     "I can help with research on phonemic awareness, phonics and decoding, fluency, vocabulary, "

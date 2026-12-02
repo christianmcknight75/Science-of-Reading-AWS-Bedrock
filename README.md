@@ -27,17 +27,17 @@ Only approved, retrievable sources are exported; sources held for `permission`, 
 candidates are left out. Import is safe to re-run (it updates existing rows) and records
 `library-import` in the source audit log. Set `LIBRARY_DB=<name>` to target another database.
 
-### Demo (showcase mode)
+### Run it on your computer
 ```
-# Real models (AWS SSO required):
-aws sso login --profile sor-dev
-DEMO_PASSWORD=<12+ char password> make demo        # starts db + API + web + loads demo data
-make demo-stop                                      # stops all three
+aws sso login --profile sor-dev     # real models need this first
+make start                          # db + API + website in the background -> http://localhost:5173
+make stop                           # stops all three
 
-# Fake model (no AWS needed — for local testing):
-DEMO_PASSWORD=<12+ char password> make demo-fake   # same, LLM_MODE=fake, skips AWS check
+make start-practice                 # same, with a stand-in model: no AWS calls at all (for testing)
 ```
-Sign in with `demo@reading-helper.test` / the password you set. See `docs/DEMO.md` for the full 5-minute showcase script.
+`make start` uses the Hub-approved models (`MODEL_SET=hub_target`, us-east-1) and the real accounts in
+the database; make the first admin with `python -m app.users create-admin` (see "Manual API start").
+Logs are in `.run/`. For development with hot reload use `make dev`. Presenting it? See `docs/PRESENTING.md`.
 
 ### Knowledge layer (ingest, approve, embed)
 ```
