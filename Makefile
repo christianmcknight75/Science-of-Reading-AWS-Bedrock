@@ -36,9 +36,8 @@ e2e:
 e2e-real:
 	@test -n "$(REAL_ADMIN_PASSWORD)" || { printf '\n  Set REAL_ADMIN_PASSWORD before running.\n\n'; exit 1; }
 	docker compose up -d db
-	@printf 'Creating test admin...\n'
-	cd api && AUTH_MODE=local uv run python -m app.users create-admin \
-	  real.admin@example.org "$(REAL_ADMIN_PASSWORD)" 2>/dev/null || true
+	@printf 'Creating test admin (skipped if it already exists)...\n'
+	cd api && REAL_ADMIN_PASSWORD="$(REAL_ADMIN_PASSWORD)" uv run python -c "import os, psycopg; from psycopg.rows import dict_row; from app.users import create_admin; from app.config import get_settings; c = psycopg.connect(get_settings().database_url, row_factory=dict_row); create_admin(c, email='real.admin@example.org', name='Test Admin', district='Test District', password=os.environ['REAL_ADMIN_PASSWORD']); c.commit()" 2>/dev/null || printf '  (admin already exists: use the password it was made with)\n'
 	@printf 'Starting API (fake model, rate limit 60/min)...\n'
 	bash -c 'cd api && AUTH_MODE=local QA_ENABLED=true LLM_MODE=fake \
 	  RATE_LIMIT_PER_MINUTE=60 CORS_ORIGINS=http://localhost:5175 \

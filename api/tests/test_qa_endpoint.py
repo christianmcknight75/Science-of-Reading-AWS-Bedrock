@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import json
 from collections.abc import Iterator
 from typing import Any
@@ -37,6 +38,14 @@ def client(monkeypatch: pytest.MonkeyPatch, **settings: Any) -> TestClient:
     app.dependency_overrides[qa.get_redact] = lambda: NameRedactor()
     monkeypatch.setattr(retrieval, "search", lambda *a, **k: [passage()])
     monkeypatch.setattr(retrieval, "fetch", lambda *a, **k: [])
+    fake_conn = FakeConn()
+
+    @contextlib.contextmanager
+    def _open(_s: Settings) -> Iterator[FakeConn]:
+        yield fake_conn
+
+    app.dependency_overrides[qa.stream_conn_factory] = lambda: _open
+    app.dependency_overrides[qa.stream_llm_factory] = lambda: lambda _s, _c: FakeLLM(ANSWER)
     qa._limiter.cache_clear()
     return TestClient(app)
 

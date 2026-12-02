@@ -72,7 +72,11 @@ test("invite loop: request, admin approves, teacher sets a password; a teacher c
   await expectNoSeriousViolations(page);
   await page.getByRole("tab", { name: "Access requests" }).click();
   await expect(page.getByText(/Local Elementary/).first()).toBeVisible();
-  await page.getByRole("button", { name: "Approve Real Teacher" }).click();
+  await page
+    .getByRole("listitem")
+    .filter({ hasText: TEACHER })
+    .getByRole("button", { name: "Approve Real Teacher" })
+    .click();
   const note = await page.getByRole("status").filter({ hasText: "Invite code:" }).textContent();
   const code = /Invite code: (\S+)\./.exec(note ?? "")?.[1];
   expect(code).toBeTruthy();
@@ -252,7 +256,7 @@ test("privacy: a student's name is redacted; not in the address, the history, th
   // what the server sent back is the redacted question
   const answer = await page.evaluate(() => document.querySelector("h1")?.textContent ?? "");
   expect(answer).toMatch(/\[PERSON\]/);
-  const ask = calls.find((c) => c.url === "/api/ask")!;
+  const ask = calls.find((c) => c.url === "/api/ask-stream")!;
   expect(ask.url).not.toContain("Maria"); // the address of the request has no question text
   // saving it keeps the redacted title only
   await page.getByRole("button", { name: "Save to a class" }).click();

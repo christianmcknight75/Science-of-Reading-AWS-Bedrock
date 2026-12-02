@@ -118,8 +118,7 @@ test("Answer: evidence label comes first, then Research says and Idea for your c
   // The label is the first thing inside the answer, before any answer text.
   const first = await page.evaluate(() => {
     const l = document.querySelector('[data-testid="evidence-label"]')!;
-    const p = document.querySelector("#research-says ~ p, #research-says")!.closest("section")!;
-    const text = p.querySelector("ul li")!;
+    const text = document.querySelector('[aria-labelledby="research-says"] > p')!;
     return !!(l.compareDocumentPosition(text) & Node.DOCUMENT_POSITION_FOLLOWING);
   });
   expect(first).toBe(true);
@@ -158,10 +157,9 @@ test("Answer: a numbered citation opens the sources panel with the passage and p
 test("Loading state is calm, announced, and accessible", async ({ page }) => {
   await slow(page);
   await askQuestion(page, ASK);
-  const status = page
-    .getByRole("status")
-    .filter({ hasText: "Looking through the approved research" });
+  const status = page.getByRole("status").filter({ hasText: "Reading your question" });
   await expect(status).toBeVisible();
+  await expect(status).toContainText("checked against a source");
   await expectNoSeriousViolations(page);
   await expectTargets(page);
 });

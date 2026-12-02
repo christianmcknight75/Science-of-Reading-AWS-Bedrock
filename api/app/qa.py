@@ -8,7 +8,8 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
-from collections.abc import AsyncIterator, Iterator
+from collections.abc import AsyncIterator, Callable, Iterator
+from contextlib import AbstractContextManager
 from functools import lru_cache
 from typing import Annotated, Any
 
@@ -121,6 +122,37 @@ def ask(
     return answer
 
 
+ConnFactory = Callable[[Settings], AbstractContextManager[Any]]
+LLMFactory = Callable[[Settings, Any], LLM]
+
+
+def stream_conn_factory() -> ConnFactory:
+    """The streaming endpoint runs the engine in a worker thread, so it opens its own connection.
+    This is a dependency so tests can swap in a stand-in database."""
+    return lambda s: psycopg.connect(s.database_url, row_factory=dict_row)
+
+
+def stream_llm_factory() -> LLMFactory:
+    """Builds the model for the worker thread (its own connection backs the daily cap)."""
+
+    def make(s: Settings, tc: Any) -> LLM:
+        if s.llm_mode == "fake":
+            if s.auth_mode == "cognito":
+                raise HTTPException(503, "The fake model is for local development only.")
+            return LocalFakeLLM()
+        return BedrockLLM(
+            region=modelconfig.region(),
+            profile=s.aws_profile,
+            guardrail_id=s.guardrail_id,
+            guardrail_version=s.guardrail_version,
+            prompt_caching=modelconfig.prompt_caching(),
+            daily_cap=s.daily_model_call_cap,
+            cap_fn=lambda n: DB_CALL_CAP.take(tc, n),
+        )
+
+    return make
+
+
 @router.post("/ask-stream")
 async def ask_stream(
     req: AskRequest,
@@ -128,6 +160,8 @@ async def ask_stream(
     s: Annotated[Settings, Depends(get_settings)],
     embedder: Annotated[QueryEmbedder, Depends(get_embedder)],
     redactor: Annotated[Redactor, Depends(get_redact)],
+    open_conn: Annotated[ConnFactory, Depends(stream_conn_factory)],
+    make_llm: Annotated[LLMFactory, Depends(stream_llm_factory)],
 ) -> StreamingResponse:
     """Server-sent events stream: progress events then the final answer.
 
@@ -149,30 +183,8 @@ async def ask_stream(
 
     def _run_engine() -> None:
         try:
-            with psycopg.connect(s.database_url, row_factory=dict_row) as tc:
-                if s.llm_mode == "fake":
-                    if s.auth_mode == "cognito":
-                        loop.call_soon_threadsafe(
-                            q.put_nowait,
-                            {
-                                "type": "error",
-                                "message": "The fake model is for local development only.",
-                                "status": 503,
-                            },
-                        )
-                        return
-                    llm: LLM = LocalFakeLLM()
-                else:
-                    cap_fn = lambda n: DB_CALL_CAP.take(tc, n)  # noqa: E731
-                    llm = BedrockLLM(
-                        region=modelconfig.region(),
-                        profile=s.aws_profile,
-                        guardrail_id=s.guardrail_id,
-                        guardrail_version=s.guardrail_version,
-                        prompt_caching=modelconfig.prompt_caching(),
-                        daily_cap=s.daily_model_call_cap,
-                        cap_fn=cap_fn,
-                    )
+            with open_conn(s) as tc:
+                llm = make_llm(s, tc)
                 engine = Engine(tc, llm, embedder, redactor, s, style=style_of(tc, user))
                 answer = engine.ask(req, progress_cb=_progress_cb)
                 record(tc, user, "question", text=redactor.redact(req.question))
@@ -180,6 +192,11 @@ async def ask_stream(
                 loop.call_soon_threadsafe(
                     q.put_nowait, {"type": "result", "result": answer.model_dump()}
                 )
+        except HTTPException as err:
+            loop.call_soon_threadsafe(
+                q.put_nowait,
+                {"type": "error", "message": str(err.detail), "status": err.status_code},
+            )
         except Exception:
             log.exception("ask-stream engine error")
             loop.call_soon_threadsafe(
