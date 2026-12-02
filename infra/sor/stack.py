@@ -46,7 +46,9 @@ import aws_cdk.aws_secretsmanager as secretsmanager
 from constructs import Construct
 
 _ALERT_EMAIL = "viktoriia.lavrentiv@usm.edu"
-_GITHUB_REPO = "christianmcknight75/Science-of-Reading-AWS-Bedrock"
+# This repository issues "immutable" OIDC subjects (owner and repo ids, so a rename or a re-created repo
+# cannot reuse the trust). `gh api repos/<owner>/<repo>/actions/oidc/customization/sub` shows the prefix.
+_GITHUB_SUB_PREFIX = "repo:christianmcknight75@183379287/Science-of-Reading-AWS-Bedrock@1433847609"
 # Hard-coded so synthesis needs no EC2 lookup (the Hub SCP blocks the CDK lookup role).
 _AZS = ["us-east-1a", "us-east-1b"]
 _TASK_AZ = _AZS[0]  # one task, one AZ: interface endpoints live here too (no cross-AZ traffic)
@@ -421,14 +423,14 @@ class SorStack(cdk.Stack):
                 conditions={
                     "StringEquals": {"token.actions.githubusercontent.com:aud": "sts.amazonaws.com"},
                     "StringLike": {"token.actions.githubusercontent.com:sub": [
-                        f"repo:{_GITHUB_REPO}:ref:refs/heads/main",
-                        f"repo:{_GITHUB_REPO}:environment:production",
+                        f"{_GITHUB_SUB_PREFIX}:ref:refs/heads/main",
+                        f"{_GITHUB_SUB_PREFIX}:environment:production",
                     ]},
                 },
                 assume_role_action="sts:AssumeRoleWithWebIdentity",
             ),
         )
-        api_repo.grant_push(deploy_role)  # includes ecr:GetAuthorizationToken
+        api_repo.grant_pull_push(deploy_role)  # push needs BatchGetImage for the manifest check; includes GetAuthorizationToken
         web_bucket.grant_read_write(deploy_role)
         deploy_role.add_to_policy(iam.PolicyStatement(
             actions=["cloudfront:CreateInvalidation"],
