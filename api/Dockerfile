@@ -12,7 +12,7 @@ COPY api/seed ./seed
 COPY api/alembic.ini ./alembic.ini
 COPY api/migrations ./migrations
 COPY scripts/library_upsert.sql ./scripts/library_upsert.sql
-COPY config ./config
+COPY config /config
 # Pre-download the BGE embedding model at build time (OQ 16: ship model in the image).
 # fastembed caches here; this layer is cached between builds when deps don't change.
 ENV FASTEMBED_CACHE_PATH=/app/.fastembed_cache

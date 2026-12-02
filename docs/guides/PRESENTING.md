@@ -6,9 +6,9 @@ A 5-minute walk-through for the Mississippi Department of Education.
 
 ## Live site
 
-**URL:** *(set after the first deploy — see [Runbook](RUNBOOK.md))*
+**URL:** https://d12rxn8059bnnt.cloudfront.net  (operations: [Runbook](RUNBOOK.md))
 
-Sign in with an administrator or teacher account. Before you present, open Settings and check
+**Heads up:** browser sign-in on the live site is not finished yet (it is the first open item in `docs/NEXT_TASK.md`). Until it is, present from your own computer (next section). When it works: sign in with an administrator or teacher account. Before you present, open Settings and check
 your name, district, and the voice you want for "Listen to this answer".
 
 ---

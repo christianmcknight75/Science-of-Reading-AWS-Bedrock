@@ -46,6 +46,7 @@ import aws_cdk.aws_secretsmanager as secretsmanager
 from constructs import Construct
 
 _ALERT_EMAIL = "viktoriia.lavrentiv@usm.edu"
+_GITHUB_REPO = "christianmcknight75/Science-of-Reading-AWS-Bedrock"
 # Hard-coded so synthesis needs no EC2 lookup (the Hub SCP blocks the CDK lookup role).
 _AZS = ["us-east-1a", "us-east-1b"]
 _TASK_AZ = _AZS[0]  # one task, one AZ: interface endpoints live here too (no cross-AZ traffic)
@@ -405,6 +406,55 @@ class SorStack(cdk.Stack):
                 ],
             )
 
+        # ------------------------------------------------------------------ GitHub Actions deploy role (OIDC)
+        # No long-lived AWS keys: the Deploy workflow trades its GitHub token for this role. Only the
+        # `main` branch and the `production` environment of this repository may assume it.
+        github_oidc = iam.CfnOIDCProvider(
+            self, "GitHubOidc", url="https://token.actions.githubusercontent.com",
+            client_id_list=["sts.amazonaws.com"],
+        )
+        deploy_role = iam.Role(
+            self, "GithubDeployRole", role_name="sor-github-deploy",
+            max_session_duration=cdk.Duration.hours(1),
+            assumed_by=iam.FederatedPrincipal(
+                github_oidc.attr_arn,
+                conditions={
+                    "StringEquals": {"token.actions.githubusercontent.com:aud": "sts.amazonaws.com"},
+                    "StringLike": {"token.actions.githubusercontent.com:sub": [
+                        f"repo:{_GITHUB_REPO}:ref:refs/heads/main",
+                        f"repo:{_GITHUB_REPO}:environment:production",
+                    ]},
+                },
+                assume_role_action="sts:AssumeRoleWithWebIdentity",
+            ),
+        )
+        api_repo.grant_push(deploy_role)  # includes ecr:GetAuthorizationToken
+        web_bucket.grant_read_write(deploy_role)
+        deploy_role.add_to_policy(iam.PolicyStatement(
+            actions=["cloudfront:CreateInvalidation"],
+            resources=[f"arn:aws:cloudfront::{self.account}:distribution/{distribution.distribution_id}"],
+        ))
+        deploy_role.add_to_policy(iam.PolicyStatement(
+            actions=["ecs:RunTask"],
+            resources=[
+                f"arn:aws:ecs:{self.region}:{self.account}:task-definition/sor-migrate:*",
+                f"arn:aws:ecs:{self.region}:{self.account}:task-definition/sor-api:*",
+            ],
+            conditions={"ArnEquals": {"ecs:cluster": cluster.cluster_arn}},
+        ))
+        deploy_role.add_to_policy(iam.PolicyStatement(
+            actions=["ecs:UpdateService", "ecs:DescribeServices"], resources=[service.service_arn],
+        ))
+        deploy_role.add_to_policy(iam.PolicyStatement(
+            actions=["ecs:DescribeTasks"], resources=[f"arn:aws:ecs:{self.region}:{self.account}:task/sor/*"],
+        ))
+        deploy_role.add_to_policy(iam.PolicyStatement(
+            actions=["iam:PassRole"],
+            resources=[task_role.role_arn, api_td.obtain_execution_role().role_arn,
+                       migrate_td.obtain_execution_role().role_arn],
+            conditions={"StringEquals": {"iam:PassedToService": "ecs-tasks.amazonaws.com"}},
+        ))
+
         # ------------------------------------------------------------------ Outputs
         def out(name: str, value: str, desc: str) -> None:
             cdk.CfnOutput(self, name, value=value, description=desc)
@@ -417,6 +467,7 @@ class SorStack(cdk.Stack):
         out("UserPoolClientId", user_pool_client.user_pool_client_id, "Cognito web client ID")
         out("DbSecretArn", db_secret.secret_arn, "Secrets Manager ARN for DB credentials")
         out("AppSecretArn", app_secret.secret_arn, "Secrets Manager ARN for app secrets")
+        out("GithubDeployRoleArn", deploy_role.role_arn, "Role for the GitHub Actions Deploy workflow (secret AWS_DEPLOY_ROLE_ARN)")
         out("ClusterName", cluster.cluster_name, "ECS cluster")
         out("ApiServiceName", service.service_name, "ECS service")
         out("MigrateTaskDefinition", migrate_td.family, "One-off migration task definition")
