@@ -243,16 +243,22 @@ Before the first `cdk deploy`, do these once:
    make library-import
    ```
 
-7. **Create Viktoriia's admin account**:
+7. **Create Viktoriia's admin account** (password is prompted, not printed — generate one first):
    ```bash
+   # Generate a password, save it, then enter it at the prompt
+   python3 -c "import secrets; print(secrets.token_urlsafe(20))" | tee data/local/launch/ADMIN_PASSWORD.txt
    cd api && uv run python -m app.users create-admin \
      --email viktoriia.lavrentiv@usm.edu \
-     --name "Viktoriia Lavrentiv"
+     --name "Viktoriia Lavrentiv" \
+     --district "USM AI Innovation Hub"
    ```
-   Save the printed temporary password in `data/local/launch/ADMIN_PASSWORD.txt`.
-   Sign in and change it immediately.
+   Sign in and change the password immediately. Keep `data/local/launch/ADMIN_PASSWORD.txt` out of git.
 
-8. **Trigger the first deploy**:
+8. **Enable the deploy workflow** — set a repository variable:
+   - GitHub → Settings → Secrets and variables → Actions → Variables → New repository variable
+   - Name: `DEPLOY_ENABLED`, Value: `true`
+
+9. **Trigger the first deploy**:
    ```bash
    gh workflow run deploy.yml
    ```
