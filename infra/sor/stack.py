@@ -31,6 +31,7 @@ from __future__ import annotations
 
 import aws_cdk as cdk
 import aws_cdk.aws_apprunner as apprunner
+import aws_cdk.aws_budgets as budgets
 import aws_cdk.aws_cloudfront as cloudfront
 import aws_cdk.aws_cloudfront_origins as origins
 import aws_cdk.aws_cognito as cognito
@@ -43,6 +44,8 @@ import aws_cdk.aws_rds as rds
 import aws_cdk.aws_s3 as s3
 import aws_cdk.aws_secretsmanager as secretsmanager
 from constructs import Construct
+
+_ALERT_EMAIL = "viktoriia.lavrentiv@usm.edu"
 
 
 class SorStack(cdk.Stack):
@@ -363,6 +366,50 @@ class SorStack(cdk.Stack):
         )
         web_bucket.grant_read(oai)
 
+        # Security-headers response-headers policy (HSTS, CSP, etc.)
+        security_headers_policy = cloudfront.ResponseHeadersPolicy(
+            self,
+            "SecurityHeaders",
+            response_headers_policy_name="sor-security-headers",
+            security_headers_behavior=cloudfront.ResponseSecurityHeadersBehavior(
+                strict_transport_security=cloudfront.ResponseHeadersStrictTransportSecurity(
+                    access_control_max_age=cdk.Duration.days(365),
+                    include_subdomains=True,
+                    preload=False,
+                    override=True,
+                ),
+                content_type_options=cloudfront.ResponseHeadersContentTypeOptions(override=True),
+                frame_options=cloudfront.ResponseHeadersFrameOptions(
+                    frame_option=cloudfront.HeadersFrameOption.DENY,
+                    override=True,
+                ),
+                xss_protection=cloudfront.ResponseHeadersXSSProtection(
+                    protection=True,
+                    mode_block=True,
+                    override=True,
+                ),
+                referrer_policy=cloudfront.ResponseHeadersReferrerPolicy(
+                    referrer_policy=cloudfront.HeadersReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN,
+                    override=True,
+                ),
+                content_security_policy=cloudfront.ResponseHeadersContentSecurityPolicy(
+                    # Tight CSP: allow only our own App Runner API + Cognito + self for fonts/scripts
+                    content_security_policy=(
+                        "default-src 'self'; "
+                        "script-src 'self' 'unsafe-inline'; "
+                        "style-src 'self' 'unsafe-inline'; "
+                        "img-src 'self' data:; "
+                        "font-src 'self'; "
+                        "connect-src 'self' https://*.apprunner.amazonaws.com "
+                        "https://cognito-idp.us-east-2.amazonaws.com "
+                        "https://cognito-identity.us-east-2.amazonaws.com; "
+                        "frame-ancestors 'none';"
+                    ),
+                    override=True,
+                ),
+            ),
+        )
+
         distribution = cloudfront.Distribution(
             self,
             "Distribution",
@@ -371,6 +418,7 @@ class SorStack(cdk.Stack):
                 origin=origins.S3Origin(web_bucket, origin_access_identity=oai),
                 viewer_protocol_policy=cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
                 cache_policy=cloudfront.CachePolicy.CACHING_OPTIMIZED,
+                response_headers_policy=security_headers_policy,
                 compress=True,
             ),
             additional_behaviors={
@@ -379,6 +427,7 @@ class SorStack(cdk.Stack):
                     origin=origins.S3Origin(web_bucket, origin_access_identity=oai),
                     viewer_protocol_policy=cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
                     cache_policy=cloudfront.CachePolicy.CACHING_OPTIMIZED,
+                    response_headers_policy=security_headers_policy,
                     compress=True,
                 ),
             },
@@ -398,6 +447,38 @@ class SorStack(cdk.Stack):
             ],
             minimum_protocol_version=cloudfront.SecurityPolicyProtocol.TLS_V1_2_2021,
         )
+
+        # ------------------------------------------------------------------ AWS Budgets alerts
+        for amount in [100, 250, 500]:
+            budgets.CfnBudget(
+                self,
+                f"Budget{amount}",
+                budget=budgets.CfnBudget.BudgetDataProperty(
+                    budget_name=f"sor-{amount}",
+                    budget_type="COST",
+                    time_unit="MONTHLY",
+                    budget_limit=budgets.CfnBudget.SpendProperty(
+                        amount=amount,
+                        unit="USD",
+                    ),
+                ),
+                notifications_with_subscribers=[
+                    budgets.CfnBudget.NotificationWithSubscribersProperty(
+                        notification=budgets.CfnBudget.NotificationProperty(
+                            notification_type="ACTUAL",
+                            comparison_operator="GREATER_THAN",
+                            threshold=100,
+                            threshold_type="PERCENTAGE",
+                        ),
+                        subscribers=[
+                            budgets.CfnBudget.SubscriberProperty(
+                                subscription_type="EMAIL",
+                                address=_ALERT_EMAIL,
+                            )
+                        ],
+                    )
+                ],
+            )
 
         # ------------------------------------------------------------------ Outputs
         cdk.CfnOutput(self, "ApiRepoUri", value=api_repo.repository_uri, description="ECR repo for the API image")

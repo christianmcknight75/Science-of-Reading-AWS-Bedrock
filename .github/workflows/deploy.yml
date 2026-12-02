@@ -1,0 +1,115 @@
+name: Deploy
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  id-token: write   # OIDC token for AWS authentication
+  contents: read
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false   # never cancel a deploy mid-flight
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+
+      # --- AWS credentials via OIDC (no long-lived keys) ----------------
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: us-east-2
+
+      # --- Build and push API image to ECR ------------------------------
+      - name: Log in to ECR
+        id: ecr-login
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Build, tag, and push API image
+        env:
+          ECR_REGISTRY: ${{ steps.ecr-login.outputs.registry }}
+          ECR_REPOSITORY: sor-api
+          IMAGE_TAG: ${{ github.sha }}
+        run: |
+          docker build -t "$ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG" api/
+          docker tag "$ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG" \
+                     "$ECR_REGISTRY/$ECR_REPOSITORY:latest"
+          docker push "$ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG"
+          docker push "$ECR_REGISTRY/$ECR_REPOSITORY:latest"
+
+      # --- Build and deploy web frontend to S3 + CloudFront -------------
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Build web
+        working-directory: web
+        env:
+          VITE_API_MODE: real
+          VITE_API_URL: ${{ secrets.API_URL }}
+          VITE_COGNITO_USER_POOL_ID: ${{ secrets.COGNITO_USER_POOL_ID }}
+          VITE_COGNITO_CLIENT_ID: ${{ secrets.COGNITO_CLIENT_ID }}
+          VITE_COGNITO_REGION: us-east-2
+        run: |
+          npm ci
+          npm run build
+
+      - name: Sync to S3
+        env:
+          WEB_BUCKET: ${{ secrets.WEB_BUCKET_NAME }}
+        run: |
+          aws s3 sync web/dist "s3://$WEB_BUCKET" \
+            --delete \
+            --cache-control "public,max-age=31536000,immutable" \
+            --exclude "index.html"
+          aws s3 cp web/dist/index.html "s3://$WEB_BUCKET/index.html" \
+            --cache-control "no-cache,no-store,must-revalidate"
+
+      - name: Invalidate CloudFront
+        env:
+          DISTRIBUTION_ID: ${{ secrets.CF_DISTRIBUTION_ID }}
+        run: |
+          aws cloudfront create-invalidation \
+            --distribution-id "$DISTRIBUTION_ID" \
+            --paths "/*"
+
+      # --- Run DB migrations via ECS one-off task -----------------------
+      # App Runner doesn't expose exec; run migrations as an ECS Fargate one-off.
+      # Skipped on first deploy (no cluster yet); Viktoriia runs `make migrate-live` manually.
+      - name: Run migrations (if cluster exists)
+        continue-on-error: true
+        env:
+          DB_MIGRATION_TASK_ARN: ${{ secrets.DB_MIGRATION_TASK_ARN }}
+          DB_MIGRATION_CLUSTER: ${{ secrets.DB_MIGRATION_CLUSTER }}
+          DB_MIGRATION_SUBNET: ${{ secrets.DB_MIGRATION_SUBNET }}
+          DB_MIGRATION_SG: ${{ secrets.DB_MIGRATION_SG }}
+        run: |
+          if [ -n "$DB_MIGRATION_TASK_ARN" ]; then
+            aws ecs run-task \
+              --cluster "$DB_MIGRATION_CLUSTER" \
+              --task-definition "$DB_MIGRATION_TASK_ARN" \
+              --launch-type FARGATE \
+              --network-configuration \
+                "awsvpcConfiguration={subnets=[$DB_MIGRATION_SUBNET],securityGroups=[$DB_MIGRATION_SG],assignPublicIp=DISABLED}" \
+              --overrides '{"containerOverrides":[{"name":"api","command":["alembic","upgrade","head"]}]}'
+          fi
+
+      # --- Smoke check the live URL -------------------------------------
+      - name: Health check
+        env:
+          API_URL: ${{ secrets.API_URL }}
+        run: |
+          for i in 1 2 3 4 5; do
+            status=$(curl -sf "$API_URL/health" | python3 -c "import sys,json; d=json.load(sys.stdin); print(d.get('status',''))" 2>/dev/null || echo "")
+            if [ "$status" = "ok" ]; then echo "Health check passed"; exit 0; fi
+            echo "Waiting for API... ($i/5)"; sleep 30
+          done
+          echo "Health check failed" >&2; exit 1
