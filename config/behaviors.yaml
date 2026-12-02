@@ -1,9 +1,15 @@
-# What teachers report seeing when a child (or a group) reads: "Reading behaviors".
-# Each entry is a pattern with a research query and a draft idea. The idea text is OUR suggestion
-# (never research); the research comes from retrieval and the verifier, like every answer.
-# Draft by Claude, needs an SME pass (docs/OPEN_QUESTIONS.md 22 and 38).
+# What teachers report seeing when a child (or a group) reads.
+# Two types:
+#   type: error   — a reading-accuracy error (substitution, omission, insertion, reversal); the
+#                   app asks what word the child said and what word was on the page, and suggests
+#                   targeted instruction.
+#   type: engagement — an attention or participation observation; the app asks what the teacher
+#                       noticed and suggests engagement strategies.
+# The idea text is OUR suggestion (never research); research comes from retrieval and the verifier.
+# Draft by Claude; needs SME pass and Kritika's error list (docs/OPEN_QUESTIONS.md 22 and 38).
 behaviors:
   - id: picture_guess
+    type: error
     label: "Looked at the picture and said a different word"
     cues: [picture, guess, guessing, first letter, looks at the pictures]
     query: "discourage guessing words from pictures or the first letter; teach children to decode with letter-sounds"
@@ -11,13 +17,15 @@ behaviors:
     idea: "Do it for five minutes a day with two-sound words first, then three. When the picture is gone, guessing stops working and sounding out is the only route left."
     why_likely: "Reading the first letter and then saying a different word usually means blending is still effortful, so the picture becomes the shortcut."
   - id: ending_dropped
-    label: "Said “jump” when the word was “jumped”"
+    type: error
+    label: 'Said "jump" when the word was "jumped"'
     cues: [ending, endings, ed, ing, dropped, suffix]
     query: "teaching word endings suffixes -ed -ing and reading the whole word"
     title: "Teach -s, -ed and -ing as their own chunks"
     idea: "Before reading a word, have them underline the ending with a finger and say it on its own. Then read the whole word."
-    why_likely: "Saying “jump” for “jumped” is common before endings have been taught as parts in their own right."
+    why_likely: 'Saying "jump" for "jumped" is common before endings have been taught as parts in their own right.'
   - id: sounds_each
+    type: error
     label: "Sounded out every word, one at a time"
     cues: [sound out, sounding out, slow, choppy, one at a time, word by word]
     query: "building reading fluency after decoding; repeated reading of connected text with feedback"
@@ -25,6 +33,7 @@ behaviors:
     idea: "Pick a short text with only taught sounds. Read it once together, then have them reread it two or three times to build speed."
     why_likely: "Sounding out every word is a normal step. It often means decoding is accurate but not yet automatic."
   - id: cant_retell
+    type: error
     label: "Read it fine but couldn't tell me what happened"
     cues: [retell, understand, comprehension, what happened, meaning]
     query: "teaching reading comprehension in the early grades: retelling, questions and building meaning"
@@ -32,6 +41,7 @@ behaviors:
     idea: "Read a short text, pause after each page and ask one simple question. Let them point to the words that answer it."
     why_likely: "Reading the words accurately and understanding them are separate skills, and each needs practice."
   - id: went_quiet
+    type: engagement
     label: "Went quiet when I asked them to read out loud"
     cues: [quiet, shy, refuse, silent, anxious, nervous, won't read]
     query: "supporting reluctant beginning readers; low-pressure oral reading practice with partners"
@@ -39,6 +49,7 @@ behaviors:
     idea: "Let them whisper-read to a partner or to you first, with a text they have already practised."
     why_likely: "Going quiet can mean the text feels too hard or the audience feels too big. Practice in a smaller setting often helps."
   - id: drifted
+    type: engagement
     label: "Drifted off partway through the read-aloud"
     cues: [drift, attention, wander, focus, distracted, fidget]
     query: "keeping young children engaged during read-aloud and shared reading; interactive questions"

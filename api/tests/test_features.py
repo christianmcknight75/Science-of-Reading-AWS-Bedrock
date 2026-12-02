@@ -333,7 +333,7 @@ def test_training_topics_and_plan(monkeypatch: pytest.MonkeyPatch) -> None:
         "training_word",
         "fits",
     }
-    plan = client.get("/api/training/topics/blending").json()
+    plan = client.get("/api/training/topics/phonological-awareness").json()
     assert plan["remember"]["sentence"] == CLAIM["text"] and plan["remember"]["sounds"] == [
         {"letter": "s", "hint": "snake"}
     ]
@@ -345,7 +345,7 @@ def test_training_topics_and_plan(monkeypatch: pytest.MonkeyPatch) -> None:
 def test_training_plan_missing_ideas_is_a_503(monkeypatch: pytest.MonkeyPatch) -> None:
     llm = FakeLLM(scripts={"submit_plan": {"answerable": True, "claims": [CLAIM], "idea": {}}})
     client, _ = setup(monkeypatch, llm)
-    assert client.get("/api/training/topics/blending").status_code == 503
+    assert client.get("/api/training/topics/phonological-awareness").status_code == 503
 
 
 def test_refresher_statement_is_a_verified_claim(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -394,7 +394,7 @@ def test_every_model_endpoint_is_off_with_the_kill_switch(monkeypatch: pytest.Mo
         client.post("/api/group-plan", json={"focus": "blend", "sounds": SOUNDS}),
         client.post("/api/story", json={"sounds": ["s"]}),
         client.post("/api/stuck", json={"pairs": [{"word": "cat", "said": "cut"}]}),
-        client.get("/api/training/topics/blending"),
+        client.get("/api/training/topics/phonological-awareness"),
         client.get("/api/refresher/today"),
     ]
     assert [c.status_code for c in calls] == [503] * 5 and llm.calls == []

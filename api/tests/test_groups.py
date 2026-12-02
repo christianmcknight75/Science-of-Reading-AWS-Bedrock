@@ -94,13 +94,13 @@ def test_skills_items_and_next(session: Session, db: Any) -> None:  # noqa: F811
     c = session.as_(A)
     gid = make(c)["id"]
     first = c.get(f"/api/groups/{gid}/next").json()
-    assert first["topic"]["id"] == "vowel-teams" and first["review"] == []
+    assert first["topic"]["id"] == "vowel-teams-2" and first["review"] == []
     r = c.put(
         f"/api/groups/{gid}/skills",
         json={
             "skills": [
-                {"skill_key": "vowel-teams", "status": "taught"},
-                {"skill_key": "fluency", "status": "in_progress"},
+                {"skill_key": "vowel-teams-2", "status": "taught"},
+                {"skill_key": "fluency-2", "status": "in_progress"},
             ]
         },
     )
@@ -182,7 +182,7 @@ def test_grade_topics_are_labelled_and_decodable_graphemes_are_known(session: Se
     assert (
         body["label"] == "Typical topics"
         and "standards" in body["note"]
-        and body["topics"][0]["id"] == "short-vowels"
+        and body["topics"][0]["id"] == "digraphs"
     )
     for grade, topics in _topics_file()["grades"].items():
         assert grade in ("K", "1", "2", "3") and topics

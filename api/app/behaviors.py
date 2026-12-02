@@ -217,12 +217,13 @@ def run(engine: Any, req: BehaviorRequest) -> BehaviorResult:
 class Option(BaseModel):
     id: str
     label: str
+    type: Literal["error", "engagement"] = "error"
 
 
 @router.get("/behaviors/options", response_model=list[Option])
 def behaviors_options(user: User) -> list[Option]:
     """The things teachers report most, for the chips (plus "Other", described in words)."""
-    return [Option(id=b["id"], label=b["label"]) for b in catalogue()]
+    return [Option(id=b["id"], label=b["label"], type=b.get("type", "error")) for b in catalogue()]
 
 
 @router.post("/behaviors", response_model=BehaviorResult)

@@ -1,74 +1,95 @@
 {
- "note": "DRAFT topic list written by Claude; needs SME review.",
+ "note": "Topics aligned with Mississippi Science of Reading professional learning (LETRS-style sequence). Each topic avoids proprietary LETRS content and is supported by our research corpus. Needs SME confirmation that this matches the actual training Mississippi teachers are receiving (OPEN_QUESTIONS.md #23).",
  "topics": [
   {
-   "id": "blending",
-   "title": "Blending sounds into words",
-   "summary": "Teach children to say each sound, then push the sounds together to read the word.",
-   "training_word": "Blend",
-   "fits": "Kindergarten and 1st grade, once children know a few letter sounds",
-   "query": "teaching students to blend letter sounds to read words",
-   "skills": [
-    "blending",
-    "decoding"
-   ]
+   "id": "how-reading-works",
+   "title": "How reading works: the science",
+   "summary": "Reading is not natural — it is built on speaking and must be explicitly taught. The simple view of reading and the reading rope explain why phonics and language skills both matter.",
+   "training_word": "Why",
+   "fits": "All K-3 teachers, especially those new to the science of reading",
+   "query": "the science of reading how reading works alphabetic principle language comprehension simple view",
+   "skills": ["reading science", "alphabetic principle"]
   },
   {
-   "id": "phonemic-awareness",
-   "title": "Hearing and playing with sounds",
-   "summary": "Short oral activities where children listen for, say and change the sounds in spoken words.",
-   "training_word": "Listen",
+   "id": "phonological-awareness",
+   "title": "Phonological and phonemic awareness",
+   "summary": "Before children can read print, they must hear and play with the sounds in spoken words. These oral skills are the foundation for phonics.",
+   "training_word": "Sounds",
    "fits": "Kindergarten and early 1st grade",
    "query": "phonemic awareness instruction hearing segmenting and manipulating sounds in spoken words",
-   "skills": [
-    "phonemic awareness"
-   ]
+   "skills": ["phonological awareness", "phonemic awareness"]
   },
   {
-   "id": "digraphs",
-   "title": "Digraphs: sh, ch, th",
-   "summary": "Two letters that make one sound. Teach them explicitly after single letter sounds.",
-   "training_word": "Digraphs",
-   "fits": "1st grade",
-   "query": "explicit systematic phonics instruction letter-sound correspondences digraphs",
-   "skills": [
-    "phonics",
-    "digraphs"
-   ]
-  },
-  {
-   "id": "decodable-texts",
-   "title": "Decodable texts for practice",
-   "summary": "Short texts built from the sounds children have been taught, so they can practice decoding.",
-   "training_word": "Practice",
+   "id": "systematic-phonics",
+   "title": "Systematic, explicit phonics instruction",
+   "summary": "Children learn to decode best when letter-sound correspondences are taught in a planned sequence, with direct teaching and practice at every step.",
+   "training_word": "Decode",
    "fits": "Kindergarten through 2nd grade",
-   "query": "decodable texts beginning readers practice taught letter-sound correspondences",
-   "skills": [
-    "decoding",
-    "fluency"
-   ]
+   "query": "systematic explicit phonics instruction letter-sound correspondences scope sequence",
+   "skills": ["phonics", "decoding"]
   },
   {
-   "id": "vocabulary",
-   "title": "Building word knowledge",
-   "summary": "Teach new words with child-friendly meanings, examples and repeated chances to use them.",
-   "training_word": "Words",
-   "fits": "Kindergarten through 3rd grade",
-   "query": "vocabulary instruction teaching word meanings in the early grades",
-   "skills": [
-    "vocabulary"
-   ]
+   "id": "word-recognition",
+   "title": "Building automatic word recognition",
+   "summary": "Fluent reading depends on words becoming automatic. Decodable texts, repeated reading, and high-frequency word practice all build this automaticity.",
+   "training_word": "Automatic",
+   "fits": "1st through 3rd grade",
+   "query": "automatic word recognition high-frequency words decodable text practice",
+   "skills": ["word recognition", "decoding", "sight words"]
   },
   {
    "id": "fluency",
-   "title": "Reading fluently",
-   "summary": "Repeated, supported reading of text at the right level helps children read smoothly.",
-   "training_word": "Smooth",
+   "title": "Reading fluency: rate, accuracy, and expression",
+   "summary": "Fluent readers decode accurately, read at a comfortable rate, and use expression. Repeated reading of connected text with feedback builds all three.",
+   "training_word": "Fluently",
    "fits": "1st through 3rd grade",
-   "query": "fluency instruction repeated reading with feedback",
-   "skills": [
-    "fluency"
-   ]
+   "query": "fluency instruction repeated reading with feedback rate accuracy prosody",
+   "skills": ["fluency"]
+  },
+  {
+   "id": "vocabulary",
+   "title": "Vocabulary: teaching word meanings",
+   "summary": "Rich vocabulary supports comprehension. Teach new words explicitly, in context, with repeated practice — especially Tier 2 words that appear across many subjects.",
+   "training_word": "Words",
+   "fits": "Kindergarten through 3rd grade",
+   "query": "vocabulary instruction teaching word meanings Tier 2 words early grades",
+   "skills": ["vocabulary"]
+  },
+  {
+   "id": "comprehension",
+   "title": "Reading comprehension strategies",
+   "summary": "Understanding what you read requires both strong word recognition and language knowledge. Retelling, questioning, and building background knowledge all help.",
+   "training_word": "Understand",
+   "fits": "2nd and 3rd grade (once decoding is building)",
+   "query": "reading comprehension instruction early grades retelling background knowledge",
+   "skills": ["comprehension"]
+  },
+  {
+   "id": "spelling-encoding",
+   "title": "Spelling and encoding",
+   "summary": "Spelling and reading use the same underlying knowledge. Teaching children to encode words reinforces their phonics knowledge and builds word memory.",
+   "training_word": "Spell",
+   "fits": "Kindergarten through 3rd grade",
+   "query": "spelling instruction encoding phonics word study morphology",
+   "skills": ["spelling", "phonics"]
+  },
+  {
+   "id": "supporting-struggling-readers",
+   "title": "Supporting children who struggle to read",
+   "summary": "Some children need more time, more practice, and more explicit teaching. Early identification and targeted instruction make the biggest difference.",
+   "training_word": "Support",
+   "fits": "All K-3 teachers",
+   "query": "supporting struggling readers early intervention phonics instruction at-risk students",
+   "skills": ["intervention", "differentiation"]
+  },
+  {
+   "id": "dyslexia-awareness",
+   "title": "Understanding dyslexia",
+   "summary": "Dyslexia is a persistent reading difficulty rooted in phonological processing. It is not about seeing letters backwards. Explicit systematic instruction is the evidence-based response.",
+   "training_word": "Dyslexia",
+   "fits": "All K-3 teachers",
+   "query": "dyslexia phonological processing word reading difficulty explicit instruction",
+   "skills": ["dyslexia", "phonological processing"]
   }
  ]
 }
