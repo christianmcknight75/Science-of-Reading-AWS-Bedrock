@@ -63,10 +63,13 @@ Pass `-c api_desired_count=1` every time (the default is 0). Caps: `-c daily_mod
 
    Then set the repository **variable** `DEPLOY_ENABLED=true`.
 
-**GitHub OIDC role** `sor-github-deploy` (created with `sor-admin`): trusts `token.actions.githubusercontent.com`
-(audience `sts.amazonaws.com`) for `repo:christianmcknight75/Science-of-Reading-AWS-Bedrock:ref:refs/heads/main`.
-Permissions: ECR push to `sor-api`; `s3:*` on the web bucket; `cloudfront:CreateInvalidation`; `ecs:RunTask`,
-`DescribeTasks`, `UpdateService`, `DescribeServices` on the `sor` cluster; `iam:PassRole` on the task and execution roles only.
+**GitHub OIDC role** `sor-github-deploy` (defined in `infra/sor/stack.py`, so it is rebuilt with the stack): trusts
+`token.actions.githubusercontent.com` (audience `sts.amazonaws.com`) for this repository's `main` branch and `production`
+environment. The repository issues *immutable* subjects (`repo:<owner>@<id>/<repo>@<id>:...`), so the trust uses those ids;
+`gh api repos/<owner>/<repo>/actions/oidc/customization/sub` shows the prefix if the repo is ever re-created.
+Permissions: ECR pull+push on `sor-api`; read/write on the web bucket; `cloudfront:CreateInvalidation`; `ecs:RunTask` for the
+`sor-migrate` and `sor-api` task definitions on the `sor` cluster; `ecs:UpdateService`/`DescribeServices`/`DescribeTasks`;
+`iam:PassRole` on the task and execution roles only.
 
 ---
 
