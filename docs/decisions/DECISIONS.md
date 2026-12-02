@@ -412,3 +412,10 @@ Fake model and local embeddings only; no AWS calls made.
 - **Hub SCP blocks all CloudFormation operations (blocker).** Tested 2026-12-02: the `msaih_IsbUsersPS` SSO role in account 328238828710 is blocked from cloudformation:*, s3:ListBuckets, rds:DescribeDBInstances, ec2:DescribeVpcs, ecs:ListClusters, and cognito-idp:ListUserPools by an explicit deny in SCP p-bzauo53j. Only Bedrock model calls are permitted. CDK cannot deploy until the Hub grants CloudFormation + service permissions. See RUNBOOK.md → "Needs Viktoriia — SCP permission issue".
 
 - **v1.0.0 tagged on code-complete main.** All 6 phases are merged and CI is green. The tag captures the code state; the live URL is pending the SCP fix and CDK deploy.
+
+## 2026-12-02 (deploy)
+- **API host is ECS Fargate + internal ALB, not App Runner; region is us-east-1; deployed with `sor-admin` credentials, no CDK bootstrap.** App Runner is closed to new customers, the Hub SCP blocks the CDK roles. ADR 0008.
+- **CloudFront VPC origin to an internal ALB** instead of a public ALB with a secret header: nothing between CloudFront and the API crosses the internet. The 6 VPC endpoints stay (no NAT, no public IPs).
+- **Daily caps for the live stack: 500 model calls, 100,000 speech characters** (CDK context, adjustable). The "speech cap 500" request was applied as about 500 answers of ~200 characters; a literal 500 characters would allow one answer a day.
+- **One-off DB work runs as Fargate tasks** (`scripts/ecs-task.sh`) because RDS has no public address. The research library goes to a private bucket, never into git or the image.
+- **Found while deploying:** the web app has no Cognito sign-in and `AUTH_MODE=cognito` disables the API's own sign-in, so browser sign-in on the live site is not possible yet (NEXT_TASK open item 1).

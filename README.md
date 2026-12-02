@@ -4,7 +4,7 @@ A research-grounded professional-learning assistant that helps K–3 teachers tu
 
 Advisory only. Teachers are the only users; no student data is stored. Proof of concept.
 
-**Live site:** *(deploy Phase 5 to get the URL)*
+**Live site:** https://d12rxn8059bnnt.cloudfront.net (sign-in is invite-only; see `docs/NEXT_TASK.md` for current status)
 
 ---
 
@@ -27,7 +27,7 @@ See `make help` for the full list of targets.
 | `web/` | React + Vite + TypeScript frontend |
 | `api/` | Python 3.12 FastAPI backend (streaming, citations, verifier) |
 | `ingest/` | Source search, approval, parsing and embedding pipeline |
-| `infra/` | AWS CDK (Python): Postgres, App Runner, S3+CloudFront |
+| `infra/` | AWS CDK (Python), us-east-1: RDS Postgres, ECS Fargate + internal ALB, S3 + CloudFront, Cognito |
 | `evals/` | Eval harness and question set |
 | `config/` | Model IDs, phonics scope, lesson templates |
 | `scripts/` | Library export/import helper |

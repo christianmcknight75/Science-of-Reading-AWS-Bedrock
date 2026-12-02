@@ -35,19 +35,19 @@ It is a government proof of concept. Quality bar: accurate, accessible, secure, 
   it has a budget cap and an end date, and when either is reached the account can be **frozen or wiped** (AWS Nuke deletes everything).
 - So: all code lives in GitHub, all infrastructure lives in CDK, and back up the database + corpus to the repo/release artifacts regularly.
   Nothing important may exist only in AWS.
-- Use the `msaih_IsbUsersPS` role day to day. Region: **us-east-2 (Ohio)** unless the Hub says otherwise; call Claude via
+- Use the `msaih_IsbUsersPS` role day to day. Region: **us-east-1 (N. Virginia)** (changed from us-east-2 on 2026-12-02 by Viktoriia; ADR 0008); call Claude via
   Bedrock cross-region inference profiles (`us.` model IDs). The Hub's boundary policy allows only two Claude models and no embedding model.
 - Budgets and root-account security are managed by the Hub; don't try to change them. Check spend weekly in Cost Explorer.
 
-## Approved stack (all in one AWS account, region us-east-2)
+## Approved stack (all in one AWS account, region us-east-1)
 | Layer | Choice |
 |---|---|
 | Frontend | React + Vite + TypeScript + Tailwind; Radix primitives (or shadcn/ui) for accessible components; static build on S3 + CloudFront |
-| API | Python 3.12, FastAPI, async, streaming responses; container on AWS App Runner |
+| API | Python 3.12, FastAPI, async, streaming responses; container on ECS Fargate behind an ALB (App Runner is closed to new customers; ADR 0008) |
 | LLM | Claude on Amazon Bedrock via `boto3` Converse API. Only models allowed by the Hub's `StorefrontModelBoundary` policy (Haiku 5.5, Sonnet 4.5). Model IDs come from `config/models.yaml`, never hard-coded. Currently Sonnet 4.5 for generation and claim check; Haiku 5.5 is the intended fast model once the org SCP stops blocking it (see `docs/OPEN_QUESTIONS.md` 15). |
 | Embeddings | Local `BAAI/bge-small-en-v1.5` (384 dims) via fastembed; no Bedrock embedding model is approved (ADR 0004). Model and dimensions come from `config/models.yaml`. Switching means a migration and re-embedding. |
 | Database | Amazon RDS PostgreSQL (db.t4g.micro, 20 GB gp3, single-AZ for PoC) + pgvector + tsvector hybrid search |
-| Network | App Runner VPC connector → RDS in private subnets. Reach Bedrock/Secrets Manager through **VPC interface endpoints**, not a NAT Gateway. |
+| Network | Fargate tasks in private subnets → RDS in isolated subnets. Reach Bedrock/Secrets Manager through **VPC interface endpoints**, not a NAT Gateway. |
 | Auth | Amazon Cognito user pool, invite-only, MFA available |
 | Safety | Bedrock Guardrails (PII + denied topics) + Microsoft Presidio pre-filter |
 | Secrets | AWS Secrets Manager; KMS encryption at rest everywhere |

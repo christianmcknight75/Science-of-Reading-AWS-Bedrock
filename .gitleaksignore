@@ -1,2 +1,4 @@
 # False positive: a public Bedrock model id in a Makefile comment (no secret). Reworded afterwards.
 270194e1893a5509607cfd4895c53a400bbdbee2:Makefile:generic-api-key:44
+# False positive: the NAME of a Secrets Manager secret (a path), not a secret value.
+024a89147f4fad535e06a43e35c0cc80e14ed1a4:infra/sor/stack.py:generic-api-key:123

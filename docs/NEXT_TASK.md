@@ -1,80 +1,23 @@
-# Final report — 2026-12-02 overnight session (updated post-launch session 2)
+# Status — 2026-12-02 (deployed)
 
 ## Live URL
-**Not yet deployed — blocked by Hub SCP.** See "Needs Viktoriia — BLOCKER" below.
+**https://d12rxn8059bnnt.cloudfront.net** (CloudFront, HTTPS). Web and API share this one address; the API is at `/api/*` and `/health`.
+Stack `SorStack`, us-east-1, account 328238828710. Infra ~$101/month plus model usage (see `docs/architecture/COST_ESTIMATE.md`).
 
-## How to sign in (once deployed)
-Sign in at the CloudFront URL (`cdk deploy` outputs it as `WebUrl`).
-Viktoriia's admin account: viktoriia.lavrentiv@usm.edu, temporary password in `data/local/launch/ADMIN_PASSWORD.txt`.
+## What runs
+CloudFront → S3 (web) and → VPC origin → internal ALB → ECS Fargate (API) → RDS PostgreSQL 16 + pgvector.
+2,077 passages from 25 approved sources are loaded. Bedrock (Sonnet 4.5 and Haiku 4.5) answers from the task role.
+Why this shape: `docs/decisions/adr/0008-ecs-fargate-us-east-1-cli-credentials.md`. Operations: `docs/guides/RUNBOOK.md`.
 
-## What's done
-| Phase | Branch | PR | Status |
-|---|---|---|---|
-| 0 — Merge ready | — | #13 | Merged |
-| 1 — Repo cleanup | cleanup/structure | #14 | Merged |
-| 2 — Logo/brand | brand/logo | #15 | Merged |
-| 3 — Live model quality | quality/live | #16 | Merged — Sonnet 4.5, Ruth voice, $3.10 spent |
-| 4 — Content/open questions | content/decisions | #17 | Merged |
-| 5 — Go live (CDK) | infra/launch | #18 | Merged — CDK ready; deploy blocked by Hub SCP |
-| 6 — Final quality pass | release/v1 | #19 | Merged — all tests green |
-| CDK deprecated constructs | infra/fix-deprecated-constructs | (open) | S3BucketOrigin (OAC), add_resource_dependency |
-| v1.0.0 tag | — | — | Tagged on main |
-
-## Money spent
-- Live-eval in Phase 3: $3.10
-- Post-launch session 2: $0 (Bedrock accessible; no live calls made this run)
-- **Total: $3.10**
-
-## Monthly hosting estimate
-~$120/month at idle (200 calls/day): App Runner $5, RDS $15, CloudFront/S3 $1, Cognito $0,
-Bedrock $84, Secrets Manager $0.80, VPC endpoints $15. Under the $120 target.
-
-## Every decision made (one line each)
-See `docs/decisions/DECISIONS.md` for the full list.
-- **GitHub OIDC deploy workflow**: no long-lived AWS keys
-- **CloudFront security headers**: HSTS, CSP, X-Frame-Options, X-Content-Type-Options
-- **AWS Budgets in CDK**: $100/$250/$500 monthly alerts → viktoriia.lavrentiv@usm.edu
-- **App Runner confirmed** over ECS Fargate for PoC pilot (~$5/mo vs ~$20/mo); maintenance mode risk documented
-- **CDK S3Origin → S3BucketOrigin (OAC)**: removed deprecated construct; migrated from OAI to OAC
-- **Hub SCP blocks CloudFormation**: documented; Viktoriia must contact Hub to unlock
-
-## Needs Viktoriia — BLOCKER (contact Hub first)
-
-**The Hub's Innovation Sandbox SCP (p-bzauo53j) explicitly denies CloudFormation and all
-infrastructure service APIs for account 328238828710.** Only Bedrock model calls work.
-Nothing can be deployed until this is resolved.
-
-**Step 1 — Email the USM AI Innovation Hub:**
-> "Account 328238828710 (USM-SOR-ADA-32) cannot run AWS CloudFormation, S3, RDS, EC2, or Cognito
-> API calls — these are blocked by SCP p-bzauo53j for the msaih_IsbUsersPS SSO role.
-> We need CloudFormation and the following services enabled so we can deploy the Reading Helper
-> application: CloudFormation, S3, RDS, EC2, App Runner (or ECS+ALB), Cognito, ECR, KMS,
-> Secrets Manager, CloudFront, Budgets. Can you update the SCP or tell us the correct role to use?"
-
-**Step 2 — Once the Hub responds and permissions are in place:**
-Follow `docs/guides/RUNBOOK.md` → "Needs Viktoriia — first deploy checklist":
-1. `aws sso login --profile sor-dev`
-2. Create the GitHub OIDC IAM role (see RUNBOOK step 1)
-3. `cd infra && npx cdk bootstrap --profile sor-dev`
-4. `npx cdk diff --profile sor-dev` — review; costs ~$120/mo
-5. `npx cdk deploy --profile sor-dev`
-6. Add GitHub Secrets: `AWS_DEPLOY_ROLE_ARN`, `API_URL`, `COGNITO_USER_POOL_ID`, `COGNITO_CLIENT_ID`, `WEB_BUCKET_NAME`, `CF_DISTRIBUTION_ID`
-7. `make library-import`
-8. Create admin account: `cd api && uv run python -m app.users create-admin --email viktoriia.lavrentiv@usm.edu --name "Viktoriia Lavrentiv" --district "USM AI Innovation Hub"`
-9. Set `DEPLOY_ENABLED=true` repo variable in GitHub Settings → Actions → Variables
-10. `gh workflow run deploy.yml && gh run watch`
-
-**Other items needing human input:**
-- **OQ 3**: Download Mississippi K–3 ELA CCR standards PDF from MDE website; run `python -m app.seed standards <file>` to load it
-- **OQ 5, 21, 22, 23, 26, 27, 31, 38, 45, 46**: Claude-drafted content needs SME review by Kritika before the pilot opens
-- **OQ 36**: Voice input stays hidden until MDE/Hub approve the speech-recognition provider
-- **OQ 15**: Confirm Haiku 5.5 is not enabled in us-east-1; ask Hub to enable it when available
-
-## Still to do
-- **Contact Hub about SCP** (Viktoriia — this is the only blocker; see email text above)
-- After SCP resolved and deployment: add live URL to `README.md` and `docs/guides/PRESENTING.md`
-- After deployment: run `make live-eval` to verify 0 fabricated citations and p95 < 8 s
-- SME review of all Claude-drafted content (OQs above)
+## Open items, most important first
+1. **Teacher sign-in is not wired to Cognito.** The web app signs in through the API's own `/api/auth/sign-in`
+   (local issuer, passwords in the `users` table). With `AUTH_MODE=cognito` that endpoint returns 404 and the web app has no
+   Cognito sign-in screen, so nobody can sign in through the browser yet. The admin exists in Cognito (group `admin`) and in
+   the `users` table, ready for whichever path is chosen. Also needed for Cognito mode: a `cognito-idp` VPC endpoint so the
+   API can fetch the token signing keys (about +$7/month).
+2. Standards: `api/seed/standards/ms_ccr_ela_k3.csv` has only a header row (OQ 3), so lesson-plan standard mapping has no data.
+3. SME review of Claude-drafted content (OQs 5, 21, 22, 23, 26, 27, 31, 38, 45, 46); voice input stays hidden (OQ 36).
+4. Answer latency: the first request after a task start took ~18 s (embedding model and PII filter load). Consider a warm-up call.
 
 ---
 

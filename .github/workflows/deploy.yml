@@ -28,7 +28,7 @@ jobs:
         uses: aws-actions/configure-aws-credentials@v4
         with:
           role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
-          aws-region: us-east-2
+          aws-region: us-east-1
 
       # --- Build and push API image to ECR ------------------------------
       - name: Log in to ECR
@@ -60,10 +60,10 @@ jobs:
         working-directory: web
         env:
           VITE_API_MODE: real
-          VITE_API_URL: ${{ secrets.API_URL }}
+          VITE_API_URL: ""   # same origin: CloudFront routes /api/* to the load balancer
           VITE_COGNITO_USER_POOL_ID: ${{ secrets.COGNITO_USER_POOL_ID }}
           VITE_COGNITO_CLIENT_ID: ${{ secrets.COGNITO_CLIENT_ID }}
-          VITE_COGNITO_REGION: us-east-2
+          VITE_COGNITO_REGION: us-east-1
         run: |
           npm ci
           npm run build
@@ -87,26 +87,27 @@ jobs:
             --distribution-id "$DISTRIBUTION_ID" \
             --paths "/*"
 
-      # --- Run DB migrations via ECS one-off task -----------------------
-      # App Runner doesn't expose exec; run migrations as an ECS Fargate one-off.
-      # Skipped on first deploy (no cluster yet); Viktoriia runs `make migrate-live` manually.
-      - name: Run migrations (if cluster exists)
-        continue-on-error: true
+      # --- Run DB migrations (ECS Fargate one-off), then roll the API -----
+      # Secrets come from CDK outputs (RUNBOOK first-deploy step 4). Skipped until they exist.
+      - name: Migrate database and roll the API service
         env:
-          DB_MIGRATION_TASK_ARN: ${{ secrets.DB_MIGRATION_TASK_ARN }}
-          DB_MIGRATION_CLUSTER: ${{ secrets.DB_MIGRATION_CLUSTER }}
-          DB_MIGRATION_SUBNET: ${{ secrets.DB_MIGRATION_SUBNET }}
-          DB_MIGRATION_SG: ${{ secrets.DB_MIGRATION_SG }}
+          ECS_CLUSTER: ${{ secrets.ECS_CLUSTER }}
+          ECS_SERVICE: ${{ secrets.ECS_SERVICE }}
+          MIGRATE_TASK_DEF: ${{ secrets.MIGRATE_TASK_DEF }}
+          TASK_SUBNET: ${{ secrets.TASK_SUBNET }}
+          TASK_SG: ${{ secrets.TASK_SG }}
         run: |
-          if [ -n "$DB_MIGRATION_TASK_ARN" ]; then
-            aws ecs run-task \
-              --cluster "$DB_MIGRATION_CLUSTER" \
-              --task-definition "$DB_MIGRATION_TASK_ARN" \
-              --launch-type FARGATE \
-              --network-configuration \
-                "awsvpcConfiguration={subnets=[$DB_MIGRATION_SUBNET],securityGroups=[$DB_MIGRATION_SG],assignPublicIp=DISABLED}" \
-              --overrides '{"containerOverrides":[{"name":"api","command":["alembic","upgrade","head"]}]}'
-          fi
+          if [ -z "$ECS_CLUSTER" ]; then echo "ECS secrets not set; skipping"; exit 0; fi
+          TASK=$(aws ecs run-task --cluster "$ECS_CLUSTER" --task-definition "$MIGRATE_TASK_DEF" \
+            --launch-type FARGATE \
+            --network-configuration "awsvpcConfiguration={subnets=[$TASK_SUBNET],securityGroups=[$TASK_SG],assignPublicIp=DISABLED}" \
+            --query 'tasks[0].taskArn' --output text)
+          aws ecs wait tasks-stopped --cluster "$ECS_CLUSTER" --tasks "$TASK"
+          CODE=$(aws ecs describe-tasks --cluster "$ECS_CLUSTER" --tasks "$TASK" \
+            --query 'tasks[0].containers[0].exitCode' --output text)
+          [ "$CODE" = "0" ] || { echo "Migration failed (exit $CODE)" >&2; exit 1; }
+          aws ecs update-service --cluster "$ECS_CLUSTER" --service "$ECS_SERVICE" --force-new-deployment >/dev/null
+          aws ecs wait services-stable --cluster "$ECS_CLUSTER" --services "$ECS_SERVICE"
 
       # --- Smoke check the live URL -------------------------------------
       - name: Health check

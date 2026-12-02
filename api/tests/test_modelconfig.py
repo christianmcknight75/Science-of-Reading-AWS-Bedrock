@@ -16,7 +16,7 @@ def test_default_set_is_unchanged_and_caching_is_off(monkeypatch: pytest.MonkeyP
     for var in ("MODEL_SET", "PROMPT_CACHING", "BEDROCK_REGION", "GENERATION_MODEL_ID"):
         monkeypatch.delenv(var, raising=False)
     assert modelconfig.model_id("generation") == "us.anthropic.claude-sonnet-4-5-20250929-v1:0"
-    assert modelconfig.region() == "us-east-2" and modelconfig.prompt_caching() is False
+    assert modelconfig.region() == "us-east-1" and modelconfig.prompt_caching() is False
 
 
 HUB_VARS = (

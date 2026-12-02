@@ -1,178 +1,71 @@
 # Reading Helper — Infrastructure
 
-CDK (Python) stack for the full AWS deployment.  `cdk synth` → CloudFormation, `cdk deploy` → live.
+CDK (Python) stack for the whole deployment: **us-east-1**, account `328238828710` (USM-SOR-ADA-32).
+`cdk synth` → CloudFormation, `cdk deploy` → live. Why it is built this way: `docs/decisions/adr/0008-ecs-fargate-us-east-1-cli-credentials.md`.
 
-**Do not `cdk deploy` without reading the steps below and getting team approval.**
-
----
+**Never run `cdk deploy` or `cdk destroy` without reading `cdk diff` and the cost table first.**
 
 ## What gets created
 
-| Resource | Spec | ~Monthly cost |
+```
+Browser ─HTTPS─▶ CloudFront ─┬─ default ───────▶ S3 (web build)
+                             └─ /api/*, /health ▶ VPC origin ▶ internal ALB ▶ ECS Fargate (FastAPI)
+                                                                               │
+                  RDS PostgreSQL 16 + pgvector (isolated subnets) ◀────────────┤
+                  Bedrock, Secrets Manager, Polly, ECR, Logs  ◀── VPC interface endpoints
+```
+
+| Resource | Spec | ~$/month |
 |---|---|---|
-| VPC (us-east-2) | 2 AZs, private + isolated subnets, no NAT Gateway | $0 |
-| VPC endpoints | bedrock-runtime, secretsmanager, S3 gateway | ~$15 |
-| RDS PostgreSQL 16 | db.t4g.micro, 20 GB gp3, single-AZ, pgvector | ~$15 |
-| ECR repository | `sor-api` | <$1 |
-| App Runner | 0.5 vCPU / 1 GB, auto-scale to zero | ~$5 |
-| Cognito user pool | invite-only, MFA optional | $0 |
-| S3 + CloudFront | Static web frontend | ~$1 |
-| Secrets Manager | 2 secrets (DB, app) | ~$1 |
-| Bedrock (Sonnet 4.5) | 200 Q/day × 30 days × $0.014/Q | ~$84 |
-| **Total** | | **~$120/mo** |
+| ECS Fargate | 1 task, 0.5 vCPU / 1 GB, always on (0 tasks until the first image is pushed) | 18 |
+| Internal ALB | no public IP, reached only through the CloudFront VPC origin | 18 |
+| VPC interface endpoints | 6, one AZ each: Bedrock, Secrets Manager, ECR api + dkr, Logs, Polly | 44 |
+| RDS PostgreSQL 16 | db.t4g.micro, 20 GB gp3, single-AZ, KMS-encrypted, 7-day backups | 14 |
+| KMS, Secrets Manager, CloudFront, S3, ECR, Cognito, Logs, Budgets | | ~7 |
+| **Infrastructure** | | **~$101** |
+| Bedrock + Polly (usage) | capped by `DAILY_MODEL_CALL_CAP` (500/day) and `DAILY_SPEECH_CHAR_CAP` | ~$84 at 200 questions/day |
 
----
+Details: `docs/architecture/COST_ESTIMATE.md`. No NAT Gateway, no OpenSearch, no SageMaker, no Provisioned Throughput.
 
-## Prerequisites
+## Deploying (operator's own credentials, no CDK bootstrap)
 
-1. **AWS login**: `aws sso login --profile sor-dev`
-2. **CDK bootstrap** (one time per account/region): `npx cdk bootstrap aws://<ACCOUNT_ID>/us-east-2 --profile sor-dev`
-3. **Docker** running (needed to build the API container)
-4. **npm** (for `npx cdk`)
+The Hub's service control policy blocks the `cdk-*` bootstrap roles, so this stack uses
+`CliCredentialsStackSynthesizer`: CloudFormation runs as **you** (profile `sor-admin`, role `msaih_IsbAdminsPS`).
+Use that profile only for infrastructure; the app uses its own task role at runtime.
+Never change the two Hub stacks (`StackSet-Isb-...` and `StackSet-StorefrontModelBoundary`).
 
----
-
-## Step-by-step deploy
-
-> Run every command from the `infra/` directory unless stated otherwise.
-
-### 1. Set up the Python environment
+One-time prerequisite: a private S3 bucket for the template (it is over CloudFormation's 51 KB inline limit):
+`sor-cdk-assets-328238828710-us-east-1` (block public access, AES-256, TLS only). It also holds the
+research-library import file under `imports/`.
 
 ```bash
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
+cd infra
+python3 -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt
+npx aws-cdk@2 diff   --profile sor-admin                         # review first
+npx aws-cdk@2 deploy --profile sor-admin -c api_desired_count=0  # first time: ECR is empty, so 0 tasks
+# push the API image (RUNBOOK → first deploy), then:
+npx aws-cdk@2 deploy --profile sor-admin -c api_desired_count=1
 ```
 
-### 2. Review what will be created
+Context options (`-c name=value`): `api_desired_count` (default 0), `daily_model_call_cap` (default 500),
+`daily_speech_char_cap` (default 100000, characters sent to Polly per day).
 
-```bash
-npx cdk diff --profile sor-dev
-```
+`cdk.context.json` is committed on purpose: it caches the availability-zone list so synthesis needs no lookups.
 
-This shows every resource that will be added.  No charges until step 4.
+## After a deploy
 
-### 3. Bootstrap CDK (one time only)
+`CfnOutput`s (also saved by `--outputs-file`): `WebUrl`, `CloudFrontDistributionId`, `WebBucketName`, `ApiRepoUri`,
+`UserPoolId`, `UserPoolClientId`, `ClusterName`, `ApiServiceName`, `MigrateTaskDefinition`, `TaskSubnetId`,
+`TaskSecurityGroupId`. The RUNBOOK says which GitHub secrets they become.
 
-```bash
-npx cdk bootstrap aws://$(aws sts get-caller-identity --profile sor-dev --query Account --output text)/us-east-2 --profile sor-dev
-```
+## Removal policies
 
-### 4. Deploy the stack
+RDS, the KMS keys, the Cognito pool, the ECR repo, the web bucket and the log groups are `RETAIN`:
+`cdk destroy` removes the compute and network but keeps the data. Export the library first (`make library-export`).
 
-```bash
-npx cdk deploy --profile sor-dev
-```
+## Rules this stack follows
 
-Type `y` when asked to confirm IAM changes.  Takes about 15 minutes.
-
-Copy the **Outputs** shown at the end — you need them in the next steps:
-- `ApiRepoUri`  — ECR image address
-- `ApiServiceUrl` — App Runner URL
-- `WebBucketName` — S3 bucket name
-- `WebUrl` — CloudFront URL for teachers
-- `UserPoolId`, `UserPoolClientId` — Cognito IDs
-- `DbSecretArn`, `AppSecretArn` — Secrets Manager ARNs
-
-### 5. Push the API container
-
-> From the repo root (not `infra/`):
-
-```bash
-aws ecr get-login-password --region us-east-2 --profile sor-dev | \
-  docker login --username AWS --password-stdin <ApiRepoUri>
-
-docker build -t sor-api ./api
-docker tag sor-api:latest <ApiRepoUri>:latest
-docker push <ApiRepoUri>:latest
-```
-
-App Runner auto-deploys when a new image is pushed.
-
-### 6. Set runtime secrets
-
-Open AWS Console → Secrets Manager → `sor/app` → **Edit secret value**.
-
-Set these key/value pairs:
-
-| Key | Value |
-|---|---|
-| `JWT_SECRET` | A random 32-character string (run: `python3 -c "import secrets; print(secrets.token_hex(32))"`) |
-| `GUARDRAIL_ID` | Your Bedrock Guardrail ID (or leave empty to skip) |
-| `COGNITO_USER_POOL_ID` | From the CDK output `UserPoolId` |
-| `COGNITO_CLIENT_ID` | From the CDK output `UserPoolClientId` |
-
-### 7. Load the research library
-
-> From the repo root:
-
-```bash
-make library-import
-```
-
-This loads the approved sources and passages into the database.
-
-### 8. Load the web app
-
-> From the repo root:
-
-```bash
-cd web && npm run build
-aws s3 sync dist/ s3://<WebBucketName>/ --delete --profile sor-dev
-aws cloudfront create-invalidation \
-  --distribution-id <DISTRIBUTION_ID> \
-  --paths "/*" --profile sor-dev
-```
-
-(The distribution ID is in the CDK output `WebUrl`; also visible in CloudFront console.)
-
-### 9. Set the VITE_API_URL
-
-Before building the web app, set the API URL:
-
-```bash
-VITE_API_URL=https://<ApiServiceUrl> VITE_API_MODE=real npm run build
-```
-
-### 10. Create the first admin user
-
-```bash
-aws cognito-idp admin-create-user \
-  --user-pool-id <UserPoolId> \
-  --username viktoriia.lavrentiv@usm.edu \
-  --user-attributes Name=email,Value=viktoriia.lavrentiv@usm.edu \
-  --temporary-password "ChangeMe123!" \
-  --profile sor-dev
-```
-
-Sign in at `<WebUrl>` with the temporary password, then change it.
-
----
-
-## Teardown (destroy everything)
-
-> This deletes the database and all data.  Back up first with `make library-export`.
-
-```bash
-npx cdk destroy --profile sor-dev
-```
-
-RDS, the ECR repo, the KMS keys, and the Cognito user pool have `RemovalPolicy.RETAIN` — they
-survive `cdk destroy` so you don't accidentally lose data.  Delete them manually in the console
-if you really want them gone.
-
----
-
-## Why App Runner, not ECS Fargate
-
-App Runner requires far less operational work: no cluster, no task definitions, no ALB, no capacity
-providers.  Built-in blue-green deploys, HTTPS, auto-scaling to zero.  For a pilot with one team
-and fewer than 500 teachers the simplicity trade-off is easy.  Migrate to ECS Fargate if you need
-fine-grained VPC routing, spot instances, or multiple services.
-
-## No NAT Gateway
-
-The approved stack forbids NAT Gateways (cost: ~$32/mo each).  Instead, App Runner talks to
-Bedrock and Secrets Manager through VPC interface endpoints.  RDS is in isolated subnets
-(no internet at all).  If you add any new AWS service call, check that a VPC endpoint exists for
-it in us-east-2 or add one to `sor/stack.py`.
+- No NAT Gateway: tasks sit in isolated subnets and reach AWS services through VPC endpoints (plus the free S3 gateway endpoint).
+  A new AWS API call from the app needs an endpoint here first.
+- The `public` subnets hold only the internet gateway that CloudFront VPC origins require. Nothing runs in them.
+- Secrets are never in code: RDS credentials are injected by ECS from Secrets Manager; the app builds its database URL from them.

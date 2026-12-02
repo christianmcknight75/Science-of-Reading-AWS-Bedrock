@@ -1,11 +1,21 @@
+from urllib.parse import quote
+
+from pydantic import model_validator
 from pydantic_settings import BaseSettings
 
 
 class Settings(BaseSettings):
     database_url: str = "postgresql://sor:local-dev-only@localhost:5433/sor"
+    # On AWS, ECS injects the RDS credentials from Secrets Manager as DB_* variables; when DB_HOST
+    # is set the URL is built from them (TLS required) and DATABASE_URL is ignored.
+    db_host: str = ""
+    db_port: int = 5432
+    db_name: str = "sor"
+    db_user: str = ""
+    db_password: str = ""
     # "cognito" (default, fails closed) or "dev" (local only: everyone is an admin)
     auth_mode: str = "cognito"
-    cognito_region: str = "us-east-2"
+    cognito_region: str = "us-east-1"
     cognito_user_pool_id: str = ""
     cognito_client_id: str = ""
     admin_group: str = "admin"
@@ -55,6 +65,15 @@ class Settings(BaseSettings):
         100_000  # DAILY_SPEECH_CHAR_CAP (generative Polly is about $30 per million characters)
     )
     speech_rate_per_minute: int = 12
+
+    @model_validator(mode="after")
+    def _database_url_from_parts(self) -> "Settings":
+        if self.db_host:
+            self.database_url = (
+                f"postgresql://{quote(self.db_user, safe='')}:{quote(self.db_password, safe='')}"
+                f"@{self.db_host}:{self.db_port}/{self.db_name}?sslmode=require"
+            )
+        return self
 
 
 def get_settings() -> Settings:

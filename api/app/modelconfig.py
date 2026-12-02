@@ -39,7 +39,7 @@ def region() -> str:
         hub = load().get("hub_target", {})
         env = str(hub.get("region_env", "BEDROCK_REGION"))
         return os.environ.get(env) or str(hub.get("default_region", "us-east-1"))
-    return str(load().get("region", "us-east-2"))
+    return str(load().get("region", "us-east-1"))
 
 
 def use_backup_check() -> bool:
