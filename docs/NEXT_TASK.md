@@ -71,9 +71,8 @@ Follow `docs/guides/RUNBOOK.md` → "Needs Viktoriia — first deploy checklist"
 - **OQ 15**: Confirm Haiku 5.5 is not enabled in us-east-1; ask Hub to enable it when available
 
 ## Still to do
-- Contact Hub about SCP (Viktoriia, see above — this is the only blocker)
-- Merge PR `infra/fix-deprecated-constructs` (open; CI should be green)
-- After deployment: add live URL to `README.md` and `docs/guides/PRESENTING.md`
+- **Contact Hub about SCP** (Viktoriia — this is the only blocker; see email text above)
+- After SCP resolved and deployment: add live URL to `README.md` and `docs/guides/PRESENTING.md`
 - After deployment: run `make live-eval` to verify 0 fabricated citations and p95 < 8 s
 - SME review of all Claude-drafted content (OQs above)
 
@@ -90,7 +89,8 @@ Follow `docs/guides/RUNBOOK.md` → "Needs Viktoriia — first deploy checklist"
 | 4 | Content/open questions | `content/decisions` branch | Done | PR #17 — myths, grapheme scope, grade topics, training topics, behaviors typed, OQs 1/4/14/16/20/24/25/28-30/34-37/43/44 decided |
 | 5 | Go live on AWS | `infra/launch` branch | Code done; deploy blocked | CDK ready, PR #18 merged, PR #20 (deploy-skip fix) merged; Hub SCP blocks CloudFormation |
 | 6 | Final quality pass | `release/v1` branch | Done | PR #19 merged — all tests green, security headers, guides |
-| CDK fix | infra/fix-deprecated-constructs | In progress | S3BucketOrigin (OAC), add_resource_dependency, App Runner docs |
+| CDK fix | infra/fix-deprecated-constructs | Done | PR #21 merged — S3BucketOrigin (OAC), add_resource_dependency, SCP documented |
+| v1.0.0 tag | — | Done | Tagged on main; release notes on GitHub |
 
 ---
 
