@@ -8,7 +8,7 @@ Plain-language summary of what this branch adds on top of the overnight work fro
 
 Before, the screen went blank for 7-11 seconds while the answer was being built.  Now you see four
 stages in order: "Reading your question", "Searching the research library", "Writing the answer",
-and "Checking every claim against its source."  Each one lights up as the pipeline moves forward.
+and "Checking every claim against its source."  Each one lights up as the work moves forward.
 Reduced-motion setting is respected — the spinner stops but the text still appears.
 
 The answer stream goes through a new `/api/ask-stream` endpoint that sends progress events using
@@ -89,9 +89,33 @@ Step-by-step deploy instructions are in `infra/README.md`.  Estimated cost: ~$12
 
 ---
 
+## A logo and app icons
+
+Reading Helper now has a logo: Wren holding an open book. It shows in the browser tab, on a phone's
+home screen when the site is added, in the sidebar and on the sign-in screens. Two other options are
+in `docs/design/logo/preview.html` if you prefer one of them.
+
+---
+
+## Home says hello
+
+Home greets the teacher by first name and names the next topic for the class they are working with.
+
+---
+
+## Fixes found while finishing
+
+- Loading placeholders were not valid for screen readers. Now each is a labelled status region.
+- The answer stream is now tested with the stand-in model, so a streaming bug can no longer hide.
+- Several older end-to-end tests still expected the old bulleted answer layout and old loading text.
+  They now match the current screens.
+
+---
+
 ## Needs Viktoriia
 
-- **Run `make live-check`** after `aws sso login --profile sor-dev` to check answer quality with
-  real models (15 questions, ~$2-5 estimated).
+- **Choose the logo** (see above).
+- **Live model checks are not built yet.** `make live-check` and `make live-eval` do not exist.
+  After `aws sso login --profile sor-dev`, ask for them to be built and run.
 - **Enable spending alerts** in AWS Budgets (steps in `docs/NEXT_TASK.md`).
 - **Deploy the CDK stack** when ready for a real URL — follow `infra/README.md`.
