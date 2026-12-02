@@ -2,7 +2,18 @@
 
 A 5-minute walk-through for the Mississippi Department of Education.
 
-## Before you start
+---
+
+## Live site
+
+**URL:** *(set after the first deploy — see [Runbook](RUNBOOK.md))*
+
+Sign in with an administrator or teacher account. Before you present, open Settings and check
+your name, district, and the voice you want for "Listen to this answer".
+
+---
+
+## Running locally (if the live site is not yet deployed)
 
 **Real models (Bedrock):**
 1. `aws sso login --profile sor-dev`
@@ -13,9 +24,9 @@ A 5-minute walk-through for the Mississippi Department of Education.
 1. `make start-practice`
 2. Wait for the same line.
 
-Sign in with your own administrator or teacher account. Make the first admin with
-`python -m app.users create-admin` (see `README.md`). Before you present, open Settings and check
-your name, district and the voice you want for "Listen to this answer".
+Make the first admin with `python -m app.users create-admin` (see `README.md`).
+
+---
 
 ---
 

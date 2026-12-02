@@ -384,3 +384,19 @@ Fake model and local embeddings only; no AWS calls made.
 - **Test fix: grade_topics.yaml reordering causes test expectation update.** `test_grade_topics_are_labelled_and_decodable_graphemes_are_known` expected Grade 1's first topic to be `short-vowels`; the new SoR scope and sequence correctly places short vowels in Kindergarten (`short-vowels-k`) and starts Grade 1 with `digraphs`. Test updated to `digraphs`.
 
 - **Open question 46(b) accepted.** Short-o grapheme `o` maps to `['AA','AO']` to cover both the cot vowel (AA) and the caught vowel (AO). In Mississippi, most speakers have the cot-caught merger so `o` is typically one sound (AA); AO is kept for completeness. SME should confirm whether to remove AO if the pilot district uses a strict cot-only map.
+
+## 2026-12-02 — Phase 5 infra decisions (overnight session)
+
+- **Phase 5 deploy workflow: GitHub OIDC, no long-lived keys.** The GitHub Actions deploy workflow uses `aws-actions/configure-aws-credentials` with `role-to-assume` (OIDC) so no AWS keys are ever stored in GitHub Secrets. The OIDC role creation is a one-time manual step (see RUNBOOK.md → Needs Viktoriia).
+
+- **Phase 5 security headers: CloudFront response-headers policy.** Added a CloudFront `ResponseHeadersPolicy` with HSTS (365 days + subdomains), CSP (`default-src 'self'` with specific allow-list for Cognito and App Runner), X-Frame-Options (DENY), X-Content-Type-Options (nosniff), XSS-Protection (mode=block), and Referrer-Policy (strict-origin-when-cross-origin). These are enforced at the CDN layer, not in the app.
+
+- **Phase 5 Budgets: added to CDK stack.** Three `CfnBudget` resources at $100/$250/$500/month send email alerts to viktoriia.lavrentiv@usm.edu when actual spend exceeds 100% of the threshold. This replaces the manual Console steps from the previous runbook.
+
+- **Phase 5 App Runner vs ECS Fargate: App Runner confirmed.** No change from the existing CDK. App Runner costs ~$5/month vs ~$20/month for ECS (ALB + cluster). Blue-green deploys and HTTPS are built in. The container image is portable if ECS is needed later.
+
+- **Phase 5 monthly cost estimate at idle: ~$120/month.** App Runner ~$5, RDS db.t4g.micro ~$15, CloudFront+S3 ~$1, Cognito (< 50 users) $0, Bedrock (200 Q/day × $0.014/Q × 30d) ~$84, Secrets Manager ~$0.80, VPC endpoints ~$15. Under the $120/month target.
+
+- **Phase 6 security: npm audit gate added to CI at --audit-level=high.** Fixed one pre-existing critical vulnerability (cross-spawn 7.0.x command injection, CVE-2024-21538) with `npm audit fix`. pip-audit runs via `uvx` (no project dependency change) and shows no vulnerabilities.
+
+- **Phase 6 teacher and admin guides written.** Two-page teacher guide in `docs/guides/TEACHER_GUIDE.md` explains sign-in, asking questions, evidence labels, saving, lesson plans, decodable stories, accessibility. Admin guide in `docs/guides/ADMIN_GUIDE.md` covers approving accounts, license checklist, library management, monitoring, handling complaints, privacy rules.
