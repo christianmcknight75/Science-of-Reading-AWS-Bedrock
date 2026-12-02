@@ -1,8 +1,7 @@
-# Final report — 2026-12-02 overnight session
+# Final report — 2026-12-02 overnight session (updated post-launch session 2)
 
 ## Live URL
-Not yet deployed. Everything needed to go live is in place. Viktoriia follows the checklist in
-`docs/guides/RUNBOOK.md` → "Needs Viktoriia — first deploy checklist" after `aws sso login --profile sor-dev`.
+**Not yet deployed — blocked by Hub SCP.** See "Needs Viktoriia — BLOCKER" below.
 
 ## How to sign in (once deployed)
 Sign in at the CloudFront URL (`cdk deploy` outputs it as `WebUrl`).
@@ -15,53 +14,67 @@ Viktoriia's admin account: viktoriia.lavrentiv@usm.edu, temporary password in `d
 | 1 — Repo cleanup | cleanup/structure | #14 | Merged |
 | 2 — Logo/brand | brand/logo | #15 | Merged |
 | 3 — Live model quality | quality/live | #16 | Merged — Sonnet 4.5, Ruth voice, $3.10 spent |
-| 4 — Content/open questions | content/decisions | #17 | Merged — 30+ OQs decided |
-| 5 — Go live (CDK) | infra/launch | #18 | PR open, CI green on 3/4 — merge when all green |
-| 6 — Final quality pass | release/v1 | #19 | PR open, CI running — merge when all green |
+| 4 — Content/open questions | content/decisions | #17 | Merged |
+| 5 — Go live (CDK) | infra/launch | #18 | Merged — CDK ready; deploy blocked by Hub SCP |
+| 6 — Final quality pass | release/v1 | #19 | Merged — all tests green |
+| CDK deprecated constructs | infra/fix-deprecated-constructs | (open) | S3BucketOrigin (OAC), add_resource_dependency |
+| v1.0.0 tag | — | — | Tagged on main |
 
-## Money spent (tonight)
+## Money spent
 - Live-eval in Phase 3: $3.10
-- Phase 5–6: $0 (AWS SSO expired; no live calls made)
-- Total tonight: **$3.10**
+- Post-launch session 2: $0 (Bedrock accessible; no live calls made this run)
+- **Total: $3.10**
 
 ## Monthly hosting estimate
 ~$120/month at idle (200 calls/day): App Runner $5, RDS $15, CloudFront/S3 $1, Cognito $0,
 Bedrock $84, Secrets Manager $0.80, VPC endpoints $15. Under the $120 target.
 
-## Every decision made tonight (one line each)
-See `docs/decisions/DECISIONS.md` → "2026-12-02 — Phase 5 infra decisions" for the full list.
-- **GitHub OIDC deploy workflow**: no long-lived AWS keys; `deploy.yml` triggers on push to main
-- **CloudFront security headers**: HSTS, CSP, X-Frame-Options, X-Content-Type-Options added to CDK
+## Every decision made (one line each)
+See `docs/decisions/DECISIONS.md` for the full list.
+- **GitHub OIDC deploy workflow**: no long-lived AWS keys
+- **CloudFront security headers**: HSTS, CSP, X-Frame-Options, X-Content-Type-Options
 - **AWS Budgets in CDK**: $100/$250/$500 monthly alerts → viktoriia.lavrentiv@usm.edu
-- **App Runner confirmed** over ECS Fargate (~$5/mo vs ~$20/mo, built-in blue-green)
-- **BGE model pre-downloaded** in Docker image at build time (OQ 16)
-- **npm audit gate** added to CI; fixed critical cross-spawn CVE-2024-21538
-- **Teacher and admin guides** written in `docs/guides/`
+- **App Runner confirmed** over ECS Fargate for PoC pilot (~$5/mo vs ~$20/mo); maintenance mode risk documented
+- **CDK S3Origin → S3BucketOrigin (OAC)**: removed deprecated construct; migrated from OAI to OAC
+- **Hub SCP blocks CloudFormation**: documented; Viktoriia must contact Hub to unlock
 
-## Needs Viktoriia — exact steps
-**To go live**, follow `docs/guides/RUNBOOK.md` → "Needs Viktoriia — first deploy checklist":
+## Needs Viktoriia — BLOCKER (contact Hub first)
+
+**The Hub's Innovation Sandbox SCP (p-bzauo53j) explicitly denies CloudFormation and all
+infrastructure service APIs for account 328238828710.** Only Bedrock model calls work.
+Nothing can be deployed until this is resolved.
+
+**Step 1 — Email the USM AI Innovation Hub:**
+> "Account 328238828710 (USM-SOR-ADA-32) cannot run AWS CloudFormation, S3, RDS, EC2, or Cognito
+> API calls — these are blocked by SCP p-bzauo53j for the msaih_IsbUsersPS SSO role.
+> We need CloudFormation and the following services enabled so we can deploy the Reading Helper
+> application: CloudFormation, S3, RDS, EC2, App Runner (or ECS+ALB), Cognito, ECR, KMS,
+> Secrets Manager, CloudFront, Budgets. Can you update the SCP or tell us the correct role to use?"
+
+**Step 2 — Once the Hub responds and permissions are in place:**
+Follow `docs/guides/RUNBOOK.md` → "Needs Viktoriia — first deploy checklist":
 1. `aws sso login --profile sor-dev`
-2. Create the GitHub OIDC IAM role (see RUNBOOK, step 1)
-3. `cd infra && cdk bootstrap --profile sor-dev` (once per account)
-4. Review `cdk diff --profile sor-dev` — costs ~$120/month
-5. `cdk deploy --profile sor-dev`
+2. Create the GitHub OIDC IAM role (see RUNBOOK step 1)
+3. `cd infra && npx cdk bootstrap --profile sor-dev`
+4. `npx cdk diff --profile sor-dev` — review; costs ~$120/mo
+5. `npx cdk deploy --profile sor-dev`
 6. Add GitHub Secrets: `AWS_DEPLOY_ROLE_ARN`, `API_URL`, `COGNITO_USER_POOL_ID`, `COGNITO_CLIENT_ID`, `WEB_BUCKET_NAME`, `CF_DISTRIBUTION_ID`
-7. `make library-import` (imports research library to live database)
-8. Create Viktoriia's admin account (requires `--district`; prompts for a password): `cd api && uv run python -m app.users create-admin --email viktoriia.lavrentiv@usm.edu --name "Viktoriia Lavrentiv" --district "USM AI Innovation Hub"` — generate a strong password with `python3 -c "import secrets; print(secrets.token_urlsafe(20))"` and save it in `data/local/launch/ADMIN_PASSWORD.txt`
-9. `gh workflow run deploy.yml` → `gh run watch`
+7. `make library-import`
+8. Create admin account: `cd api && uv run python -m app.users create-admin --email viktoriia.lavrentiv@usm.edu --name "Viktoriia Lavrentiv" --district "USM AI Innovation Hub"`
+9. Set `DEPLOY_ENABLED=true` repo variable in GitHub Settings → Actions → Variables
+10. `gh workflow run deploy.yml && gh run watch`
 
 **Other items needing human input:**
 - **OQ 3**: Download Mississippi K–3 ELA CCR standards PDF from MDE website; run `python -m app.seed standards <file>` to load it
-- **OQ 5, 21, 22, 23, 26, 27, 31, 38, 45, 46**: All content (myth list, phonics scope, training topics, behaviors list, grade topics, adaptations wording) is used as a Claude expert draft; needs SME review by Kritika before the pilot opens
+- **OQ 5, 21, 22, 23, 26, 27, 31, 38, 45, 46**: Claude-drafted content needs SME review by Kritika before the pilot opens
 - **OQ 36**: Voice input stays hidden until MDE/Hub approve the speech-recognition provider
 - **OQ 15**: Confirm Haiku 5.5 is not enabled in us-east-1; ask Hub to enable it when available
 
 ## Still to do
-- Deploy the CDK stack (Viktoriia, steps above)
-- Merge PR #18 (infra/launch) and PR #19 (release/v1) — wait for all CI to go green
-- After both PRs are merged: tag `v1.0.0` with `gh release create v1.0.0 --generate-notes`
-- Add live URL to `README.md` and `docs/guides/PRESENTING.md` once deploy completes
-- Run `make live-eval` once live to verify 0 fabricated citations and p95 < 8 s
+- Contact Hub about SCP (Viktoriia, see above — this is the only blocker)
+- Merge PR `infra/fix-deprecated-constructs` (open; CI should be green)
+- After deployment: add live URL to `README.md` and `docs/guides/PRESENTING.md`
+- After deployment: run `make live-eval` to verify 0 fabricated citations and p95 < 8 s
 - SME review of all Claude-drafted content (OQs above)
 
 ---
@@ -75,8 +88,9 @@ See `docs/decisions/DECISIONS.md` → "2026-12-02 — Phase 5 infra decisions" f
 | 2 | Logo/brand | `brand/logo` branch | Done | PR #15 merged — Sky colours logo, social preview, Word header |
 | 3 | Live model quality | `quality/live` branch | Done | PR #16 merged — live-eval $3.10; 4/5 gates pass; Sonnet 4.5 chosen; Ruth voice default |
 | 4 | Content/open questions | `content/decisions` branch | Done | PR #17 — myths, grapheme scope, grade topics, training topics, behaviors typed, OQs 1/4/14/16/20/24/25/28-30/34-37/43/44 decided |
-| 5 | Go live on AWS | `infra/launch` branch | In progress | CDK + security headers + Budgets done; deploy workflow written; AWS SSO expired — needs Viktoriia |
-| 6 | Final quality pass | `release/v1` branch | Not started | |
+| 5 | Go live on AWS | `infra/launch` branch | Code done; deploy blocked | CDK ready, PR #18 merged, PR #20 (deploy-skip fix) merged; Hub SCP blocks CloudFormation |
+| 6 | Final quality pass | `release/v1` branch | Done | PR #19 merged — all tests green, security headers, guides |
+| CDK fix | infra/fix-deprecated-constructs | In progress | S3BucketOrigin (OAC), add_resource_dependency, App Runner docs |
 
 ---
 

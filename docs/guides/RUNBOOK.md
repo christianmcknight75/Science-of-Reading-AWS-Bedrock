@@ -193,9 +193,28 @@ The temporary password is printed once. Tell the teacher to sign in and change i
 
 ---
 
+## Needs Viktoriia — SCP permission issue (BLOCKER for first deploy)
+
+**What happened:** The Hub's Innovation Sandbox service control policy (SCP `p-bzauo53j`
+in org `o-p1hakak5mo`) explicitly denies all CloudFormation, S3, RDS, EC2, ECS, and Cognito
+operations for the `msaih_IsbUsersPS` SSO role. Only Amazon Bedrock model calls are permitted.
+
+**What you need to do before `cdk deploy` can run:**
+1. Email the USM AI Innovation Hub (or Mississippi ITS) and ask them to either:
+   - Add a CloudFormation + service allowlist to the SCP for account `328238828710`, OR
+   - Confirm the correct IAM role / SSO permission set that is allowed to run CloudFormation
+     in this account (the current `msaih_IsbUsersPS` role cannot).
+2. Once they respond, `aws sso login --profile sor-dev` and retry `cdk bootstrap` and `cdk diff`.
+
+**Verified blocked services (tested 2026-12-02):** `cloudformation:*`, `s3:ListBuckets`,
+`rds:DescribeDBInstances`, `ec2:DescribeVpcs`, `ecs:ListClusters`, `cognito-idp:ListUserPools`.
+Bedrock (`bedrock:ListFoundationModels`) works correctly on the same credentials.
+
+---
+
 ## Needs Viktoriia — first deploy checklist
 
-Before the first `cdk deploy`, do these once:
+Before the first `cdk deploy`, do these once (see the SCP note above first):
 
 1. **Create the OIDC role** so GitHub Actions can deploy without long-lived keys:
    - Console → IAM → Identity providers → Add provider

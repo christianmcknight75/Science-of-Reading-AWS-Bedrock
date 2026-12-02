@@ -15,6 +15,18 @@ capacity providers). Built-in blue-green deploys, HTTPS, auto-scaling to zero. F
 one team and < 500 teachers, the trade-off is easy. If concurrency requirements grow or VPC
 routing needs fine-grained control, migrate to ECS Fargate (the container image is the same).
 
+App Runner maintenance mode (2026-03-31)
+-----------------------------------------
+AWS placed App Runner in maintenance mode on 2026-03-31 (no new features; existing resources
+continue running). For the PoC pilot this is acceptable — AWS gives advance notice before any
+retirement. If the pilot is extended or expanded, migrate compute to ECS Fargate + ALB before
+App Runner is retired; the Docker image is identical. ECS Fargate + ALB would add ~$15–20/mo
+to the cost estimate but is fully supported.
+
+NOTE: Before this stack can be deployed, the Hub's Innovation Sandbox service control policy
+(SCP p-bzauo53j) must be updated to allow CloudFormation and the required service APIs.
+See docs/guides/RUNBOOK.md → "Needs Viktoriia — SCP permission issue".
+
 Cost estimate (us-east-2, 2026 rates, 200 calls/day × 30 days)
 -----------------------------------------------------------------
   App Runner (0.5 vCPU / 1 GB, ~2 h/day active)  ~$5/mo
@@ -314,7 +326,7 @@ class SorStack(cdk.Stack):
                 unhealthy_threshold=3,
             ),
         )
-        api_service.add_dependency(vpc_connector)
+        api_service.add_resource_dependency(vpc_connector)
 
         # ------------------------------------------------------------------ Cognito
         user_pool = cognito.UserPool(
@@ -358,13 +370,6 @@ class SorStack(cdk.Stack):
             versioned=False,
             removal_policy=cdk.RemovalPolicy.RETAIN,
         )
-
-        oai = cloudfront.OriginAccessIdentity(
-            self,
-            "OAI",
-            comment="SoR web bucket",
-        )
-        web_bucket.grant_read(oai)
 
         # Security-headers response-headers policy (HSTS, CSP, etc.)
         security_headers_policy = cloudfront.ResponseHeadersPolicy(
@@ -415,7 +420,7 @@ class SorStack(cdk.Stack):
             "Distribution",
             comment="Reading Helper web frontend",
             default_behavior=cloudfront.BehaviorOptions(
-                origin=origins.S3Origin(web_bucket, origin_access_identity=oai),
+                origin=origins.S3BucketOrigin.with_origin_access_control(web_bucket),
                 viewer_protocol_policy=cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
                 cache_policy=cloudfront.CachePolicy.CACHING_OPTIMIZED,
                 response_headers_policy=security_headers_policy,
@@ -424,7 +429,7 @@ class SorStack(cdk.Stack):
             additional_behaviors={
                 # SPA: everything that isn't a static asset → index.html
                 "/assets/*": cloudfront.BehaviorOptions(
-                    origin=origins.S3Origin(web_bucket, origin_access_identity=oai),
+                    origin=origins.S3BucketOrigin.with_origin_access_control(web_bucket),
                     viewer_protocol_policy=cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
                     cache_policy=cloudfront.CachePolicy.CACHING_OPTIMIZED,
                     response_headers_policy=security_headers_policy,
