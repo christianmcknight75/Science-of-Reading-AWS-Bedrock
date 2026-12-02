@@ -122,7 +122,7 @@ def test_cognito_mode_fails_closed_when_unconfigured() -> None:
 
 KEY = rsa.generate_private_key(public_exponent=65537, key_size=2048)
 S = Settings(cognito_user_pool_id="pool", cognito_client_id="cid")
-ISS = "https://cognito-idp.us-east-2.amazonaws.com/pool"
+ISS = "https://cognito-idp.us-east-1.amazonaws.com/pool"
 
 
 def token(**over: Any) -> str:  # noqa: S106

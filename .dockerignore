@@ -1,0 +1,14 @@
+# Keep the build context small and keep licensed content out of every image.
+.git
+**/node_modules
+**/.venv
+**/__pycache__
+infra/cdk.out
+web
+ingest
+evals
+docs
+data
+**/*.pdf
+**/*.sql
+!scripts/library_upsert.sql

@@ -1,11 +1,10 @@
-import os
-
 from alembic import context
 from sqlalchemy import create_engine
 
-url = os.environ.get("DATABASE_URL", "postgresql://sor:local-dev-only@localhost:5433/sor").replace(
-    "postgresql://", "postgresql+psycopg://", 1
-)
+from app.config import get_settings
+
+# DATABASE_URL locally; on AWS the DB_* variables injected from Secrets Manager (see app/config.py)
+url = get_settings().database_url.replace("postgresql://", "postgresql+psycopg://", 1)
 
 
 def run_migrations_online() -> None:
