@@ -24,6 +24,15 @@ DOCX_TYPE = "application/vnd.openxmlformats-officedocument.wordprocessingml.docu
 BAND_FILL = "D9E2F3"
 
 
+def _header(doc: DocType) -> None:
+    for section in doc.sections:
+        p = section.header.paragraphs[0]
+        r = p.add_run("Reading Helper")
+        r.font.size = Pt(9)
+        r.font.bold = True
+        r.font.color.rgb = RGBColor(0x20, 0x32, 0xC4)
+
+
 def _footer(doc: DocType) -> None:
     for section in doc.sections:
         p = section.footer.paragraphs[0]
@@ -195,6 +204,7 @@ def build_docx(row: dict[str, Any]) -> bytes:
     doc = Document()
     {"bda": _bda, "gradual_release": _gradual, "simple": _simple}[tpl.export](doc, plan)
     _adaptations_and_sources(doc, plan)
+    _header(doc)
     _footer(doc)
     buf = io.BytesIO()
     doc.save(buf)
