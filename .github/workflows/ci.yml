@@ -35,6 +35,9 @@ jobs:
           uv run mypy app tests
           uv run alembic upgrade head
           uv run pytest
+      - name: API dependency audit
+        working-directory: api
+        run: uvx pip-audit --skip-editable
       - name: Ingest
         working-directory: ingest
         run: |
@@ -43,6 +46,9 @@ jobs:
           uv run ruff format --check .
           uv run mypy sor_ingest tests
           uv run pytest
+      - name: Ingest dependency audit
+        working-directory: ingest
+        run: uvx pip-audit --skip-editable
   web:
     runs-on: ubuntu-latest
     defaults: {run: {working-directory: web}}
@@ -55,6 +61,8 @@ jobs:
       - run: npm run typecheck
       - run: npm run format:check
       - run: npm run build
+      - name: Web dependency audit
+        run: npm audit --audit-level=high
   e2e:
     runs-on: ubuntu-latest
     defaults: {run: {working-directory: web}}

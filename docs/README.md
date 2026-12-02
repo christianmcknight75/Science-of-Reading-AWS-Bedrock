@@ -6,7 +6,7 @@
 | [OPEN_QUESTIONS.md](OPEN_QUESTIONS.md) | Open technical, content, and policy questions |
 | [architecture/](architecture/) | API contract, Bedrock model notes |
 | [decisions/](decisions/) | DECISIONS.md log + ADRs |
-| [guides/](guides/) | PRESENTING guide, accessibility review, runbook (Phase 5) |
+| [guides/](guides/) | TEACHER_GUIDE, ADMIN_GUIDE, PRESENTING, RUNBOOK, accessibility review |
 | [design/](design/) | DESIGN_RULES.md, logo, sky screens, teammate wireframes, mascot, screenshots |
 | [reference/](reference/) | Gitignored: team proposals, lesson templates, source license checklists |
 
