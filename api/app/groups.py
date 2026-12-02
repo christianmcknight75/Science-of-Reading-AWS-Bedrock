@@ -1,4 +1,6 @@
-"""Group folders (docs/API_CONTRACT.md). A group is a set of kids a teacher works with: a whole
+"""Group folders (docs/architecture/API_CONTRACT.md).
+
+A group is a set of kids a teacher works with: a whole
 class, a reading group or an intervention group. It never holds anything about one child.
 
 No model is called here. Every endpoint is scoped to the signed-in teacher: someone else's id is

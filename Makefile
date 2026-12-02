@@ -1,8 +1,39 @@
-.PHONY: dev test eval lint migrate seed e2e e2e-real bedrock-check bedrock-invoke start start-practice stop library-export library-import
+.PHONY: help dev test eval lint migrate seed e2e e2e-real bedrock-check bedrock-invoke \
+        start start-practice stop live-check live-eval library-export library-import
 
+# ---- Help ----------------------------------------------------------------
+# Print this list.
+help:
+	@printf '\nReading Helper — available targets\n\n'
+	@printf '  Local development\n'
+	@printf '    make start           Run with real models (needs: aws sso login --profile sor-dev)\n'
+	@printf '    make start-practice  Run with stand-in model — no AWS, no cost\n'
+	@printf '    make stop            Stop the website, API, and database\n'
+	@printf '    make dev             docker compose up --build (database + API together)\n'
+	@printf '\n  Tests and quality\n'
+	@printf '    make test            API tests + ingest tests + web build check\n'
+	@printf '    make lint            ruff, mypy, eslint, tsc, Prettier\n'
+	@printf '    make e2e             Playwright + axe accessibility tests (mocked API)\n'
+	@printf '    make e2e-real        Playwright against a local API with fake model\n'
+	@printf '\n  Eval (research quality)\n'
+	@printf '    make eval            Free: router + retrieval checks only\n'
+	@printf '    make live-check      15 questions against real models (a few cents)\n'
+	@printf '    make live-eval       Full eval set against real models (up to $$50)\n'
+	@printf '\n  AWS / Bedrock\n'
+	@printf '    make bedrock-check   Verify Hub model access (read-only, free)\n'
+	@printf '    make bedrock-invoke  Send one test call to each model (a few cents)\n'
+	@printf '\n  Database\n'
+	@printf '    make migrate         Run Alembic migrations\n'
+	@printf '    make seed            Seed myths into the database\n'
+	@printf '    make library-export  Export research library to data/local/library.sql\n'
+	@printf '    make library-import  Import library from data/local/library.sql\n'
+	@printf '\n'
+
+# ---- Development --------------------------------------------------------
 dev:
 	docker compose up --build
 
+# ---- Tests and quality --------------------------------------------------
 test:
 	cd api && uv run pytest
 	cd ingest && uv run pytest -q
@@ -48,6 +79,26 @@ e2e-real:
 	  REAL_ADMIN_PASSWORD="$(REAL_ADMIN_PASSWORD)" npm run e2e:real; \
 	  STATUS=$$?; kill $$(cat /tmp/e2e-api.pid) 2>/dev/null || true; exit $$STATUS
 
+# ---- Eval against real models (spends money) ----------------------------
+# Sign in first: aws sso login --profile sor-dev
+# Each run prints a cost estimate and stops at $50.
+
+# 15 representative questions: fast sanity check before a full eval.
+# (Phase 3 adds --subset check to the eval runner; for now runs the full set.)
+live-check:
+	@aws sts get-caller-identity --profile sor-dev --no-cli-pager >/dev/null 2>&1 || \
+	  { printf '\n  AWS credentials not found.\n  Run: aws sso login --profile sor-dev\n\n'; exit 1; }
+	cd api && AWS_PROFILE=sor-dev SOR_ALLOW_LIVE_MODEL_CALLS=1 \
+	  uv run python ../evals/run.py --mode live --live --profile sor-dev
+
+# Full eval set. Results in evals/reports/ (gitignored).
+live-eval:
+	@aws sts get-caller-identity --profile sor-dev --no-cli-pager >/dev/null 2>&1 || \
+	  { printf '\n  AWS credentials not found.\n  Run: aws sso login --profile sor-dev\n\n'; exit 1; }
+	cd api && AWS_PROFILE=sor-dev SOR_ALLOW_LIVE_MODEL_CALLS=1 \
+	  uv run python ../evals/run.py --mode live --live --profile sor-dev
+
+# ---- AWS / Bedrock -------------------------------------------------------
 # Is the Hub's Claude access working? Read-only and free. Sign in first: aws sso login --profile sor-dev
 # Add the tiny test calls with:  make bedrock-invoke   (needs SOR_ALLOW_LIVE_MODEL_CALLS=1; a few cents)
 # (`make bedrock-check --invoke` does not work: make would read --invoke as its own option.)
@@ -57,7 +108,7 @@ bedrock-check:
 bedrock-invoke:
 	cd api && uv run python -m app.bedrock_check --invoke
 
-# ---- Run Reading Helper on your computer ----
+# ---- Run Reading Helper on your computer --------------------------------
 # make start           real models (Hub-approved Claude, us-east-1). Needs: aws sso login --profile sor-dev
 # make start-practice  stand-in model, no AWS calls (for trying things out and testing)
 # make stop            stops the website, the API and the database
@@ -103,8 +154,10 @@ _launch:
 	  || printf '  Tip: run  aws sso login --profile sor-dev  if the API did not start.\n'
 	@printf '  Logs: $(RUN_DIR)/api.log  $(RUN_DIR)/web.log\n  To stop: make stop\n\n'
 
-# Research library for teammates: approved, retrievable sources + passages + embeddings -> data/local/library.sql
-# (gitignored; licensed text, repo is public: never commit). Import needs: docker compose up -d db && make migrate
+# ---- Research library ---------------------------------------------------
+# Approved, retrievable sources + passages + embeddings -> data/local/library.sql
+# (gitignored; licensed text, repo is public: never commit).
+# Import needs: docker compose up -d db && make migrate
 library-export:
 	scripts/library.sh export
 

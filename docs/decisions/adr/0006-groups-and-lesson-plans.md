@@ -1,6 +1,6 @@
 # ADR 0006: Group folders and lesson plans
 
-Status: accepted (2026-11-28, Viktoriia's brief). Details and numbers: `docs/DECISIONS.md` 2026-11-28.
+Status: accepted (2026-11-28, Viktoriia's brief). Details and numbers: `docs/decisions/DECISIONS.md` 2026-11-28.
 
 ## Context
 Teachers asked to keep work by group and to turn research into a lesson plan they can edit, check and hand in as a Word file.

@@ -24,7 +24,7 @@ models:
 
 # ---------------------------------------------------------------------------------------------
 # Hub-subscribed set (storefront check 2026-11-30, region us-east-1). NOT USED until
-# MODEL_SET=hub_target AND the Hub confirms access (docs/OPEN_QUESTIONS.md #15, docs/BEDROCK_SWITCH.md).
+# MODEL_SET=hub_target AND the Hub confirms access (docs/OPEN_QUESTIONS.md #15, docs/architecture/BEDROCK_SWITCH.md).
 # Ids are never guessed: they come from environment variables, filled in from `make bedrock-check`.
 #   BEDROCK_GENERATION_MODEL_ID    Claude Sonnet 4.5 (writes answers, lesson plans, stories)
 #   BEDROCK_CLAIM_CHECK_MODEL_ID   Claude Haiku 5.5 (claim check)

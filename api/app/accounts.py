@@ -1,4 +1,4 @@
-"""Closed-access accounts (docs/API_CONTRACT.md, "Accounts").
+"""Closed-access accounts (docs/architecture/API_CONTRACT.md, "Accounts").
 
 Invite-only: nobody can sign up. A person asks for access, an admin approves it, and approval
 creates the user with a one-time invite code. Passwords are stored only as scrypt hashes. In

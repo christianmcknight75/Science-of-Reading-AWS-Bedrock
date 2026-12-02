@@ -1,3 +1,17 @@
+## Launch log (2026-12-02)
+
+| # | Phase | Task | Status | Notes |
+|---|---|---|---|---|
+| 0 | Merge ready work | Merge PR #13 (`polish/production-feel`) | Done | All CI green; merged 2026-12-02 |
+| 1 | Repo cleanup | `cleanup/structure` branch | In progress | backend/ gone, sor-frontend/ worktree gone, docs/ reorganized, README/Makefile/CONTRIBUTING/.editorconfig |
+| 2 | Logo/brand | `brand/logo` branch | Not started | |
+| 3 | Live model quality | `quality/live` branch | Not started | AWS available |
+| 4 | Content/open questions | `content/decisions` branch | Not started | |
+| 5 | Go live on AWS | `infra/launch` branch | Not started | |
+| 6 | Final quality pass | `release/v1` branch | Not started | |
+
+---
+
 ## Polish log (2026-12-02)
 
 **Branch:** `polish/production-feel` (PR #13, includes PR #12). Not merged into `main`. No AWS calls were made while finishing it.

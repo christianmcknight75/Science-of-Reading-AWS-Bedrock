@@ -2,7 +2,7 @@ import { clearToken, getToken } from "../api/session";
 
 export const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:8000";
 
-/** The admin calls need the same bearer token as every other call (docs/API_CONTRACT.md). */
+/** The admin calls need the same bearer token as every other call (docs/architecture/API_CONTRACT.md). */
 function authed(init: RequestInit = {}): RequestInit {
   const token = getToken();
   return token

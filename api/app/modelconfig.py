@@ -79,7 +79,7 @@ def model(role: str) -> dict[str, Any]:
         if not value:
             raise ValueError(
                 f"MODEL_SET=hub_target needs {entry.get('id_env')} (id from `make bedrock-check`"
-                f" for {entry.get('name')}). See docs/BEDROCK_SWITCH.md."
+                f" for {entry.get('name')}). See docs/architecture/BEDROCK_SWITCH.md."
             )
         entry["id"] = value
         return entry

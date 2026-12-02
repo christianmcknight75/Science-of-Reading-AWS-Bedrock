@@ -31,7 +31,7 @@ Do not guess it: `make bedrock-check` prints the ones that exist.
 5. **Live eval, only after a cost estimate is approved.** `cd api && SOR_ALLOW_LIVE_MODEL_CALLS=1 uv run python ../evals/run.py --mode live --live`
    with `MODEL_SET=hub_target` and the variables below set. It must show: fabricated citations 0, quote match 100%,
    the hard no-research questions (`category: no_research_hard`) refused, p95 latency under 8 seconds.
-6. **Re-run the `min_similarity` calibration** (`evals/run.py --mode calibrate`) and record the numbers in `docs/DECISIONS.md`.
+6. **Re-run the `min_similarity` calibration** (`evals/run.py --mode calibrate`) and record the numbers in `docs/decisions/DECISIONS.md`.
 
 ## What to set (App Runner environment, or your shell when testing)
 | Variable | Value |

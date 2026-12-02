@@ -101,7 +101,7 @@ No retrieval above threshold → honest "no research" reply and offer what we *c
 - Settings: text size, high contrast, reduced motion, read-aloud, English/Spanish (Spanish later)
 - No emoji icons; stroke SVG icons with text labels; real `<button>`/`<a>`/`<label>`
 - Product name in UI: "Reading Helper"
-Wireframes: `design/wireframes/` (exported from the team canvas). Match them; where they conflict with these rules, rules win.
+Wireframes: `docs/design/teammate/` (teammate PDF) and `docs/design/sky/` (final HTML screens). Match them; where they conflict with these rules, rules win.
 
 ## Quality gates (CI must pass before merge)
 - Eval set (`evals/questions.yaml`, 20–30+ SME-reviewed K–3 questions incl. myth checks and no-research cases):
@@ -111,6 +111,7 @@ Wireframes: `design/wireframes/` (exported from the team canvas). Match them; wh
 - Lint/type checks (ruff, mypy, eslint, tsc); dependency + secret scanning (Dependabot, gitleaks)
 
 ## Working style
-- Small PRs, one feature each. Write an ADR in `docs/adr/` for every significant choice.
+- Small PRs, one feature each. Write an ADR in `docs/decisions/adr/` for every significant choice.
 - Explain AWS steps in plain language before doing them — Viktoriia is new to AWS.
-- Keep `README.md` and `docs/HANDOFF.md` current enough that MDE could run it without us.
+- Keep `README.md` and `docs/NEXT_TASK.md` current enough that MDE could run it without us.
+- Decisions log: `docs/decisions/DECISIONS.md`. Architecture notes: `docs/architecture/`. Guides: `docs/guides/`.

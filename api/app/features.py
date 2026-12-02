@@ -1,6 +1,6 @@
 """Phase 4 features: group plan, story, stuck, training, refresher, feedback.
 
-Every feature follows the same rules as /api/ask (docs/API_CONTRACT.md):
+Every feature follows the same rules as /api/ask (docs/architecture/API_CONTRACT.md):
 - research claims are retrieved, cited, quote-matched and claim-checked by `verify`;
 - the evidence label is computed by code;
 - everything the model adds beyond cited claims is an *idea* (our suggestion, never research),

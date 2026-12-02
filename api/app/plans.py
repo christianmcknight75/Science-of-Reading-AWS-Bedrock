@@ -1,4 +1,4 @@
-"""Lesson plan drafts (docs/API_CONTRACT.md).
+"""Lesson plan drafts (docs/architecture/API_CONTRACT.md).
 
 Pipeline: redact -> route -> retrieve passages for the skill -> the model writes each template
 section and picks which verified claims support which step -> the same verifier as Q&A answers

@@ -44,7 +44,8 @@ class DailyCallCap:
     """Counts model requests per UTC day, in this process. Counts only, no content.
 
     One App Runner instance serves the pilot, so a per-process counter is the cap. If the service is
-    ever scaled out, the real ceiling is cap x instances (noted in docs/BEDROCK_SWITCH.md)."""
+    ever scaled out, the real ceiling is cap x instances
+    (noted in docs/architecture/BEDROCK_SWITCH.md)."""
 
     def __init__(self, today: Callable[[], str] | None = None) -> None:
         self._today = today or (lambda: datetime.now(UTC).date().isoformat())
