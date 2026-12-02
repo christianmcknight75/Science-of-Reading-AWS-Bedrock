@@ -28,8 +28,14 @@ _QUOTES = str.maketrans({"’": "'", "‘": "'", "“": '"', "”": '"', "–": 
 
 
 def normalize(text: str) -> str:
-    """Whitespace and typographic quote/dash variants are equal. Nothing else is (case counts)."""
-    return re.sub(r"\s+", " ", text.translate(_QUOTES)).strip()
+    """Whitespace and typographic quote/dash variants are equal. Nothing else is (case counts).
+
+    PDF line-wrap hyphens ("famil- iar" → "familiar") are rejoined before comparison so that
+    model-generated quotes for hyphenated words still match their source passage.
+    """
+    t = text.translate(_QUOTES)
+    t = re.sub(r"(\w)-\s+(\w)", r"\1\2", t)  # rejoin PDF line-break hyphens ("famil- iar")
+    return re.sub(r"\s+", " ", t).strip()
 
 
 def quote_in(quote: str, passage_text: str) -> bool:

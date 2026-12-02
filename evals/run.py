@@ -295,7 +295,10 @@ def run_pipeline(
                 cited_ids=[x.passage_id for x in resp.sources],
                 retrieved_ids=ids,
                 raw_fabricated=int(verifier.get("fabricated_citations", 0)),
-                raw_cited=sum(len(set(c.get("passage_ids", []))) for c in counting.answer_claims),
+                raw_cited=sum(
+                    len(set(c.get("passage_ids", []))) for c in counting.answer_claims
+                    if isinstance(c, dict)
+                ),
                 quotes=[(x.quote, x.passage_text) for x in resp.sources if x.quote],
                 pii_leaked=leaked,
                 myth_expected=_as_list(q.get("myth_id")),
@@ -387,6 +390,15 @@ def write_report(
     return path
 
 
+_COST_PER_Q_USD = (
+    (1200 * PRICE_IN_PER_M + 400 * PRICE_OUT_PER_M) / 1e6
+)  # rough upper bound: 1200 in + 400 out tokens per question
+
+
+def _estimate_cost(n: int) -> float:
+    return round(n * _COST_PER_Q_USD, 3)
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument(
@@ -394,12 +406,40 @@ def main(argv: list[str] | None = None) -> int:
     )
     ap.add_argument("--live", action="store_true", help="required for --mode live")
     ap.add_argument("--profile", default="sor-dev")
+    ap.add_argument(
+        "--ids",
+        default="",
+        help="comma-separated question IDs to run (default: all)",
+    )
+    ap.add_argument(
+        "--max-cost",
+        type=float,
+        default=50.0,
+        help="abort before running if the cost estimate exceeds this amount in USD (default: 50)",
+    )
     args = ap.parse_args(argv)
     s = Settings()
     qs = load_questions()
+    if args.ids:
+        keep = {x.strip() for x in args.ids.split(",") if x.strip()}
+        missing = keep - {q["id"] for q in qs}
+        if missing:
+            print(f"Unknown question IDs: {', '.join(sorted(missing))}")
+            return 2
+        qs = [q for q in qs if q["id"] in keep]
+        print(f"Subset: {len(qs)} of {len(load_questions())} questions ({args.ids})")
     if args.mode == "live" and not (args.live and os.environ.get(ALLOW_ENV) == "1"):
         print(f"Live mode spends money. Needs --live and {ALLOW_ENV}=1 (only after approval).")
         return 2
+    if args.mode == "live":
+        est = _estimate_cost(len(qs))
+        print(f"Estimated cost: ~${est:.3f} USD ({len(qs)} questions × ~${_COST_PER_Q_USD:.4f})")
+        if est > args.max_cost:
+            print(
+                f"Aborting: estimate ${est:.3f} exceeds --max-cost ${args.max_cost:.2f}. "
+                f"Use --ids to run a subset."
+            )
+            return 2
     if args.mode == "calibrate":
         with psycopg.connect(s.database_url, row_factory=dict_row) as conn:
             text = calibrate(conn, qs, s)
@@ -439,6 +479,8 @@ def main(argv: list[str] | None = None) -> int:
     path = write_report(args.mode, summary, results, baseline, passed)
     for name, ok in passed.items():
         print(("PASS " if ok else "FAIL ") + name)
+    if args.mode == "live":
+        print(f"Actual cost: ${summary['estimated_cost_usd']:.4f} USD")
     print(f"report: {path}")
     return 0 if all(passed.values()) else 1
 

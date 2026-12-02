@@ -3,9 +3,9 @@
 | # | Phase | Task | Status | Notes |
 |---|---|---|---|---|
 | 0 | Merge ready work | Merge PR #13 (`polish/production-feel`) | Done | All CI green; merged 2026-12-02 |
-| 1 | Repo cleanup | `cleanup/structure` branch | In progress | backend/ gone, sor-frontend/ worktree gone, docs/ reorganized, README/Makefile/CONTRIBUTING/.editorconfig |
-| 2 | Logo/brand | `brand/logo` branch | Not started | |
-| 3 | Live model quality | `quality/live` branch | Not started | AWS available |
+| 1 | Repo cleanup | `cleanup/structure` branch | Done | PR #14 merged — backend/ gone, sor-frontend/ worktree removed, docs/ reorganized |
+| 2 | Logo/brand | `brand/logo` branch | Done | PR #15 merged — Sky colours logo, social preview, Word header |
+| 3 | Live model quality | `quality/live` branch | In progress | AWS available; live-eval done ($3.10); 4/5 gates pass |
 | 4 | Content/open questions | `content/decisions` branch | Not started | |
 | 5 | Go live on AWS | `infra/launch` branch | Not started | |
 | 6 | Final quality pass | `release/v1` branch | Not started | |

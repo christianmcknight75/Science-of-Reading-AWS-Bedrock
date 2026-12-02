@@ -405,3 +405,27 @@ def test_credential_error_returns_unavailable(monkeypatch: pytest.MonkeyPatch) -
     r = engine.ask(Q)
     assert r.kind == "unavailable"
     assert "can't reach" in r.message.lower() or "try again" in r.message.lower()
+
+
+def test_quote_shown_only_for_passage_where_it_matches(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Quote shown only for the passage where it verbatim matches; not for all cited passages."""
+    p1 = passage("src_0011_p001", text=P1_TEXT)
+    p2 = passage("src_0011_p002", text=P2_TEXT)
+    # Quote matches p1 but not p2
+    multi_claim_answer: dict[str, Any] = {
+        "answerable": True,
+        "claims": [
+            {
+                "text": "Blending helps children read words.",
+                "passage_ids": ["src_0011_p001", "src_0011_p002"],
+                "quote": QUOTE,  # only in P1_TEXT
+            }
+        ],
+        "steps": [],
+    }
+    engine, _ = make(monkeypatch, [p1, p2], FakeLLM(multi_claim_answer))
+    r = engine.ask(Q)
+    assert r.kind == "answer"
+    quotes_by_pid = {s.passage_id: s.quote for s in r.sources}
+    assert quotes_by_pid.get("src_0011_p001") == QUOTE  # quote shown for matching passage
+    assert quotes_by_pid.get("src_0011_p002") is None  # no quote shown for non-matching passage

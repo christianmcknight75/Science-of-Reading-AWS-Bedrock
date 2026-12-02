@@ -40,7 +40,7 @@ from .schemas import (
 )
 from .stepcheck import filter_steps
 from .style import system_with_style
-from .verifier import verify
+from .verifier import quote_in, verify
 
 NO_RESEARCH = "No research found"
 MAX_STEPS = 3
@@ -363,7 +363,11 @@ def cite(kept: list[Claim], retrieved: dict[str, Passage], contradicted_ids: lis
         )
         for c in kept
     ]
-    quotes = {pid: c.quote for c in reversed(kept) for pid in c.passage_ids}
+    quotes: dict[str, str] = {}
+    for c in reversed(kept):
+        for pid in c.passage_ids:
+            if c.quote and pid in retrieved and quote_in(c.quote, retrieved[pid].text):
+                quotes[pid] = c.quote
     cited_ids = {pid for c in kept for pid in c.passage_ids}
     evidence = evidence_result(
         [_cited(retrieved[pid], contradicts=False) for pid in cited_ids]
