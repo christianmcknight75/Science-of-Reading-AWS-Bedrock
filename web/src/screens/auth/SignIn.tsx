@@ -138,7 +138,7 @@ export default function SignIn() {
             Example accounts (example mode only)
           </h2>
           <p className="mt-1 text-sm text-muted">
-            These are fake accounts for trying the screens. They unlock nothing real.
+            These are sample accounts for trying the screens. They unlock nothing real.
           </p>
           <dl className="mt-2 grid gap-2 text-sm sm:grid-cols-2">
             {MOCK_ACCOUNTS.map((a) => (

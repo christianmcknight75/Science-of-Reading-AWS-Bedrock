@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { getActivity, listPlans, type ActivityMonth, type PlanSummary } from "../api";
+import { useAuth } from "../app/auth";
 import { useHelper } from "../app/helper";
 import { Link, PageTitle, navigate } from "../app/router";
 import { TopBar } from "../app/Shell";
@@ -82,7 +83,9 @@ function Picker() {
   const { current } = useCurrentClass();
   const { name } = useTopics();
   const helper = useHelper();
+  const { user } = useAuth();
   const [need, setNeed] = useState<Need | null>(null);
+  const firstName = user?.name?.trim().split(/\s+/)[0] ?? "";
   const topic = current
     ? (current.working_on[0] ? name(current.grade, current.working_on[0]) : "phonics").toLowerCase()
     : "phonics";
@@ -91,7 +94,8 @@ function Picker() {
     <header className="rh-hero rh-rise relative overflow-hidden px-6 py-8 sm:px-9">
       <span className="inline-flex items-center gap-2 rounded-full bg-surface px-3 py-1.5 text-sm font-semibold text-info">
         <span aria-hidden="true" className="h-2 w-2 rounded-full bg-amber" />
-        Every answer cites approved research
+        {firstName ? `Welcome back, ${firstName}` : "Every answer cites approved research"}
+        {firstName && current ? `. Next up for ${current.name}: ${topic}` : ""}
       </span>
       <PageTitle className="mt-4 font-heading text-[clamp(2.2rem,4.5vw,3.5rem)] font-extrabold leading-[1] tracking-[-0.035em]">
         Let’s find what you need
@@ -242,7 +246,7 @@ function Continue({ plans, loading }: { plans: PlanSummary[]; loading: boolean }
         Pick up where you left off
       </h2>
       {loading ? (
-        <div className="mt-3 flex flex-col gap-3" aria-label="Loading lesson plans">
+        <div className="mt-3 flex flex-col gap-3" role="status" aria-label="Loading lesson plans">
           <Skeleton className="h-12" />
           <Skeleton className="h-12" />
         </div>
@@ -293,7 +297,7 @@ function ThisMonth({ m, loading }: { m: ActivityMonth | null; loading: boolean }
         </Link>
       </div>
       {loading ? (
-        <div className="mt-3 grid grid-cols-3 gap-3" aria-label="Loading activity">
+        <div className="mt-3 grid grid-cols-3 gap-3" role="status" aria-label="Loading activity">
           {[0, 1, 2].map((i) => (
             <div key={i}>
               <Skeleton className="h-9 w-16" />
@@ -372,7 +376,7 @@ export default function Home() {
             to="/behaviors"
             icon="help"
             title="Reading behaviors"
-            text="Describe the reading, or how the group is sitting, and get next steps."
+            text="Describe the reading, or how the class is doing, and get next steps."
           />
         </div>
       </section>

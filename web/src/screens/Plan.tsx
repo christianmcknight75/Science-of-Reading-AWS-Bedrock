@@ -309,7 +309,7 @@ export default function Plan({ id }: { id: number }) {
       const p = await updatePlan(plan!.id, { saved: true });
       setPlan(p);
       groupsChanged();
-      setMsg(p.group_id ? `Saved to ${groupName ?? "your group"}.` : "Saved.");
+      setMsg(p.group_id ? `Saved to ${groupName ?? "your class"}.` : "Saved.");
     } catch (e) {
       setFail(apiMessage(e));
     }

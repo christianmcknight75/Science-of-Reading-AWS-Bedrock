@@ -46,7 +46,7 @@ export default function Plans() {
       <h2 className="font-heading text-2xl font-extrabold">Your saved lesson plans</h2>
       {error && <ErrorMessage onRetry={retry}>{error}</ErrorMessage>}
       {loading && (
-        <div className="flex flex-col gap-3" aria-label="Loading plans">
+        <div className="flex flex-col gap-3" role="status" aria-label="Loading plans">
           {[0, 1].map((i) => (
             <div
               key={i}
