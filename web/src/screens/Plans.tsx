@@ -3,6 +3,7 @@ import { Link, PageTitle } from "../app/router";
 import { TopBar } from "../app/Shell";
 import { EvidenceLabel } from "../components/EvidenceLabel";
 import { Icon } from "../components/Icon";
+import { SHOWCASE } from "../api/showcase";
 import { SchoolTemplate } from "../components/SchoolTemplate";
 import { Card, ErrorMessage, Skeleton } from "../components/ui";
 import { useAsync } from "../lib/useAsync";
@@ -17,7 +18,7 @@ export default function Plans() {
       <PageTitle className="font-heading text-3xl font-extrabold leading-tight">
         Lesson plans
       </PageTitle>
-      <SchoolTemplate />
+      {!SHOWCASE && <SchoolTemplate />}
       <section aria-labelledby="what-h" className="rh-rise">
         <h2 id="what-h" className="mb-2 font-heading text-lg font-bold">
           What should I do with it?

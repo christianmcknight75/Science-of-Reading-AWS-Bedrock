@@ -23,10 +23,10 @@ def _ensure_table(db):  # type: ignore[no-untyped-def]
     """Create the table in the test database if the migration has not run yet."""
     init_schema(db)
     # Clean up any rows left from a previous test that did not roll back
-    db.execute("DELETE FROM daily_model_calls WHERE day = CURRENT_DATE")
+    db.execute("DELETE FROM daily_model_calls WHERE day = (now() AT TIME ZONE 'UTC')::date")
     db.commit()
     yield
-    db.execute("DELETE FROM daily_model_calls WHERE day = CURRENT_DATE")
+    db.execute("DELETE FROM daily_model_calls WHERE day = (now() AT TIME ZONE 'UTC')::date")
     db.commit()
 
 
@@ -48,7 +48,8 @@ def test_take_increments_idempotently(db) -> None:  # type: ignore[no-untyped-de
 def test_take_raises_when_cap_exceeded(db) -> None:  # type: ignore[no-untyped-def]
     DB_CALL_CAP.take(db, cap=1)  # count = 1 (at cap)
     with pytest.raises(DailyCapReached):
-        DB_CALL_CAP.take(db, cap=1)  # count = 2 (over cap → raises)
+        DB_CALL_CAP.take(db, cap=1)
+    assert DB_CALL_CAP.today(db) == 1
 
 
 def test_check_does_not_raise_below_cap(db) -> None:  # type: ignore[no-untyped-def]
@@ -59,7 +60,9 @@ def test_check_does_not_raise_below_cap(db) -> None:  # type: ignore[no-untyped-
 def test_check_raises_at_cap(db) -> None:  # type: ignore[no-untyped-def]
     for _ in range(3):
         DB_CALL_CAP.take(db, cap=5)
-    db.execute("UPDATE daily_model_calls SET calls = 5 WHERE day = CURRENT_DATE")
+    db.execute(
+        "UPDATE daily_model_calls SET calls = 5 WHERE day = (now() AT TIME ZONE 'UTC')::date"
+    )
     db.commit()
     with pytest.raises(DailyCapReached):
         DB_CALL_CAP.check(db, cap=5)

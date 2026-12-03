@@ -95,4 +95,9 @@ def _current(role: str) -> dict[str, Any]:
 
 
 def model_id(role: str) -> str:
+    from .config import get_settings
+
+    settings = get_settings()
+    if settings.llm_mode == "gemini" and role in {"generation", "claim_check"}:
+        return settings.gemini_model
     return str(model(role)["id"])

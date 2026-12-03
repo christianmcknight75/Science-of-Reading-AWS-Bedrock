@@ -4,6 +4,7 @@ import { navigate, PageTitle, Link, useLocation } from "../../app/router";
 import { safeNext, useAuth } from "../../app/auth";
 import { ErrorSummary, TextInput } from "../../components/Field";
 import { Button, Card } from "../../components/ui";
+import { SHOWCASE } from "../../api/showcase";
 import { AuthLayout } from "./AuthLayout";
 
 export default function SignIn() {
@@ -20,7 +21,12 @@ export default function SignIn() {
   async function submit(e: FormEvent) {
     e.preventDefault();
     const errs: { id: string; message: string }[] = [];
-    if (!email.trim()) errs.push({ id: "email", message: "Enter your school email address" });
+    if (!email.trim()) {
+      errs.push({
+        id: "email",
+        message: SHOWCASE ? "Enter your email address" : "Enter your school email address",
+      });
+    }
     if (!password) errs.push({ id: "password", message: "Enter your password" });
     setErrors(errs);
     setFail(null);
@@ -70,7 +76,7 @@ export default function SignIn() {
           )}
           <TextInput
             id="email"
-            label="School email address"
+            label={SHOWCASE ? "Email address" : "School email address"}
             type="email"
             autoComplete="username"
             value={email}
@@ -109,29 +115,40 @@ export default function SignIn() {
           </div>
         </form>
       </Card>
-      <Card aria-labelledby="no-account" tone="tint">
-        <h2 id="no-account" className="font-heading text-lg font-semibold">
-          Don&apos;t have an account?
-        </h2>
-        <p className="mt-1">
-          Reading Helper is available by invitation. Ask your district to request access.
-        </p>
-        <Link
-          to="/request-access"
-          className="mt-2 inline-flex min-h-target items-center font-semibold text-primary underline"
-        >
-          Request access
-        </Link>
-        <span className="mx-2" aria-hidden="true">
-          ·
-        </span>
-        <Link
-          to="/accept-invite"
-          className="inline-flex min-h-target items-center font-semibold text-primary underline"
-        >
-          I have an invite code
-        </Link>
-      </Card>
+      {SHOWCASE ? (
+        <Card tone="tint">
+          <Link
+            to="/register"
+            className="inline-flex min-h-target items-center font-semibold text-primary underline"
+          >
+            Create a showcase account
+          </Link>
+        </Card>
+      ) : (
+        <Card aria-labelledby="no-account" tone="tint">
+          <h2 id="no-account" className="font-heading text-lg font-semibold">
+            Don&apos;t have an account?
+          </h2>
+          <p className="mt-1">
+            Reading Helper is available by invitation. Ask your district to request access.
+          </p>
+          <Link
+            to="/request-access"
+            className="mt-2 inline-flex min-h-target items-center font-semibold text-primary underline"
+          >
+            Request access
+          </Link>
+          <span className="mx-2" aria-hidden="true">
+            ·
+          </span>
+          <Link
+            to="/accept-invite"
+            className="inline-flex min-h-target items-center font-semibold text-primary underline"
+          >
+            I have an invite code
+          </Link>
+        </Card>
+      )}
       {IS_MOCK && (
         <Card aria-labelledby="examples" className="border-dashed">
           <h2 id="examples" className="font-heading text-base font-semibold">

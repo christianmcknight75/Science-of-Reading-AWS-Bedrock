@@ -6,6 +6,7 @@ from functools import lru_cache
 from typing import Any, Protocol
 
 from . import modelconfig
+from .config import get_settings
 
 
 class QueryEmbedder(Protocol):
@@ -18,7 +19,10 @@ class LocalQueryEmbedder:
         if model is None:
             from fastembed import TextEmbedding
 
-            model = TextEmbedding(model_name=cfg["id"])
+            if get_settings().auth_mode == "supabase":
+                model = TextEmbedding(model_name=cfg["id"], threads=1)
+            else:
+                model = TextEmbedding(model_name=cfg["id"])
         self._model = model
         self._prefix: str = cfg.get("query_prefix", "")
         self._dims = int(cfg["dimensions"])

@@ -32,7 +32,9 @@ class NoCommit:
 @pytest.fixture
 def db() -> Iterator[psycopg.Connection[Any]]:
     try:
-        conn = psycopg.connect(Settings().database_url, row_factory=psycopg.rows.dict_row)
+        conn = psycopg.connect(
+            Settings().database_url, connect_timeout=3, row_factory=psycopg.rows.dict_row
+        )
     except psycopg.OperationalError:
         pytest.skip("local Postgres not running")
     try:

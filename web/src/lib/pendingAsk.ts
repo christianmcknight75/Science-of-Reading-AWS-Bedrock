@@ -13,6 +13,8 @@ interface Entry {
 const entries = new Map<string, Entry>();
 const MAX = 20;
 
+export const clearPendingAsks = () => entries.clear();
+
 const newId = () => Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-3);
 
 /** Remember a question for this visit and return the id to put in the address. */

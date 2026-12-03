@@ -1,5 +1,22 @@
 # Keep the build context small and keep licensed content out of every image.
 .git
+**/.env
+**/.env.*
+**/*.env
+**/*.env.*
+!**/.env.example
+!**/.env.showcase.example
+**/.aws
+**/.ssh
+**/credentials
+**/credentials.json
+**/*.key
+**/*.pem
+**/*.p12
+**/*.pfx
+**/*.ppk
+**/id_rsa*
+**/id_ed25519*
 **/node_modules
 **/.venv
 **/__pycache__

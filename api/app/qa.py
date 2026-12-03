@@ -27,6 +27,7 @@ from .db import get_conn
 from .embedding import QueryEmbedder, get_query_embedder
 from .engine import Engine
 from .fake_llm import LocalFakeLLM
+from .gemini import GeminiLLM
 from .llm import CALL_CAP, LLM, BedrockLLM, DailyCapReached
 from .ratelimit import RateLimiter
 from .redact import Redactor, get_redactor
@@ -43,10 +44,22 @@ def _limiter(max_per_minute: int) -> RateLimiter:
     return RateLimiter(max_per_minute)
 
 
+def conn_dep() -> Iterator[psycopg.Connection[dict[str, Any]]]:
+    yield from get_conn()
+
+
 def get_llm(
     s: Annotated[Settings, Depends(get_settings)],
     conn: Annotated[psycopg.Connection[dict[str, Any]], Depends(conn_dep)] = None,  # type: ignore[assignment]
 ) -> LLM:
+    if s.llm_mode == "gemini":
+
+        def reserve() -> None:
+            # A separate transaction preserves the charge even if the feature rolls back.
+            with psycopg.connect(s.database_url, connect_timeout=5, row_factory=dict_row) as quota:
+                DB_CALL_CAP.take(quota, s.daily_model_call_cap)
+
+        return GeminiLLM(s.gemini_model, s.gemini_api_key if s.qa_enabled else "", reserve)
     if s.llm_mode == "fake":
         if s.auth_mode == "cognito":  # a stand-in model must never sit behind real sign-in
             raise HTTPException(503, "The fake model is for local development only.")
@@ -70,10 +83,6 @@ def get_embedder() -> QueryEmbedder:
 
 def get_redact() -> Redactor:
     return get_redactor()
-
-
-def conn_dep() -> Iterator[psycopg.Connection[dict[str, Any]]]:
-    yield from get_conn()
 
 
 def guard(
@@ -135,22 +144,7 @@ def stream_conn_factory() -> ConnFactory:
 def stream_llm_factory() -> LLMFactory:
     """Builds the model for the worker thread (its own connection backs the daily cap)."""
 
-    def make(s: Settings, tc: Any) -> LLM:
-        if s.llm_mode == "fake":
-            if s.auth_mode == "cognito":
-                raise HTTPException(503, "The fake model is for local development only.")
-            return LocalFakeLLM()
-        return BedrockLLM(
-            region=modelconfig.region(),
-            profile=s.aws_profile,
-            guardrail_id=s.guardrail_id,
-            guardrail_version=s.guardrail_version,
-            prompt_caching=modelconfig.prompt_caching(),
-            daily_cap=s.daily_model_call_cap,
-            cap_fn=lambda n: DB_CALL_CAP.take(tc, n),
-        )
-
-    return make
+    return get_llm
 
 
 @router.post("/ask-stream")

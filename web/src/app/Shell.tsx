@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { DISCLAIMER, getResearchUpdated, IS_MOCK } from "../api";
+import { SHOWCASE } from "../api/showcase";
 import { GroupMarker } from "../components/GroupMarker";
 import { Icon } from "../components/Icon";
 import { Logo } from "../components/Logo";
@@ -64,7 +65,11 @@ export function Footer({ compact = false }: { compact?: boolean }) {
   const updated = useResearchUpdated();
   return (
     <footer className={`${compact ? "px-4 py-3" : "px-1 py-4"} text-sm text-muted`}>
-      <p data-testid="disclaimer">{DISCLAIMER}</p>
+      <p data-testid="disclaimer">
+        {SHOWCASE
+          ? "Use fictional examples. AI features send questions and relevant research passages to Google Gemini."
+          : DISCLAIMER}
+      </p>
       {updated && (
         <p className="mt-1" data-testid="research-updated">
           Research library updated <time dateTime={updated}>{formatDate(updated)}</time>

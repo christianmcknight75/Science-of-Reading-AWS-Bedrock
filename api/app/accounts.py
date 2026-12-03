@@ -241,6 +241,8 @@ def _guard_sign_in(s: Settings, request: Request, email: str) -> tuple[FailureLi
 @router.post("/api/auth/request-access", status_code=202)
 def request_access(body: RequestAccess, request: Request, s: Cfg, conn: Conn) -> dict[str, str]:
     """Same answer whether or not the email is known, so it cannot reveal who has an account."""
+    if s.auth_mode == "supabase":
+        raise HTTPException(404, "Register on the showcase sign-in page.")
     if not _request_limiter(s.request_access_per_hour).allow(_ip(request)):
         raise HTTPException(429, "Too many requests from this device. Please try again later.")
     known = conn.execute(

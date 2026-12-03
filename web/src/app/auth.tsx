@@ -7,7 +7,9 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { getMe, getToken, signIn as apiSignIn, signOutApi, type Me } from "../api";
+import { getMe, getToken, signIn as apiSignIn, signOutApi, setToken, type Me } from "../api";
+import { clearShowcaseSession, showcaseAuth } from "../api/showcase";
+import { clearPendingAsks } from "../lib/pendingAsk";
 
 interface AuthCtx {
   user: Me | null;
@@ -21,12 +23,20 @@ const Ctx = createContext<AuthCtx | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<Me | null>(null);
-  const [checking, setChecking] = useState<boolean>(() => getToken() !== null);
+  const [checking, setChecking] = useState<boolean>(() => Boolean(showcaseAuth || getToken()));
 
   useEffect(() => {
-    if (!getToken()) return;
+    if (!showcaseAuth && !getToken()) return;
     let live = true;
-    getMe().then(
+    async function restore() {
+      if (showcaseAuth) {
+        const { data } = await showcaseAuth.getSession();
+        if (!data.session) return null;
+        setToken(data.session.access_token);
+      }
+      return getMe();
+    }
+    restore().then(
       (u) => {
         if (live) {
           setUser(u);
@@ -44,12 +54,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   // The client fires this when the server says 401 (expired or revoked token).
   useEffect(() => {
-    const out = () => setUser(null);
+    const out = () => {
+      if (showcaseAuth) clearPendingAsks();
+      setUser(null);
+    };
     window.addEventListener("rh-signed-out", out);
     return () => window.removeEventListener("rh-signed-out", out);
   }, []);
 
   const signIn = useCallback(async (email: string, password: string) => {
+    if (showcaseAuth) {
+      const { data, error } = await showcaseAuth.signInWithPassword({ email, password });
+      if (error) throw error;
+      if (data.session) setToken(data.session.access_token);
+      try {
+        const signedIn = await getMe();
+        setUser(signedIn);
+        return signedIn;
+      } catch (error) {
+        await clearShowcaseSession();
+        throw error;
+      }
+    }
     const r = await apiSignIn(email, password);
     // real client: store the token here; mock stores its own in signIn
     setUser(r.user);
@@ -61,7 +87,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } catch {
       /* even if the server call fails we sign out on this device */
     }
-    setUser(null);
+    try {
+      await clearShowcaseSession();
+    } finally {
+      if (showcaseAuth) clearPendingAsks();
+      setUser(null);
+    }
   }, []);
 
   const value = useMemo<AuthCtx>(

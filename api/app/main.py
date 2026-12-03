@@ -32,7 +32,7 @@ app = FastAPI(title="Reading Helper API", version="0.1.0")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[o.strip() for o in get_settings().cors_origins.split(",") if o.strip()],
-    allow_methods=["GET", "POST", "PUT", "DELETE"],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
     allow_headers=["Authorization", "Content-Type"],
 )
 app.include_router(admin_router)
@@ -48,9 +48,10 @@ app.include_router(me_router)
 app.include_router(learning_router)
 app.include_router(behaviors_router)
 app.include_router(activities_router)
-app.include_router(templates_router)
 app.include_router(activity_router)
-app.include_router(speech_router)
+if get_settings().auth_mode != "supabase":
+    app.include_router(templates_router)
+    app.include_router(speech_router)
 
 
 @app.get("/health")

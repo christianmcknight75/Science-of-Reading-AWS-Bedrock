@@ -28,6 +28,7 @@ from fastapi import Depends, HTTPException, Request
 from psycopg.rows import dict_row
 
 from .config import Settings, get_settings
+from .supabase_auth import verify_user
 
 DEV_ISSUER = "http://localhost:8000/dev-issuer"
 DEV_CLIENT_ID = "reading-helper-local"
@@ -169,6 +170,8 @@ def _bearer(request: Request) -> str:
 
 
 def _verify(request: Request, s: Settings) -> dict[str, Any]:
+    if s.auth_mode == "supabase":
+        return verify_user(_bearer(request), s)
     if not client_id(s) or (s.auth_mode == "cognito" and not s.cognito_user_pool_id):
         raise HTTPException(503, "Sign-in is not set up yet.")
     token = _bearer(request)
@@ -185,11 +188,24 @@ def _check_active(claims: dict[str, Any], db: LazyDb, *, admin: bool = False) ->
     if jti and conn.execute("SELECT 1 FROM revoked_tokens WHERE jti = %s", (jti,)).fetchone():
         raise HTTPException(401, "You have signed out. Please sign in again.")
     sub = str(claims["sub"])
-    row = conn.execute(
-        """SELECT user_id::text AS user_id, name, email, district, role, status FROM users
-           WHERE user_id::text = %s OR cognito_sub = %s""",
-        (sub, sub),
-    ).fetchone()
+    if "showcase_email" in claims:
+        identity_query = """SELECT user_id::text AS user_id, name, email, district, role, status
+                            FROM users WHERE user_id = %s"""
+        row = conn.execute(identity_query, (sub,)).fetchone()
+        if row is None:
+            conn.execute(
+                """INSERT INTO users (user_id, name, email, district, role)
+                   VALUES (%s, 'Teacher', %s, 'Showcase', 'teacher') ON CONFLICT DO NOTHING""",
+                (sub, claims["showcase_email"]),
+            )
+            conn.commit()
+            row = conn.execute(identity_query, (sub,)).fetchone()
+    else:
+        row = conn.execute(
+            """SELECT user_id::text AS user_id, name, email, district, role, status FROM users
+               WHERE user_id::text = %s OR cognito_sub = %s""",
+            (sub, sub),
+        ).fetchone()
     if not row or row["status"] != "active":
         raise HTTPException(403, "Your access is not active. Please contact your district lead.")
     if admin and row["role"] != "admin":
@@ -223,6 +239,8 @@ def require_user(request: Request, s: Annotated[Settings, Depends(get_settings)]
         return "dev-user"
     claims = _verify(request, s)
     _check_active(claims, db)
+    if s.auth_mode == "supabase":
+        return str(claims["sub"])
     return str(claims.get("username", claims["sub"]))
 
 
@@ -231,7 +249,9 @@ def require_admin(request: Request, s: Annotated[Settings, Depends(get_settings)
     if s.auth_mode == "dev":
         return "dev-admin"
     claims = _verify(request, s)
-    if s.admin_group not in claims.get("cognito:groups", []):
+    if s.auth_mode != "supabase" and s.admin_group not in claims.get("cognito:groups", []):
         raise HTTPException(403, "admin group required")
     _check_active(claims, db, admin=True)
+    if s.auth_mode == "supabase":
+        return str(claims["sub"])
     return str(claims.get("username", claims["sub"]))

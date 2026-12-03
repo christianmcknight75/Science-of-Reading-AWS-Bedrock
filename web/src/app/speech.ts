@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getSpeech } from "../api";
+import { SHOWCASE } from "../api/showcase";
 import { useSettings } from "./settings";
 
 // ---------------------------------------------------------------- the browser's own voice (fallback)
@@ -12,7 +13,9 @@ const PREFERRED = /^(ava|samantha|allison|evan|nicky|zoe|aria|jenny|michelle|ana
 
 /** The best English voice this device has: enhanced or premium first, never the default robotic one. */
 export function pickVoice(voices: SpeechSynthesisVoice[]): SpeechSynthesisVoice | null {
-  const english = voices.filter((v) => /^en([-_]US)?$/i.test(v.lang) || /^en[-_]/i.test(v.lang));
+  const english = voices.filter(
+    (v) => (!SHOWCASE || v.localService) && /^en(?:[-_]|$)/i.test(v.lang),
+  );
   const score = (v: SpeechSynthesisVoice) => {
     let n = 0;
     if (/^en[-_]US$/i.test(v.lang)) n += 4;
@@ -53,7 +56,7 @@ export function useSpeech() {
   }, []);
   const speak = useCallback(
     (text: string) => {
-      if (!speechSupported()) return;
+      if (!speechSupported() || (SHOWCASE && !voice?.localService)) return;
       window.speechSynthesis.cancel();
       const u = new SpeechSynthesisUtterance(text);
       u.lang = "en-US";
@@ -67,7 +70,12 @@ export function useSpeech() {
     [voice],
   );
   useEffect(() => stop, [stop]); // stop when the screen goes away
-  return { speak, stop, speaking, supported: speechSupported() };
+  return {
+    speak,
+    stop,
+    speaking,
+    supported: speechSupported() && (!SHOWCASE || Boolean(voice?.localService)),
+  };
 }
 
 // ---------------------------------------------------------------- the natural voice (Polly)
@@ -112,6 +120,14 @@ export function useListen(text: string) {
     browser.stop();
     setUsingBrowser(false);
     setState("loading");
+    if (SHOWCASE) {
+      if (browser.supported) {
+        setUsingBrowser(true);
+        browser.speak(text);
+        setState("playing");
+      } else setState("idle");
+      return;
+    }
     const key = `${settings.voice}|${text}`;
     try {
       let blob = clips.get(key);

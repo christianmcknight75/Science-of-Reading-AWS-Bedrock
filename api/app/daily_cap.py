@@ -36,27 +36,32 @@ class DatabaseDailyCallCap:
     def check(self, conn: psycopg.Connection[Any], cap: int) -> None:
         """Raise DailyCapReached if today's count is already at or above cap."""
         row = conn.execute(
-            "SELECT calls FROM daily_model_calls WHERE day = CURRENT_DATE"
+            "SELECT calls FROM daily_model_calls WHERE day = (now() AT TIME ZONE 'UTC')::date"
         ).fetchone()
         if row is not None and int(row["calls"]) >= cap:
             raise DailyCapReached("daily model call cap reached")
 
     def take(self, conn: psycopg.Connection[Any], cap: int) -> None:
         """Atomically increment today's count. Raise DailyCapReached if cap was already reached."""
+        if cap < 1:
+            raise DailyCapReached("daily model call cap reached")
         row = conn.execute(
-            """INSERT INTO daily_model_calls (day, calls) VALUES (CURRENT_DATE, 1)
+            """INSERT INTO daily_model_calls (day, calls)
+               VALUES ((now() AT TIME ZONE 'UTC')::date, 1)
                ON CONFLICT (day) DO UPDATE
                    SET calls = daily_model_calls.calls + 1
+                   WHERE daily_model_calls.calls < %s
                RETURNING calls""",
+            (cap,),
         ).fetchone()
         conn.commit()
-        if row is not None and int(row["calls"]) > cap:
+        if row is None:
             raise DailyCapReached("daily model call cap reached")
 
     def today(self, conn: psycopg.Connection[Any]) -> int:
         """Current call count for today (0 if no row yet)."""
         row = conn.execute(
-            "SELECT calls FROM daily_model_calls WHERE day = CURRENT_DATE"
+            "SELECT calls FROM daily_model_calls WHERE day = (now() AT TIME ZONE 'UTC')::date"
         ).fetchone()
         return int(row["calls"]) if row is not None else 0
 

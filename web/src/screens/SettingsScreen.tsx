@@ -7,6 +7,7 @@ import { useState } from "react";
 import { updateMyProfile } from "../api";
 import { useAuth } from "../app/auth";
 import { VOICES } from "../app/speech";
+import { SHOWCASE } from "../api/showcase";
 import { Button } from "../components/ui";
 
 function Switch({
@@ -200,19 +201,31 @@ export default function SettingsScreen() {
                 onChange={(v) => set("reduceMotion", v)}
               />
             </div>
-            <div className="mt-4">
-              <RadioChips<Settings["voice"]>
-                legend="Voice for “Listen to this answer”"
-                name="voice"
-                value={s.voice}
-                onChange={(v) => set("voice", v)}
-                options={VOICES.map((v) => ({ value: v.value, label: `${v.label}, ${v.note}` }))}
-              />
-            </div>
-            <p className="mt-3 text-sm text-muted">
-              A natural voice reads whole answers. The answer text, never names, is sent to make the
-              audio. If the natural voice is not available, your device&apos;s own voice is used.
-            </p>
+            {SHOWCASE ? (
+              <p className="mt-3 text-sm text-muted">
+                Read-aloud uses an English voice installed on your device, when available.
+              </p>
+            ) : (
+              <>
+                <div className="mt-4">
+                  <RadioChips<Settings["voice"]>
+                    legend="Voice for “Listen to this answer”"
+                    name="voice"
+                    value={s.voice}
+                    onChange={(v) => set("voice", v)}
+                    options={VOICES.map((v) => ({
+                      value: v.value,
+                      label: `${v.label}, ${v.note}`,
+                    }))}
+                  />
+                </div>
+                <p className="mt-3 text-sm text-muted">
+                  A natural voice reads whole answers. The answer text, never names, is sent to make
+                  the audio. If the natural voice is not available, your device&apos;s own voice is
+                  used.
+                </p>
+              </>
+            )}
           </Card>
         </div>
         <Card aria-labelledby="prev" className="self-start">

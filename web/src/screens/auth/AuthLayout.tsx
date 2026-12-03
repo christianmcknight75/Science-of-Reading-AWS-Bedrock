@@ -1,3 +1,4 @@
+import { SHOWCASE } from "../../api/showcase";
 import type { ReactNode } from "react";
 import { Link } from "../../app/router";
 import { useSettings } from "../../app/settings";
@@ -96,7 +97,9 @@ export function AuthLayout({
         <ul className="flex flex-col gap-3 text-lg">
           {[
             "Answers that name the source, the year and the page",
-            "Lesson plans drafted into your school’s own template",
+            SHOWCASE
+              ? "Lesson plans drafted into ready-to-use templates"
+              : "Lesson plans drafted into your school’s own template",
             "Activities you can run with the class tomorrow",
           ].map((t) => (
             <li key={t} className="flex items-start gap-3">

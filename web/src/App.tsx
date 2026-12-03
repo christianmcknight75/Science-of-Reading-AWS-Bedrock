@@ -4,6 +4,8 @@ import { AuthProvider, useAuth } from "./app/auth";
 import { HelperProvider } from "./app/helper";
 import { CurrentClassProvider } from "./lib/currentClass";
 import SignIn from "./screens/auth/SignIn";
+import ShowcaseAccount from "./screens/auth/ShowcaseAccount";
+import { SHOWCASE } from "./api/showcase";
 import RequestAccess from "./screens/auth/RequestAccess";
 import { AcceptInvite, ForgotPassword, ForgotSent, RequestReceived } from "./screens/auth/Simple";
 import { flags } from "./app/flags";
@@ -155,7 +157,14 @@ function Redirect({ to, query }: { to: string; query?: Record<string, string> })
 function Routes() {
   const { path, query } = useLocation();
   const { user, checking } = useAuth();
-  const pub = PUBLIC[path];
+  const publicRoutes: Record<string, () => ReactNode> = SHOWCASE
+    ? {
+        "/signin": PUBLIC["/signin"],
+        "/register": () => <ShowcaseAccount key="register" />,
+        "/forgot-password": () => <ShowcaseAccount key="recover" recovery />,
+      }
+    : PUBLIC;
+  const pub = Object.hasOwn(publicRoutes, path) ? publicRoutes[path] : undefined;
 
   if (pub) {
     if (user) return <Redirect to="/" />; // already signed in

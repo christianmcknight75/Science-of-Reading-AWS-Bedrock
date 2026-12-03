@@ -14,7 +14,9 @@ def _reset_today() -> None:
     """Delete today's row in daily_model_calls. Silent when there is no database or table."""
     try:
         with psycopg.connect(Settings().database_url, connect_timeout=2) as conn:
-            conn.execute("DELETE FROM daily_model_calls WHERE day = CURRENT_DATE")
+            conn.execute(
+                "DELETE FROM daily_model_calls WHERE day = (now() AT TIME ZONE 'UTC')::date"
+            )
     except (psycopg.OperationalError, psycopg.errors.UndefinedTable):
         return
 

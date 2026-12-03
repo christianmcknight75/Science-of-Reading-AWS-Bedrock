@@ -1,10 +1,12 @@
-from urllib.parse import quote
+import re
+from urllib.parse import parse_qs, quote, urlsplit
 
 from pydantic import model_validator
-from pydantic_settings import BaseSettings
+from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
+    model_config = SettingsConfigDict(hide_input_in_errors=True)
     database_url: str = "postgresql://sor:local-dev-only@localhost:5433/sor"
     # On AWS, ECS injects the RDS credentials from Secrets Manager as DB_* variables; when DB_HOST
     # is set the URL is built from them (TLS required) and DATABASE_URL is ignored.
@@ -19,6 +21,11 @@ class Settings(BaseSettings):
     cognito_user_pool_id: str = ""
     cognito_client_id: str = ""
     admin_group: str = "admin"
+    supabase_url: str = ""
+    supabase_publishable_key: str = ""
+    gemini_api_key: str = ""
+    gemini_model: str = "gemini-3.5-flash-lite"
+    showcase_ai_data_approved: bool = False
     snapshot_dir: str = "data/local/license_snapshots"
 
     # Accounts. auth_mode: "cognito" (default, fails closed), "local" (local dev issuer + real
@@ -68,6 +75,46 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def _database_url_from_parts(self) -> "Settings":
+        if self.auth_mode == "supabase":
+            project = self.supabase_url.rstrip("/")
+            ref = re.fullmatch(r"https://([a-z0-9]+)\.supabase\.co", project)
+            db = urlsplit(self.database_url)
+            db_options = parse_qs(db.query, keep_blank_values=True)
+            if not ref or not self.supabase_publishable_key.startswith("sb_publishable_"):
+                raise ValueError("Configure the dedicated Supabase project and publishable key")
+            project_ref = ref[1]
+            pooler = (
+                (db.hostname or "").endswith(".pooler.supabase.com")
+                and (db.username or "").endswith(f".{project_ref}")
+                and db.port == 5432
+            )
+            direct = db.hostname == f"db.{project_ref}.supabase.co"
+            if (
+                self.db_host
+                or not (pooler or direct)
+                or db.scheme != "postgresql"
+                or db.path != "/postgres"
+                or db_options.get("sslmode") != ["verify-full"]
+                or db_options.keys() - {"sslmode", "sslrootcert", "connect_timeout"}
+            ):
+                raise ValueError("Use the matching Supabase database with sslmode=verify-full")
+            if self.llm_mode != "gemini":
+                raise ValueError("Showcase requires Gemini mode")
+            if not re.fullmatch(r"gemini-[a-z0-9][a-z0-9.-]*", self.gemini_model):
+                raise ValueError("Invalid Gemini model ID")
+            if self.qa_enabled and (
+                not self.showcase_ai_data_approved
+                or not self.gemini_api_key
+                or not 1 <= self.daily_model_call_cap <= 100
+            ):
+                raise ValueError(
+                    "Live showcase AI requires approval, a key and a cap from 1 to 100"
+                )
+            self.supabase_url = project
+            self.speech_enabled = False
+            self.voice_input_enabled = False
+        elif self.llm_mode == "gemini":
+            raise ValueError("Gemini is available only in showcase mode")
         if self.db_host:
             self.database_url = (
                 f"postgresql://{quote(self.db_user, safe='')}:{quote(self.db_password, safe='')}"
