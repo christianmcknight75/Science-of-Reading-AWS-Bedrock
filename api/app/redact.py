@@ -49,10 +49,27 @@ class PresidioRedactor:
         self._analyzer = AnalyzerEngine(nlp_engine=nlp, supported_languages=["en"])
 
     def redact(self, text: str) -> str:
+        return self._redact(text)
+
+    def redact_template(self, text: str, *, time_label: bool = False) -> str:
+        return self._redact(text, template=True, time_label=time_label)
+
+    def _redact(self, text: str, *, template: bool = False, time_label: bool = False) -> str:
         hits = [
             h
             for h in self._analyzer.analyze(text=text, language="en", entities=ENTITIES)
             if text[h.start : h.end].strip().upper() not in _SCHOOL_TERMS
+            and not (
+                template
+                and h.entity_type == "ORGANIZATION"
+                and (
+                    (time_label and text == "Time" and h.start == 0 and h.end == len(text))
+                    or (
+                        text[h.start : h.end].strip(" •–—-").casefold() == "fictional"
+                        and re.match(r"\s+class\b", text[h.end :], re.I)
+                    )
+                )
+            )
         ]
         spans = sorted(((h.start, h.end, h.entity_type) for h in hits), key=lambda s: s[0])
         out: list[str] = []

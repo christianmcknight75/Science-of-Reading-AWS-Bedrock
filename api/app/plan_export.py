@@ -15,6 +15,7 @@ from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from docx.shared import Pt, RGBColor
 from docx.table import _Cell
+from docx.text.paragraph import Paragraph
 
 from . import lesson_templates as lt
 from .schemas import DISCLAIMER
@@ -66,8 +67,6 @@ class _Plan:
         for s in c["sections"]:
             if s["kind"] == "research":
                 self.research.setdefault(s["section_id"], []).append(s)
-        self.sources: list[dict[str, Any]] = c["sources"]
-        self.adaptations: list[dict[str, Any]] = c["adaptations"]
 
 
 def _lines(text: str) -> list[str]:
@@ -98,10 +97,10 @@ def _write(target: Any, plan: _Plan, ts: lt.TemplateSection, *, bullets: bool = 
         para()  # keep an empty box for the teacher to fill in
 
 
-def _adaptations_and_sources(doc: DocType, plan: _Plan) -> None:
-    if plan.adaptations:
+def _adaptations_and_sources(doc: DocType, content: dict[str, Any]) -> None:
+    if content["adaptations"]:
         doc.add_heading("Changes for your class", level=2)
-        for a in plan.adaptations:
+        for a in content["adaptations"]:
             p = doc.add_paragraph()
             p.add_run(f"{a['label']}. ").bold = True
             p.add_run(a["note"])
@@ -109,9 +108,9 @@ def _adaptations_and_sources(doc: DocType, plan: _Plan) -> None:
                 b = doc.add_paragraph(style="List Bullet")
                 b.add_run(f"{ch['type'].capitalize()}: ").bold = True
                 b.add_run(ch["text"] + (f" ({ch['note']})" if ch.get("note") else ""))
-    if plan.sources:
+    if content["sources"]:
         doc.add_heading("Sources", level=2)
-        for s in plan.sources:
+        for s in content["sources"]:
             page = f", page {s['page']}" if s.get("page") else ""
             year = f" ({s['year']})" if s.get("year") else ""
             doc.add_paragraph(f"[{s['n']}] {s['title']}{year}{page}")
@@ -196,16 +195,58 @@ def _simple(doc: DocType, plan: _Plan) -> None:
             doc.add_paragraph().add_run(note["text"] + _cite(note["citations"])).italic = True
 
 
-def build_docx(row: dict[str, Any]) -> bytes:
-    tpl = lt.get(row["template_id"])
-    if tpl is None:
-        raise ValueError("unknown template")
-    plan = _Plan(row, tpl)
-    doc = Document()
-    {"bda": _bda, "gradual_release": _gradual, "simple": _simple}[tpl.export](doc, plan)
-    _adaptations_and_sources(doc, plan)
-    _header(doc)
-    _footer(doc)
+def _teacher_plan(doc: DocType, row: dict[str, Any], *, has_original: bool) -> None:
+    def key(text: str) -> str:
+        return " ".join(text.split())[:80]
+
+    paragraphs: dict[str, list[Paragraph]] = {}
+    for paragraph in doc.paragraphs:
+        paragraphs.setdefault(key(paragraph.text), []).append(paragraph)
+    cells: dict[str, _Cell] = {}
+    for table in doc.tables:
+        for table_row in table.rows:
+            row_cells = table_row.cells
+            if row_cells:
+                cells.setdefault(key(row_cells[0].text), row_cells[min(1, len(row_cells) - 1)])
+    if not has_original:
+        doc.add_heading(row["title"], level=1)
+    for section in row["content"]["sections"]:
+        if section["kind"] == "research":
+            p = doc.add_paragraph()
+            p.add_run("Research says: ").bold = True
+            p.add_run(section["text"] + _cite(section["citations"])).italic = True
+            continue
+        if section["kind"] != "suggestion" or not section["text"]:
+            continue
+        label = key(section["heading"])
+        matches = paragraphs.get(label)
+        if matches:
+            heading = matches.pop(0)
+            element = OxmlElement("w:p")
+            heading._p.addnext(element)
+            Paragraph(element, heading._parent).add_run(section["text"])
+        elif label in cells:
+            cells[label].add_paragraph(section["text"])
+        else:
+            doc.add_heading(section["heading"], level=2)
+            doc.add_paragraph(section["text"])
+
+
+def build_docx(row: dict[str, Any], *, template_file: bytes | None = None) -> bytes:
+    if row["template_id"].startswith("teacher:"):
+        doc = Document(io.BytesIO(template_file)) if template_file else Document()
+        _teacher_plan(doc, row, has_original=template_file is not None)
+        doc.add_paragraph(FOOTER)
+    else:
+        tpl = lt.get(row["template_id"])
+        if tpl is None:
+            raise ValueError("unknown template")
+        plan = _Plan(row, tpl)
+        doc = Document()
+        {"bda": _bda, "gradual_release": _gradual, "simple": _simple}[tpl.export](doc, plan)
+        _header(doc)
+        _footer(doc)
+    _adaptations_and_sources(doc, row["content"])
     buf = io.BytesIO()
     doc.save(buf)
     return buf.getvalue()
