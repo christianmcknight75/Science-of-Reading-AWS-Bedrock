@@ -13,7 +13,8 @@ class Settings(BaseSettings):
     db_name: str = "sor"
     db_user: str = ""
     db_password: str = ""
-    # "cognito" (default, fails closed) or "dev" (local only: everyone is an admin)
+    # "cognito" (default, fails closed), "local" (the app's own sign-in; used on AWS) or "dev"
+    # (local only: everyone is an admin)
     auth_mode: str = "cognito"
     cognito_region: str = "us-east-1"
     cognito_user_pool_id: str = ""
@@ -21,13 +22,22 @@ class Settings(BaseSettings):
     admin_group: str = "admin"
     snapshot_dir: str = "data/local/license_snapshots"
 
-    # Accounts. auth_mode: "cognito" (default, fails closed), "local" (local dev issuer + real
-    # users table, for development and tests) or "dev" (no auth at all: everyone is an admin).
-    # Phase 5 changes only the issuer, client id and JWKS URL to Cognito's.
+    # Accounts. auth_mode "local" = the app's own issuer + the real users table (development, tests
+    # and the AWS deployment, where the key comes from Secrets Manager). "cognito" is kept (fails
+    # closed) but nothing depends on it. "dev" = no auth at all: everyone is an admin.
     auth_issuer: str = ""  # empty: Cognito's URL for the pool; in local mode the dev issuer
     auth_jwks_url: str = ""  # empty: <issuer>/.well-known/jwks.json
     auth_token_minutes: int = 60
-    dev_issuer_key_path: str = "data/local/dev_issuer_key.pem"
+    dev_issuer_key_path: str = "data/local/dev_issuer_key.pem"  # local development only
+    # Sign-in token signing key. On AWS it comes from Secrets Manager (a PEM RSA private key).
+    # AUTH_REQUIRE_MANAGED_KEY=true makes the API refuse to start without it: no file key, no
+    # generated key, and no "dev" auth mode.
+    auth_signing_key_secret_id: str = ""
+    auth_require_managed_key: bool = False
+    aws_region: str = "us-east-1"
+    # Trusted proxies that append to X-Forwarded-For after the real client (CloudFront VPC origin +
+    # ALB = 1). 0 = use the socket address (local development).
+    trusted_proxy_hops: int = 0
     sign_in_max_failures: int = 5
     sign_in_window_minutes: int = 15
     request_access_per_hour: int = 3

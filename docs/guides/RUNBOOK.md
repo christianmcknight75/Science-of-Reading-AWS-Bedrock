@@ -36,6 +36,7 @@ Pass `-c api_desired_count=1` every time (the default is 0). Caps: `-c daily_mod
 
 1. Create the private S3 bucket `sor-cdk-assets-328238828710-us-east-1` (block public access, AES-256, TLS only).
 2. `cdk deploy ... -c api_desired_count=0` (the ECR repo is empty, so no task yet). Save outputs with `--outputs-file`.
+   Then create the sign-in signing key: `scripts/signing-key.sh create` (see "Sign-in key"). The API will not start without it.
 3. Build and push the image (linux/amd64):
    ```bash
    REPO=<ApiRepoUri output>
@@ -50,14 +51,13 @@ Pass `-c api_desired_count=1` every time (the default is 0). Caps: `-c daily_mod
    scripts/ecs-task.sh library-import                 # licensed text: private bucket only, never git or the image
    ```
 5. Deploy again with `-c api_desired_count=1`.
-6. Create the admin: a Cognito user in the `admin` group plus the app-side row (see "Add an admin account").
+6. Create the admin and give them a temporary password (see "Add an admin account").
 7. GitHub → Settings → Secrets and variables → Actions:
 
    | Secret | Source |
    |---|---|
    | `AWS_DEPLOY_ROLE_ARN` | the GitHub OIDC role (see below) |
    | `API_URL` | the `WebUrl` output (one origin serves web and API) |
-   | `COGNITO_USER_POOL_ID`, `COGNITO_CLIENT_ID` | outputs `UserPoolId`, `UserPoolClientId` |
    | `WEB_BUCKET_NAME`, `CF_DISTRIBUTION_ID` | outputs `WebBucketName`, `CloudFrontDistributionId` |
    | `ECS_CLUSTER`, `ECS_SERVICE`, `MIGRATE_TASK_DEF`, `TASK_SUBNET`, `TASK_SG` | outputs `ClusterName`, `ApiServiceName`, `MigrateTaskDefinition`, `TaskSubnetId`, `TaskSecurityGroupId` |
 
@@ -75,23 +75,43 @@ Permissions: ECR pull+push on `sor-api`; read/write on the web bucket; `cloudfro
 
 ## Add an admin account
 
-Sign-in is Cognito. An admin is a Cognito user in group `admin` **and** a row in the app's `users` table.
+Sign-in is the app's own (ADR 0009); there is nothing to create in AWS. An admin is a row in the `users` table.
 
 ```bash
-POOL=<UserPoolId>; EMAIL=person@example.org
-aws cognito-idp admin-create-user --user-pool-id $POOL --username $EMAIL --message-action SUPPRESS \
-  --user-attributes Name=email,Value=$EMAIL Name=email_verified,Value=true --profile sor-admin
-aws cognito-idp admin-set-user-password --user-pool-id $POOL --username $EMAIL --password '<generated>' --permanent --profile sor-admin
-aws cognito-idp admin-add-user-to-group --user-pool-id $POOL --username $EMAIL --group-name admin --profile sor-admin
-SUB=$(aws cognito-idp admin-get-user --user-pool-id $POOL --username $EMAIL --profile sor-admin \
-  --query "UserAttributes[?Name=='sub'].Value" --output text)
-scripts/ecs-task.sh create-admin --email $EMAIL --name "Full Name" --district "District" --cognito-sub $SUB
+scripts/ecs-task.sh create-admin --email person@example.org --name "Full Name" --district "District"
+# then give them a temporary password (next section)
 ```
 
-Generate the password locally, keep it in an ignored file (`data/local/launch/`), and change it after the first sign-in.
-Teachers are added from the admin panel (`/admin/accounts`).
+Teachers are added from the admin panel (`/admin`, "Access requests": approve a request and send the invite code).
 
----
+## Set or reset a password
+
+Use this for a first password or when someone is locked out. The person must choose their own at the next sign-in.
+
+```bash
+# 1. generate a password and keep it in an ignored file (data/local/launch/ is gitignored)
+python3 -c "import secrets,string;a=string.ascii_letters+string.digits;print(''.join(secrets.choice(a) for _ in range(20))+'-9aA')" > data/local/launch/ADMIN_PASSWORD.txt
+# 2. hash it here, so only the hash travels (never the password itself)
+H=$(cd api && uv run python -c "from pathlib import Path; from app.accounts import hash_password; print(hash_password(Path('../data/local/launch/ADMIN_PASSWORD.txt').read_text().strip()))")
+# 3. set it in the live database (forces a change at next sign-in)
+scripts/ecs-task.sh run python -m app.ops set-password --email person@example.org --password-hash "$H"
+```
+
+Give the password to the person over a channel you trust. Their sign-in attempts are limited: five wrong tries lock the email and
+address for 15 minutes (restart the API task to clear it: `aws ecs update-service --cluster sor --service sor-api --force-new-deployment`).
+
+## Sign-in key
+
+Tokens are signed with an RSA key in Secrets Manager (`sor/auth-signing-key`). The API reads it when it starts and **refuses to start
+without it** (`AUTH_REQUIRE_MANAGED_KEY`); there is no fallback key.
+
+```bash
+scripts/signing-key.sh create   # first time (the key goes from openssl into Secrets Manager; never to disk)
+scripts/signing-key.sh rotate   # new key: everyone is signed out
+aws ecs update-service --cluster sor --service sor-api --force-new-deployment --profile sor-admin   # after a rotate
+```
+
+If the API does not start, look at `aws logs tail /sor/api --profile sor-dev`: the message names the secret and the exception type, never the key.
 
 ## Run a one-off command in the live environment
 
@@ -138,7 +158,7 @@ cd infra && npx aws-cdk@2 destroy --profile sor-admin
 ```
 
 Removes compute, network, load balancer, CloudFront and endpoints. **Retained** (RemovalPolicy.RETAIN): RDS, KMS keys,
-Cognito pool, ECR repo, web bucket, log groups. Export the library first (`make library-export`) and delete the retained
+(unused) Cognito pool, ECR repo, web bucket, log groups. Export the library first (`make library-export`) and delete the retained
 resources by hand only when you are sure.
 
 ## If the sandbox is wiped

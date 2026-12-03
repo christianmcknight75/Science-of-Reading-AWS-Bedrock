@@ -48,7 +48,7 @@ It is a government proof of concept. Quality bar: accurate, accessible, secure, 
 | Embeddings | Local `BAAI/bge-small-en-v1.5` (384 dims) via fastembed; no Bedrock embedding model is approved (ADR 0004). Model and dimensions come from `config/models.yaml`. Switching means a migration and re-embedding. |
 | Database | Amazon RDS PostgreSQL (db.t4g.micro, 20 GB gp3, single-AZ for PoC) + pgvector + tsvector hybrid search |
 | Network | Fargate tasks in private subnets → RDS in isolated subnets. Reach Bedrock/Secrets Manager through **VPC interface endpoints**, not a NAT Gateway. |
-| Auth | Amazon Cognito user pool, invite-only, MFA available |
+| Auth | The app's own sign-in: invite-only accounts, scrypt passwords, lockout, RS256 tokens signed with a key held in Secrets Manager (ADR 0009). A Cognito user pool exists in the stack but is unused. |
 | Safety | Bedrock Guardrails (PII + denied topics) + Microsoft Presidio pre-filter |
 | Secrets | AWS Secrets Manager; KMS encryption at rest everywhere |
 | IaC | AWS CDK (TypeScript or Python — pick one and stay with it). Everything is in code so `cdk destroy` removes it all. |

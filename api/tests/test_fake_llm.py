@@ -83,6 +83,12 @@ def test_the_fake_model_is_refused_with_cognito_auth(monkeypatch: pytest.MonkeyP
     assert c.get("/api/training/topics").status_code == 503  # not signed in either way
 
 
+def test_the_fake_model_is_refused_on_a_deployed_stack_with_local_auth() -> None:
+    s = Settings(auth_mode="local", auth_require_managed_key=True, qa_enabled=True, llm_mode="fake")
+    with pytest.raises(Exception, match="local development only|503"):
+        qa.get_llm(s)
+
+
 def test_no_quotable_passage_means_not_answerable() -> None:
     from app.llm import ToolSpec
 

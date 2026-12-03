@@ -113,6 +113,7 @@ const toMe = (u: MockUser): Me => ({
   district: u.district,
   role: u.role,
   status: u.status,
+  must_change_password: u.must_change_password ?? false,
 });
 
 export async function signIn(email: string, password: string): Promise<SignInResult> {
@@ -142,6 +143,21 @@ export async function updateMyProfile(b: { name: string; district: string }): Pr
   u.district = b.district.trim();
   write(USERS, all);
   return toMe(u);
+}
+export async function changePassword(current: string, next: string): Promise<SignInResult> {
+  await delay();
+  const t = getToken();
+  const all = users();
+  const u = all.find((x) => `mock.${x.user_id}` === t);
+  if (!u) throw new ApiError("Please sign in.", 401);
+  if (u.password !== current) throw new ApiError("Your current password is not right.", 400);
+  if (next.length < 12) throw new ApiError("Choose a password with at least 12 characters.", 422);
+  if (next === current)
+    throw new ApiError("Please choose a password you have not used just now.", 422);
+  u.password = next;
+  u.must_change_password = false;
+  write(USERS, all);
+  return signIn(u.email, next);
 }
 export async function signOutApi(): Promise<void> {
   clearToken();

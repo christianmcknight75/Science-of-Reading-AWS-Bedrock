@@ -1,5 +1,7 @@
 """Reading Helper API."""
 
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from typing import Any
 
 import psycopg
@@ -14,6 +16,7 @@ from .accounts import router as accounts_router
 from .activities import router as activities_router
 from .activity import router as activity_router
 from .admin import router as admin_router
+from .auth import validate_startup
 from .behaviors import router as behaviors_router
 from .check_mine import router as check_mine_router
 from .config import get_settings
@@ -28,7 +31,15 @@ from .qa import router as qa_router
 from .school_templates import router as templates_router
 from .speech import router as speech_router
 
-app = FastAPI(title="Reading Helper API", version="0.1.0")
+
+@asynccontextmanager
+async def _lifespan(_app: FastAPI) -> AsyncIterator[None]:
+    # On AWS this refuses to start without the sign-in key from Secrets Manager (no dev fallback).
+    validate_startup(get_settings())
+    yield
+
+
+app = FastAPI(title="Reading Helper API", version="0.1.0", lifespan=_lifespan)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[o.strip() for o in get_settings().cors_origins.split(",") if o.strip()],
