@@ -6,7 +6,7 @@ import { CurrentClassProvider } from "./lib/currentClass";
 import ChangePassword from "./screens/auth/ChangePassword";
 import SignIn from "./screens/auth/SignIn";
 import RequestAccess from "./screens/auth/RequestAccess";
-import { AcceptInvite, ForgotPassword, ForgotSent, RequestReceived } from "./screens/auth/Simple";
+import { AcceptInvite, ForgotPassword, RequestReceived } from "./screens/auth/Simple";
 import { flags } from "./app/flags";
 import { Shell, TopBar } from "./app/Shell";
 import { href, Link, match, PageTitle, useLocation } from "./app/router";
@@ -128,7 +128,6 @@ const PUBLIC: Record<string, () => ReactNode> = {
   "/request-access": () => <RequestAccess />,
   "/request-received": () => <RequestReceived />,
   "/forgot-password": () => <ForgotPassword />,
-  "/forgot-sent": () => <ForgotSent />,
   "/accept-invite": () => <AcceptInvite />,
 };
 

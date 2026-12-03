@@ -11,16 +11,22 @@ typed (plus the official wording once the standards file is loaded).
 
 from __future__ import annotations
 
+import asyncio
 import json
+import logging
 import re
-from collections.abc import Sequence
+from collections.abc import AsyncIterator, Sequence
 from dataclasses import dataclass
 from datetime import date
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
 import psycopg
-from fastapi import APIRouter, HTTPException, Response
+from fastapi import APIRouter, Depends, HTTPException, Response
+from fastapi.responses import StreamingResponse
+from psycopg.rows import dict_row
 from pydantic import BaseModel, Field
+
+log = logging.getLogger(__name__)
 
 from . import features as f
 from . import lesson_templates as lt
@@ -43,10 +49,14 @@ from .groups import (
 from .plan_check import CheckResult, check_plan
 from .plan_export import DOCX_TYPE, build_docx
 from .privacy import clean_list, clean_text
-from .qa import guard
+from .auth import require_user
+from .embedding import QueryEmbedder
+from .qa import ConnFactory, LLMFactory, guard, get_embedder, get_redact, stream_conn_factory, stream_llm_factory
+from .redact import Redactor
 from .router import route
 from .schemas import DISCLAIMER, ResearchClaim, SourceOut
 from .school_templates import Section as TeacherSection
+from .style import style_of
 from .template_mapper import map_headings, pick_base
 
 router = APIRouter(prefix="/api")
@@ -723,6 +733,76 @@ def draft(req: PlanRequest, user: User, s: Cfg, conn: Conn, engine: Eng) -> Less
         return draft_plan(engine, user, req)
     except (f.BadInput, f.FeatureUnavailable) as exc:
         raise _fail(exc) from exc
+
+
+@router.post("/lesson-plans/draft-stream")
+async def draft_stream(
+    req: PlanRequest,
+    user: Annotated[str, Depends(require_user)],
+    s: Cfg,
+    embedder: Annotated[QueryEmbedder, Depends(get_embedder)],
+    redactor: Annotated[Redactor, Depends(get_redact)],
+    open_conn: Annotated[ConnFactory, Depends(stream_conn_factory)],
+    make_llm: Annotated[LLMFactory, Depends(stream_llm_factory)],
+) -> StreamingResponse:
+    """Server-sent events stream: progress events then the final lesson plan.
+
+    Progress events: {"type": "progress", "stage": "...", "message": "..."}
+    Result:          {"type": "result",   "result": <LessonPlan as dict>}
+    Error:           {"type": "error",    "message": "...", "status": <int>}
+    """
+    guard(user, s)
+
+    q: asyncio.Queue[dict[str, Any]] = asyncio.Queue()
+    loop = asyncio.get_running_loop()
+
+    def _progress(stage: str, message: str) -> None:
+        loop.call_soon_threadsafe(q.put_nowait, {"type": "progress", "stage": stage, "message": message})
+
+    def _run() -> None:
+        try:
+            with open_conn(s) as tc:
+                llm = make_llm(s, tc)
+                engine = Engine(tc, llm, embedder, redactor, s, style=style_of(tc, user))
+                _progress("search", "Looking up research on this skill…")
+                plan = draft_plan(engine, user, req)
+                tc.commit()
+                _progress("done", "Plan ready.")
+                loop.call_soon_threadsafe(q.put_nowait, {"type": "result", "result": plan.model_dump()})
+        except (f.BadInput, f.FeatureUnavailable) as exc:
+            loop.call_soon_threadsafe(q.put_nowait, {"type": "error", "message": str(exc), "status": 422 if isinstance(exc, f.BadInput) else 503})
+        except HTTPException as err:
+            loop.call_soon_threadsafe(q.put_nowait, {"type": "error", "message": str(err.detail), "status": err.status_code})
+        except Exception:
+            log.exception("draft-stream error")
+            loop.call_soon_threadsafe(q.put_nowait, {"type": "error", "message": "Building the plan took too long. Please try again.", "status": 503})
+
+    async def _generate() -> AsyncIterator[str]:
+        task = asyncio.create_task(asyncio.to_thread(_run))
+        while True:
+            try:
+                event = await asyncio.wait_for(q.get(), timeout=120.0)
+            except TimeoutError:
+                yield 'data: {"type":"error","message":"Building the plan took too long. Please try again.","status":504}\n\n'
+                task.cancel()
+                return
+            yield f"data: {json.dumps(event)}\n\n"
+            if event.get("type") in ("result", "error"):
+                break
+        try:
+            await task
+        except Exception as exc:  # noqa: BLE001
+            log.debug("draft-stream task cleanup: %s", exc)
+
+    return StreamingResponse(
+        _generate(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "X-Accel-Buffering": "no",
+            "Connection": "keep-alive",
+        },
+    )
 
 
 @router.get("/lesson-plans", response_model=list[PlanSummary])

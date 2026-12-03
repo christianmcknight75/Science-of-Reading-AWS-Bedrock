@@ -105,7 +105,11 @@ NOUNS = {"question": "questions asked", "plan": "lesson plans made", "activity":
 
 
 def _kind(rows: list[dict[str, Any]], prev_total: int, first: date, kind: str) -> KindSummary:
-    mine = [r for r in rows if r["kind"] == kind]
+    all_mine = [r for r in rows if r["kind"] == kind]
+    # Plans: count only saved drafts, not "check what I wrote" checks
+    mine = (
+        [r for r in all_mine if r["how"] == "drafted"] if kind == "plan" else all_mine
+    )
     days = [r["created_at"].date() for r in mine]
     weeks = _weeks(first, days)
     note = ""
@@ -113,8 +117,9 @@ def _kind(rows: list[dict[str, Any]], prev_total: int, first: date, kind: str) -
         best = max(weeks, key=lambda w: w.count)
         note = f"Your busiest week was {best.label}."
     elif kind == "plan" and mine:
-        checked = sum(1 for r in mine if r["how"] == "checked")
-        note = f"{checked} of the {len(mine)} were checked rather than drafted from scratch."
+        checked = sum(1 for r in all_mine if r["how"] == "checked")
+        if checked:
+            note = f"You also used 'Check what I wrote' {checked} {'time' if checked == 1 else 'times'} this month."
     elif kind == "activity" and mine:
         used = sum(1 for r in mine if r["how"] == "presented")
         note = f"{used} of the {len(mine)} were put on the class board."
@@ -146,7 +151,9 @@ def build(
     before = Counter(r["kind"] for r in rows if r["created_at"] < cut)
     topics = Counter(t for r in this if r["kind"] == "question" for t in r["topics"])
     standards = Counter(
-        r["standard_code"] for r in this if r["kind"] == "plan" and r["standard_code"]
+        r["standard_code"]
+        for r in this
+        if r["kind"] == "plan" and r["how"] == "drafted" and r["standard_code"]
     )
     seen_areas = {a for r in this for a in r["areas"]}
     q_total = sum(1 for r in this if r["kind"] == "question")

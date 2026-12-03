@@ -89,7 +89,8 @@ export default function Groups() {
                         {g.working_on.map((k) => (
                           <li
                             key={k}
-                            className="rounded-full bg-tint-2 px-2.5 py-1 text-sm font-semibold text-info"
+                            className="max-w-[18ch] truncate rounded-full bg-tint-2 px-2.5 py-1 text-sm font-semibold text-info"
+                            title={name(g.grade, k)}
                           >
                             {name(g.grade, k)}
                           </li>

@@ -137,7 +137,47 @@ def ground(
     )
     meta["verifier"] = result.summary()
     meta["tokens"] += result.input_tokens + result.output_tokens
-    if not result.ok:
+    if not result.ok and result.quote_mismatches > 0 and result.fabricated_citations == 0:
+        retry_instructions = (
+            f"{instructions}\n\nIMPORTANT: Every quote in `claims` must be a short, verbatim "
+            "sequence of words taken word-for-word from one of the passages above. Do not "
+            "paraphrase. If you are unsure, use 3 to 5 consecutive words exactly as they appear."
+        )
+        try:
+            out2 = engine.llm.converse(
+                model_id=modelconfig.model_id("generation"),
+                system=system_with_style(
+                    f"{SYSTEM}\n\n{retry_instructions}\n{_CLAIM_RULES}", engine.style
+                ),
+                user=build_answer_prompt(query, found, grade),
+                max_tokens=max_tokens or s.max_output_tokens,
+                tool=tool,
+            )
+        except LLMError:
+            return None
+        meta["tokens"] += out2.input_tokens + out2.output_tokens
+        data2 = out2.tool_input or {}
+        draft2 = parse_draft(
+            {"answerable": data2.get("answerable"), "claims": data2.get("claims", [])}
+        )
+        if draft2 and draft2.answerable and draft2.claims:
+            result2 = verify(
+                draft2.claims,
+                retrieved,
+                llm=engine.llm,
+                model_id=modelconfig.model_id("claim_check"),
+                max_tokens=s.claim_check_max_tokens,
+            )
+            meta["verifier_retry"] = result2.summary()
+            meta["tokens"] += result2.input_tokens + result2.output_tokens
+            if result2.ok:
+                result = result2
+                data = data2
+            else:
+                return None
+        else:
+            return None
+    elif not result.ok:
         return None
     cited = cite(result.kept, retrieved, result.contradicted_passage_ids)
     idea = data.get("idea")
@@ -398,6 +438,7 @@ class WordCheckOut(BaseModel):
 
 class Story(BaseModel):
     title: str
+    story_text: str
     words: list[str]
     checks: list[WordCheckOut]
     all_decodable: bool
@@ -413,10 +454,16 @@ class Story(BaseModel):
 
 
 STORY_SYSTEM = (
-    "You write very short decodable stories for K-3 beginning readers. Use ONLY words that can be "
-    "sounded out with the allowed sounds, plus the allowed heart words. Short simple sentences, "
-    "no names of real children or places, 20 to 50 words. Return the story by calling "
-    "submit_story."
+    "You write very short decodable stories for K-3 beginning readers. "
+    "CRITICAL RULES:\n"
+    "1. Use ONLY words whose every phoneme maps to an allowed sound. "
+    "   If 'sh' is NOT in the allowed list you MUST NOT use 'sh' words like fish, dish, ship, shop. "
+    "   If 'th' is NOT in the allowed list you MUST NOT use 'th' words like the, this, that. "
+    "2. Heart words: use ONLY the heart words listed. All other words must be fully decodable "
+    "   from the allowed sounds.\n"
+    "3. 20 to 50 words. Short, complete sentences with normal punctuation (periods, commas, "
+    "   exclamation marks). No proper nouns (no real children's or place names).\n"
+    "4. Return the story by calling submit_story with 'title' and 'text'."
 )
 STORY_TOOL = ToolSpec(
     "submit_story",
@@ -462,7 +509,7 @@ def make_story(engine: Engine, req: StoryRequest) -> Story:
             "I could not back this story with research right now. Please try again."
         )
 
-    best: tuple[str, list[str], list[WordCheck]] | None = None
+    best: tuple[str, str, list[str], list[WordCheck]] | None = None
     bad: list[str] = []
     for attempt in range(1 + STORY_REPAIRS):
         meta["attempts"] = attempt + 1
@@ -487,14 +534,15 @@ def make_story(engine: Engine, req: StoryRequest) -> Story:
             break
         meta["tokens"] = meta.get("tokens", 0) + out.input_tokens + out.output_tokens
         data = out.tool_input or {}
-        words = _STORY_TOKEN.findall(_text(data.get("text"), 600))[:MAX_STORY_WORDS]
+        raw_text = _text(data.get("text"), 600)
+        words = _STORY_TOKEN.findall(raw_text)[:MAX_STORY_WORDS]
         if not words:
             continue
         checks = checker.check_text(words)
         title = _text(data.get("title"), 60)
         flagged_now = [c.word for c in checks if not c.allowed]
-        if best is None or len(flagged_now) < sum(1 for c in best[2] if not c.allowed):
-            best = (title, words, checks)
+        if best is None or len(flagged_now) < sum(1 for c in best[3] if not c.allowed):
+            best = (title, raw_text, words, checks)
         if not flagged_now:
             break
         bad = sorted({w.lower() for w in flagged_now})
@@ -502,7 +550,7 @@ def make_story(engine: Engine, req: StoryRequest) -> Story:
         _finish(engine, "story", query, g.ids, "no story", "No research found", started, meta)
         raise FeatureUnavailable("I could not write a story right now. Please try again.")
 
-    title, words, checks = best
+    title, story_text, words, checks = best
     if not title or not all(c.allowed for c in checker.check_text(_STORY_TOKEN.findall(title))):
         title = "Story for " + ", ".join(
             req.sounds[:4]
@@ -521,6 +569,7 @@ def make_story(engine: Engine, req: StoryRequest) -> Story:
     )
     return Story(
         title=title,
+        story_text=story_text,
         words=words,
         checks=[word_check_out(c) for c in checks],
         all_decodable=not flagged,

@@ -165,7 +165,7 @@ function Picker() {
             placeholder="Or write your own question…"
           />
         </div>
-        <p className="mt-3 text-sm text-ink-soft">
+        <p aria-hidden="true" className="mt-3 text-sm text-ink-soft">
           Please don’t type student names. Describe what you see.
         </p>
       </div>

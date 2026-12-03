@@ -28,7 +28,35 @@ _SCHOOL = re.compile(
 _LONG_NUMBER = re.compile(r"\b\d{6,}\b")  # student / phone / ID numbers
 # Everyday school acronyms the spaCy model tags as organisations. They carry no personal data and
 # the router needs to see them ("write an IEP goal").
-_SCHOOL_TERMS = {"IEP", "IEPS", "RTI", "MTSS", "ELL", "ELLS", "EL", "ESL", "SPED", "PBIS", "SLP"}
+_SCHOOL_TERMS = {
+    "IEP", "IEPS", "RTI", "MTSS", "ELL", "ELLS", "EL", "ESL", "SPED", "PBIS", "SLP",
+    # Phonics / reading curriculum vocabulary that en_core_web_sm tags as organisations
+    "CVC", "CVCE", "CVC-E", "CCVC", "CVCC",
+    "RF", "RI", "RL", "W", "SL", "L",          # ELA standard domain codes
+    "BDA", "GRR", "DRTA", "SOR",
+    # Common class-naming and lesson-plan words the small spaCy model misclassifies
+    "HOMEROOM",
+    "STUDENTS", "STUDENT",
+    "OBJECTIVE", "OBJECTIVES",
+    "STANDARD", "STANDARDS",
+    "WARM", "WARM-UP",
+    "STRATEGY", "STRATEGIES",
+    "DECODABLE", "HFW", "DOLCH", "FCRR", "NRP", "NGA", "CCSSO",
+}
+
+
+_GRADE_LABEL = re.compile(r"\b(grade|tier|room|level|group|class)\s*[k0-9]+\b", re.I)
+
+
+def _is_school_span(span: str) -> bool:
+    """True when a Presidio hit should be suppressed: it is a known classroom term or label."""
+    s = span.strip()
+    if s.upper() in _SCHOOL_TERMS:
+        return True
+    if _GRADE_LABEL.search(s):
+        return True
+    tokens = re.split(r"\W+", s)
+    return any(tok.upper() in _SCHOOL_TERMS for tok in tokens if tok)
 
 
 class Redactor(Protocol):
@@ -52,7 +80,7 @@ class PresidioRedactor:
         hits = [
             h
             for h in self._analyzer.analyze(text=text, language="en", entities=ENTITIES)
-            if text[h.start : h.end].strip().upper() not in _SCHOOL_TERMS
+            if not _is_school_span(text[h.start : h.end])
         ]
         spans = sorted(((h.start, h.end, h.entity_type) for h in hits), key=lambda s: s[0])
         out: list[str] = []

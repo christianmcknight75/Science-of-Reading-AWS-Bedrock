@@ -99,6 +99,7 @@ export interface DecodableCheckRequest {
 }
 export interface Story extends Marked, Meta {
   title: string;
+  story_text?: string; // original text with punctuation preserved
   words: string[]; // in reading order
   checks: WordCheck[]; // same length and order as words: the server's marks
   all_decodable: boolean;

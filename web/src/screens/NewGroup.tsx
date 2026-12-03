@@ -18,6 +18,7 @@ import { Field, describedBy, inputClass } from "../components/Field";
 import { BackLink, Button, Card, ErrorMessage } from "../components/ui";
 import { apiMessage } from "../lib/apiMessage";
 import { groupsChanged, useGroupList } from "../lib/useGroupList";
+import { useOnboarding } from "../lib/useOnboarding";
 import { gradeLabel } from "../lib/useTopics";
 import { COMMON_SUPPORTS, readersText, supportText } from "../lib/supports";
 
@@ -26,6 +27,7 @@ const GRADES: Grade[] = ["K", "1", "2", "3"];
 /** New class, or (with an id) edit one. A group is a set of kids and never holds a child's details. */
 export default function NewGroup({ id }: { id?: number }) {
   const { groups } = useGroupList();
+  const { onboarding } = useOnboarding();
   const [name, setName] = useState("");
   const [grade, setGrade] = useState<Grade>("2");
   const [chosen, setChosen] = useState<Color | null>(null);
@@ -41,6 +43,12 @@ export default function NewGroup({ id }: { id?: number }) {
   const [custom, setCustom] = useState("");
   const [loaded, setLoaded] = useState(!id);
   const nameRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (!id && onboarding?.grades?.length) {
+      setGrade(onboarding.grades[0] as Grade);
+    }
+  }, [id, onboarding]);
 
   useEffect(() => {
     if (!id) return;

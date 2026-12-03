@@ -12,6 +12,8 @@ from fastapi.responses import JSONResponse
 from psycopg.rows import dict_row
 
 from . import modelconfig
+from .embedding import get_query_embedder
+from .redact import get_redactor
 from .accounts import router as accounts_router
 from .activities import router as activities_router
 from .activity import router as activity_router
@@ -36,6 +38,9 @@ from .speech import router as speech_router
 async def _lifespan(_app: FastAPI) -> AsyncIterator[None]:
     # On AWS this refuses to start without the sign-in key from Secrets Manager (no dev fallback).
     validate_startup(get_settings())
+    # Pre-load the embedding model and PII redactor so the first request is fast.
+    get_query_embedder()
+    get_redactor()
     yield
 
 

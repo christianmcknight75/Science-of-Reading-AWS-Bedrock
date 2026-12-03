@@ -42,7 +42,9 @@ _ROLE_CUES = {
     "standard": re.compile(r"\bstandards?\b|\b[A-Z]{1,3}\.\d\.\d", re.I),
     "model": re.compile(r"\b(model|i do|think[- ]aloud|demonstrate)", re.I),
     "guided": re.compile(r"\b(guided|we do|together)\b", re.I),
-    "independent": re.compile(r"\b(independent|you do|on their own|by themselves)\b", re.I),
+    "independent": re.compile(
+        r"\b(independent|you do|on their own|by themselves|partner|partners|pair|pairs)\b", re.I
+    ),
     "formative": re.compile(r"\b(formative|exit ticket|check for understanding|assess)", re.I),
 }
 
