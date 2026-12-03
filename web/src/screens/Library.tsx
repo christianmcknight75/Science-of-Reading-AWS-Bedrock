@@ -3,6 +3,7 @@ import { TopBar } from "../app/Shell";
 import { PageHero } from "../components/PageHero";
 import { Card } from "../components/ui";
 import { OFFER } from "../api";
+import { LibraryUpdated } from "../components/LibraryUpdated";
 
 // What the library covers, in plain words. Every answer cites the exact passage it came from.
 const AREAS: { title: string; blurb: string; ask: string }[] = [
@@ -44,6 +45,9 @@ export default function Library() {
       <TopBar />
       <PageHero title="Research library">
         <p className="max-w-2xl">{OFFER}</p>
+        <p className="text-sm">
+          <LibraryUpdated />
+        </p>
       </PageHero>
       <ul className="grid gap-[14px] sm:grid-cols-2 lg:grid-cols-3">
         {AREAS.map((a) => (

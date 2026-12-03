@@ -42,12 +42,11 @@ export async function expectNoHorizontalScroll(page: Page) {
   expect(over).toBeLessThanOrEqual(0);
 }
 
-/** Footer on every screen: the one disclaimer + the research library date. */
+/** Footer on every screen: the one disclaimer (the library date lives on the Research library page). */
 export async function expectFooter(page: Page) {
   await expect(page.getByTestId("disclaimer")).toContainText(
     "It doesn't evaluate teachers or students",
   );
-  await expect(page.getByText(/Research library updated/)).toBeVisible();
 }
 
 /** Mock accounts (src/api/mockAuth.ts): user 1 = demo teacher, user 2 = demo admin. */

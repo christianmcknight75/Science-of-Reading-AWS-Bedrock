@@ -18,10 +18,13 @@ for (const [name, hash] of [
   });
 }
 
-test("the footer shows the research library date, not a fixed content date", async ({ page }) => {
+test("the library date is on the Research library page, not in the footer", async ({ page }) => {
   await fast(page);
   await page.goto("/#/");
-  await expect(page.getByTestId("research-updated")).toContainText("Research library updated");
+  await expect(page.getByTestId("disclaimer")).toBeVisible();
+  await expect(page.getByText(/Library last updated|Research library updated/)).toHaveCount(0);
+  await page.goto("/#/library");
+  await expect(page.getByTestId("research-updated")).toContainText("Library last updated");
   await expect(page.getByText(/Content last updated/)).toHaveCount(0);
   await expect(page.getByText(DISCLAIMER)).toHaveCount(1);
 });

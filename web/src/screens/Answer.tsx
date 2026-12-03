@@ -14,6 +14,7 @@ import { AskForm } from "../components/AskForm";
 import { AskLink } from "../components/AskLink";
 import { EvidenceLabel } from "../components/EvidenceLabel";
 import { Icon } from "../components/Icon";
+import { LibraryUpdated } from "../components/LibraryUpdated";
 import { Mascot } from "../components/Mascot";
 import { PageHero } from "../components/PageHero";
 import { ReadAloud } from "../components/ReadAloud";
@@ -332,7 +333,8 @@ export function AnswerBody({ a, q }: { a: AskResult; q: string }) {
           <SourceList />
           <p className="rounded-card border border-dashed border-control p-4 text-sm text-muted">
             <strong className="text-ink">How we made this answer.</strong> Searched the approved
-            sources, {a.sources.length} matched. Every sentence is checked against a source.
+            sources, {a.sources.length} matched. Every sentence is checked against a source.{" "}
+            <LibraryUpdated />.
           </p>
           <details className="rounded-card bg-surface p-4 text-sm shadow-card">
             <summary className="inline-flex min-h-target cursor-pointer items-center font-semibold">

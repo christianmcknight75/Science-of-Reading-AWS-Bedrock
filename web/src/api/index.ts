@@ -113,7 +113,7 @@ export { clearToken, getToken, setToken } from "./session";
 /** The one disclaimer, shown the same way everywhere. Same wording as api/app/schemas.py DISCLAIMER. */
 export const DISCLAIMER = mock.MOCK_DISCLAIMER;
 export const OFFER = mock.MOCK_OFFER;
-/** Footer date: "Research library updated <date>". Real mode asks the API (newest approved source);
+/** Date shown as "Library last updated <date>" on the Research library page and in the answer note. Real mode asks the API (newest approved source);
  *  mock mode uses a fixed date. null hides the line. */
 export const getResearchUpdated: () => Promise<string | null> = IS_MOCK
   ? async () => mock.MOCK_CONTENT_DATE

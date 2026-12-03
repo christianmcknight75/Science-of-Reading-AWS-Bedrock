@@ -233,7 +233,7 @@ When the verifier drops claims because a quote-only passage was paraphrased, the
 
 ## Production polish (2026-12-01)
 
-- `GET /api/library/updated` (public, no token) -> `{research_updated: "YYYY-MM-DD" | null}`: approval date of the newest approved source. The footer shows "Research library updated <date>" and hides the line on `null`.
+- `GET /api/library/updated` (public, no token) -> `{research_updated: "YYYY-MM-DD" | null}`: approval date of the newest approved source. The web app shows it as "Library last updated <date>" on the Research library page and in the "How we made this answer" note on answer pages (hidden on `null`). It is no longer in the footer.
 - `PUT /api/auth/me/profile` (administrators only; 403 otherwise) `{name, district}` -> `Me`. Changes only the caller's own name and district.
 - `POST /api/speech` `{text (1-3000 chars), voice: "Ruth" | "Joanna" | "Matthew" (default Ruth)}` -> `audio/mpeg`. `422` text holds a name or is empty; `429` rate limit; `503` natural voice off, practice mode, Polly refused, or the daily character cap reached. On any non-200 the web app falls back to the browser voice. See ADR 0007.
 - `disclaimer` in every response is now: "Reading Helper gives research-based ideas. It doesn't evaluate teachers or students, and it never stores student names or work."
