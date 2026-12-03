@@ -156,18 +156,26 @@ def test_bad_requests(session: Session) -> None:  # noqa: F811
     assert c.post("/api/lesson-plans/draft", json=body(profiles=["gifted"])).status_code == 422
 
 
-def test_teacher_template_drafts_in_teacher_heading_order(session: Session) -> None:  # noqa: F811
-    """A plan built with teacher:N uses the teacher's headings in the teacher's order."""
+def test_teacher_template_drafts_and_exports_in_teacher_layout(session: Session) -> None:
+    """The stand-in model fills the teacher's structure and Word keeps the template layout."""
     use_llm(LocalFakeLLM())
     c = session.as_(A)
     # Upload a teacher template with gradual-release style headings
     import io
 
     from docx import Document
+    from docx.shared import Inches, Pt
 
     doc = Document()
     for heading in ["I Do", "We Do", "You Do", "Closing"]:
         doc.add_heading(heading, level=1)
+    doc.paragraphs[0].runs[0].font.size = Pt(24)
+    doc.sections[0].left_margin = Inches(1.4)
+    doc.sections[0].footer.paragraphs[0].text = "Review before classroom use"
+    table = doc.add_table(rows=1, cols=2)
+    table.style = "Table Grid"
+    table.cell(0, 0).text = "Time"
+    table.cell(0, 1).text = "Teaching steps"
     buf = io.BytesIO()
     doc.save(buf)
     buf.seek(0)
@@ -182,9 +190,12 @@ def test_teacher_template_drafts_in_teacher_heading_order(session: Session) -> N
         },
     )
     assert upload.status_code == 201, upload.text
+    assert upload.json()["file_stored"] is True
     tid = upload.json()["id"]
 
-    plan = c.post("/api/lesson-plans/draft", json=body(template_id=f"teacher:{tid}")).json()
+    draft = c.post("/api/lesson-plans/draft", json=body(template_id=f"teacher:{tid}"))
+    assert draft.status_code == 200, draft.text
+    plan = draft.json()
     assert plan["template_id"] == f"teacher:{tid}"
     assert plan["template_name"] == "my_plan"  # teacher template name, not built-in name
 
@@ -195,6 +206,26 @@ def test_teacher_template_drafts_in_teacher_heading_order(session: Session) -> N
     # Teacher heading "I Do" maps to the gradual-release i_do section
     i_do = next(s for s in plan["sections"] if s["heading"] == "I Do")
     assert i_do["section_id"] == "i_do"
+    assert i_do["text"]
+
+    path = f"/api/lesson-plans/{plan['id']}/export.docx"
+    response = c.get(path)
+    assert response.status_code == 200, response.text
+    exported = Document(io.BytesIO(response.content))
+    assert exported.paragraphs[0].text == "I Do"
+    assert exported.paragraphs[0].runs[0].font.size == Pt(24)
+    assert exported.paragraphs[1].text == i_do["text"]
+    assert exported.tables[0]._tbl.xml == table._tbl.xml
+    assert exported.sections[0].left_margin == Inches(1.4)
+    assert exported.sections[0].footer.paragraphs[0].text == "Review before classroom use"
+    assert session.as_(B).get(path).status_code == 404
+
+    # Deletion leaves the plan exportable, without access to the original.
+    c = session.as_(A)
+    assert c.delete(f"/api/templates/{tid}").status_code == 204
+    fallback = c.get(path)
+    assert fallback.status_code == 200
+    assert not Document(io.BytesIO(fallback.content)).tables
 
 
 def test_teacher_template_missing_or_wrong_owner_returns_422(session: Session) -> None:  # noqa: F811

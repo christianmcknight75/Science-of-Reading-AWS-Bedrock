@@ -44,10 +44,12 @@ from .plan_check import CheckResult, check_plan
 from .plan_export import DOCX_TYPE, build_docx
 from .privacy import clean_list, clean_text
 from .qa import guard
+from .redact import get_redactor
 from .router import route
 from .schemas import DISCLAIMER, ResearchClaim, SourceOut
 from .school_templates import Section as TeacherSection
 from .template_mapper import map_headings, pick_base
+from .template_privacy import reviewed_template
 
 router = APIRouter(prefix="/api")
 
@@ -821,8 +823,21 @@ def check(pid: int, user: User, conn: Conn) -> CheckResult:
 @router.get("/lesson-plans/{pid}/export.docx")
 def export_docx(pid: int, user: User, conn: Conn) -> Response:
     row = own_plan(conn, pid, user)
+    template_file = None
+    if row["template_id"].startswith("teacher:"):
+        tid = int(row["template_id"].split(":", 1)[1])
+        template = conn.execute(
+            "SELECT file FROM teacher_templates WHERE id = %s AND owner = %s AND file_stored",
+            (tid, user),
+        ).fetchone()
+        if template and template["file"]:
+            # Older uploads were checked only in the document body.
+            template_file = reviewed_template(bytes(template["file"]), get_redactor())
     return Response(
-        content=build_docx(row),
+        content=build_docx(row, template_file=template_file),
         media_type=DOCX_TYPE,
-        headers={"Content-Disposition": f'attachment; filename="lesson-plan-{pid}.docx"'},
+        headers={
+            "Content-Disposition": f'attachment; filename="lesson-plan-{pid}.docx"',
+            "Cache-Control": "private, no-store",
+        },
     )

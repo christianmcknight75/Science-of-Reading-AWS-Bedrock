@@ -54,7 +54,7 @@ export function SchoolTemplate({ onChange }: { onChange?: (t: T | null) => void 
               <span className="block font-semibold">{mine.name}.docx</span>
               <span className="block text-xs text-muted">
                 {mine.sections_found} sections found
-                {mine.file_stored ? "" : ", file not kept (it seems to hold a name)"}
+                {mine.file_stored ? "" : ", original file not kept"}
               </span>
             </span>
           </span>
