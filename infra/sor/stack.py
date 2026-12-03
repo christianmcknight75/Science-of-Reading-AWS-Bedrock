@@ -8,7 +8,7 @@ Topology
   Fargate task → RDS PostgreSQL 16 + pgvector      (isolated subnets, no internet route)
   Fargate task → Bedrock / Secrets Manager / Polly / ECR / Logs  via VPC interface endpoints
                  (no NAT Gateway; approved stack)
-  Cognito      ← browser + API                      (invite-only; MFA available)
+  Sign-in      the API's own (ADR 0009); token key in Secrets Manager. A Cognito pool exists but is unused.
 
 Why ECS Fargate + ALB (ADR 0008)
 --------------------------------
@@ -46,6 +46,7 @@ import aws_cdk.aws_secretsmanager as secretsmanager
 from constructs import Construct
 
 _ALERT_EMAIL = "viktoriia.lavrentiv@usm.edu"
+_SIGNING_KEY_SECRET = "sor/auth-signing-key"  # created by scripts/signing-key.sh, not by CDK
 # This repository issues "immutable" OIDC subjects (owner and repo ids, so a rename or a re-created repo
 # cannot reuse the trust). `gh api repos/<owner>/<repo>/actions/oidc/customization/sub` shows the prefix.
 _GITHUB_SUB_PREFIX = "repo:christianmcknight75@183379287/Science-of-Reading-AWS-Bedrock@1433847609"
@@ -211,9 +212,14 @@ class SorStack(cdk.Stack):
             actions=["s3:GetObject"],
             resources=[f"arn:aws:s3:::sor-cdk-assets-{self.account}-{self.region}/imports/*"],
         ))
-        task_role.add_to_policy(iam.PolicyStatement(
-            actions=["cognito-idp:AdminGetUser"], resources=["*"],
-        ))
+        # The key that signs sign-in tokens. Created out of band by scripts/signing-key.sh (a fresh RSA
+        # key is generated straight into Secrets Manager, never written to disk, git or the image).
+        # The API reads it at start and refuses to start without it (AUTH_REQUIRE_MANAGED_KEY).
+        signing_key_secret = secretsmanager.Secret.from_secret_name_v2(
+            self, "AuthSigningKey", _SIGNING_KEY_SECRET
+        )
+        signing_key_secret.grant_read(task_role)
+        secret_key.grant_decrypt(task_role)
 
         cluster = ecs.Cluster(self, "Cluster", cluster_name="sor", vpc=vpc)
         log_group = logs.LogGroup(
@@ -234,10 +240,14 @@ class SorStack(cdk.Stack):
 
         env = {
             "AWS_REGION": self.region,
-            "AUTH_MODE": "cognito",
-            "COGNITO_REGION": self.region,
-            "COGNITO_USER_POOL_ID": user_pool.user_pool_id,
-            "COGNITO_CLIENT_ID": user_pool_client.user_pool_client_id,
+            # The app's own sign-in (invite-only accounts, scrypt passwords, lockout). The Cognito pool
+            # below is created but unused; sign-in does not depend on it.
+            "AUTH_MODE": "local",
+            "AUTH_ISSUER": "reading-helper",
+            "AUTH_SIGNING_KEY_SECRET_ID": _SIGNING_KEY_SECRET,
+            "AUTH_REQUIRE_MANAGED_KEY": "true",  # no dev or generated key, ever, on AWS
+            # CloudFront's VPC origin and the ALB each append one address to X-Forwarded-For.
+            "TRUSTED_PROXY_HOPS": "1",
             "QA_ENABLED": "true",
             "LLM_MODE": "bedrock",
             "DAILY_MODEL_CALL_CAP": model_cap,
@@ -333,11 +343,11 @@ class SorStack(cdk.Stack):
                     override=True,
                 ),
                 content_security_policy=cloudfront.ResponseHeadersContentSecurityPolicy(
-                    # API is same-origin (/api/* behind CloudFront); Cognito is the only other host.
+                    # API is same-origin (/api/* behind CloudFront): no other hosts are needed.
                     content_security_policy=(
                         "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
-                        "img-src 'self' data:; font-src 'self'; media-src 'self' blob:; "
-                        f"connect-src 'self' https://cognito-idp.{self.region}.amazonaws.com; "
+                        "img-src 'self' data:; font-src 'self' data:; media-src 'self' blob:; "
+                        "connect-src 'self'; "
                         "frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
                     ),
                     override=True,

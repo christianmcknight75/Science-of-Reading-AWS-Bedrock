@@ -51,25 +51,36 @@ def jwks_url(s: Settings) -> str:
 
 # ------------------------------------------------------------------ local dev issuer
 class LocalIssuer:
-    """Signs tokens for local development. Never used with auth_mode cognito."""
+    """Signs the app's own sign-in tokens (auth_mode local). Never used with auth_mode cognito.
 
-    def __init__(self, key_path: Path) -> None:
-        if key_path.exists():
+    The key is a PEM (from Secrets Manager on AWS) or, for local development only, a key file that
+    is generated on first use.
+    """
+
+    def __init__(self, key_path: Path | None = None, *, pem: bytes | None = None) -> None:
+        if pem is not None:
+            loaded = serialization.load_pem_private_key(pem, password=None)
+            if not isinstance(loaded, rsa.RSAPrivateKey):
+                raise ValueError("sign-in key must be an RSA key")
+            self._key = loaded
+        elif key_path is not None and key_path.exists():
             loaded = serialization.load_pem_private_key(key_path.read_bytes(), password=None)
             if not isinstance(loaded, rsa.RSAPrivateKey):
                 raise ValueError("dev issuer key must be an RSA key")
             self._key = loaded
-        else:
+        elif key_path is not None:
             self._key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
             key_path.parent.mkdir(parents=True, exist_ok=True)
-            pem = self._key.private_bytes(
+            pem_out = self._key.private_bytes(
                 serialization.Encoding.PEM,
                 serialization.PrivateFormat.PKCS8,
                 serialization.NoEncryption(),
             )
             fd = os.open(key_path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
             with os.fdopen(fd, "wb") as f:
-                f.write(pem)
+                f.write(pem_out)
+        else:
+            raise ValueError("no sign-in key given")
         public = self._key.public_key()
         der = public.public_bytes(
             serialization.Encoding.DER, serialization.PublicFormat.SubjectPublicKeyInfo
@@ -90,13 +101,57 @@ class LocalIssuer:
         return self._public
 
 
+def _read_key_secret(secret_id: str, region: str) -> bytes:
+    """The PEM from Secrets Manager. Errors name the exception type only, never the secret."""
+    import boto3
+
+    try:
+        client = boto3.client("secretsmanager", region_name=region)
+        value = client.get_secret_value(SecretId=secret_id).get("SecretString")
+    except Exception as exc:  # noqa: BLE001
+        raise RuntimeError(
+            f"cannot read the sign-in key secret {secret_id!r} ({type(exc).__name__})"
+        ) from None
+    if not value:
+        raise RuntimeError(f"the sign-in key secret {secret_id!r} is empty")
+    return str(value).encode()
+
+
 @lru_cache
-def _local_issuer(path: str) -> LocalIssuer:
+def _local_issuer(secret_id: str, path: str, region: str, require_managed: bool) -> LocalIssuer:
+    if secret_id:
+        pem = _read_key_secret(secret_id, region)
+        try:
+            return LocalIssuer(pem=pem)
+        except ValueError:
+            raise RuntimeError(
+                f"the sign-in key secret {secret_id!r} is not an RSA private key in PEM form"
+            ) from None
+    if require_managed:
+        raise RuntimeError(
+            "AUTH_REQUIRE_MANAGED_KEY is on but AUTH_SIGNING_KEY_SECRET_ID is not set: "
+            "refusing to use a dev or generated sign-in key"
+        )
     return LocalIssuer(Path(path))
 
 
 def local_issuer(s: Settings) -> LocalIssuer:
-    return _local_issuer(s.dev_issuer_key_path)
+    return _local_issuer(
+        s.auth_signing_key_secret_id,
+        s.dev_issuer_key_path,
+        s.aws_region,
+        s.auth_require_managed_key,
+    )
+
+
+def validate_startup(s: Settings) -> None:
+    """Run when the API starts. On AWS (managed key required) anything unsafe stops the start."""
+    if s.auth_require_managed_key and s.auth_mode not in ("local", "cognito"):
+        raise RuntimeError(
+            f"AUTH_MODE={s.auth_mode!r} is not allowed when a managed key is required"
+        )
+    if s.auth_mode == "local":
+        local_issuer(s)  # load the key now: a missing or bad secret fails the start, not a sign-in
 
 
 @lru_cache
@@ -178,29 +233,35 @@ def _verify(request: Request, s: Settings) -> dict[str, Any]:
         raise HTTPException(401, "Please sign in again.") from exc
 
 
-def _check_active(claims: dict[str, Any], db: LazyDb, *, admin: bool = False) -> dict[str, Any]:
-    """The token is genuine; is the person still allowed in, and not signed out?"""
+PASSWORD_CHANGE_NEEDED = "Please choose a new password before you continue."  # noqa: S105
+
+
+def _check_active(
+    claims: dict[str, Any], db: LazyDb, *, admin: bool = False, allow_pending: bool = False
+) -> dict[str, Any]:
+    """The token is genuine; is the person still allowed in, and not signed out?
+    While a password change is pending only the endpoints that allow it (allow_pending) work."""
     conn = db.conn()
     jti = claims.get("jti")
     if jti and conn.execute("SELECT 1 FROM revoked_tokens WHERE jti = %s", (jti,)).fetchone():
         raise HTTPException(401, "You have signed out. Please sign in again.")
     sub = str(claims["sub"])
     row = conn.execute(
-        """SELECT user_id::text AS user_id, name, email, district, role, status FROM users
+        """SELECT user_id::text AS user_id, name, email, district, role, status,
+                  must_change_password FROM users
            WHERE user_id::text = %s OR cognito_sub = %s""",
         (sub, sub),
     ).fetchone()
     if not row or row["status"] != "active":
         raise HTTPException(403, "Your access is not active. Please contact your district lead.")
+    if row["must_change_password"] and not allow_pending:
+        raise HTTPException(403, PASSWORD_CHANGE_NEEDED)
     if admin and row["role"] != "admin":
         raise HTTPException(403, "Administrator access is needed for this.")
     return dict(row)
 
 
-def current_user(
-    request: Request, s: Annotated[Settings, Depends(get_settings)], db: Db
-) -> dict[str, Any]:
-    """The signed-in person (a dict with user_id, name, email, district, role, status)."""
+def _current(request: Request, s: Settings, db: LazyDb, *, allow_pending: bool) -> dict[str, Any]:
     if s.auth_mode == "dev":
         return {
             "user_id": "dev",
@@ -209,12 +270,28 @@ def current_user(
             "district": "local",
             "role": "admin",
             "status": "active",
+            "must_change_password": False,
             "jti": None,
             "exp": None,
         }
     claims = _verify(request, s)
-    user = _check_active(claims, db)
+    user = _check_active(claims, db, allow_pending=allow_pending)
     return {**user, "jti": claims.get("jti"), "exp": claims.get("exp")}
+
+
+def current_user(
+    request: Request, s: Annotated[Settings, Depends(get_settings)], db: Db
+) -> dict[str, Any]:
+    """The signed-in person (a dict with user_id, name, email, district, role, status).
+    Refused while the person still has to choose a new password."""
+    return _current(request, s, db, allow_pending=False)
+
+
+def current_user_pending_ok(
+    request: Request, s: Annotated[Settings, Depends(get_settings)], db: Db
+) -> dict[str, Any]:
+    """Same, but works while a password change is pending (/me, sign-out, change-password)."""
+    return _current(request, s, db, allow_pending=True)
 
 
 def require_user(request: Request, s: Annotated[Settings, Depends(get_settings)], db: Db) -> str:

@@ -21,7 +21,7 @@ Browser ─HTTPS─▶ CloudFront ─┬─ default ───────▶ S3 
 | Internal ALB | no public IP, reached only through the CloudFront VPC origin | 18 |
 | VPC interface endpoints | 6, one AZ each: Bedrock, Secrets Manager, ECR api + dkr, Logs, Polly | 44 |
 | RDS PostgreSQL 16 | db.t4g.micro, 20 GB gp3, single-AZ, KMS-encrypted, 7-day backups | 14 |
-| KMS, Secrets Manager, CloudFront, S3, ECR, Cognito, Logs, Budgets | | ~7 |
+| KMS, Secrets Manager, CloudFront, S3, ECR, Logs, Budgets (the Cognito pool is free and unused) | | ~7 |
 | **Infrastructure** | | **~$101** |
 | Bedrock + Polly (usage) | capped by `DAILY_MODEL_CALL_CAP` (500/day) and `DAILY_SPEECH_CHAR_CAP` | ~$84 at 200 questions/day |
 

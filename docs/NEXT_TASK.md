@@ -9,12 +9,13 @@ CloudFront → S3 (web) and → VPC origin → internal ALB → ECS Fargate (API
 2,077 passages from 25 approved sources are loaded. Bedrock (Sonnet 4.5 and Haiku 4.5) answers from the task role.
 Why this shape: `docs/decisions/adr/0008-ecs-fargate-us-east-1-cli-credentials.md`. Operations: `docs/guides/RUNBOOK.md`.
 
+## Sign in
+The app's own sign-in (ADR 0009). Your administrator account is `viktoriia.lavrentiv@usm.edu`; the temporary password is in
+`data/local/launch/ADMIN_PASSWORD.txt` and you must choose a new one at first sign-in. Reset: RUNBOOK, "Set or reset a password".
+
 ## Open items, most important first
-1. **Teacher sign-in is not wired to Cognito.** The web app signs in through the API's own `/api/auth/sign-in`
-   (local issuer, passwords in the `users` table). With `AUTH_MODE=cognito` that endpoint returns 404 and the web app has no
-   Cognito sign-in screen, so nobody can sign in through the browser yet. The admin exists in Cognito (group `admin`) and in
-   the `users` table, ready for whichever path is chosen. Also needed for Cognito mode: a `cognito-idp` VPC endpoint so the
-   API can fetch the token signing keys (about +$7/month).
+1. Password reset by email and MFA do not exist with this sign-in: an administrator sets a temporary password. Rate-limit counters
+   are per task (move them to the database before running more than one task).
 2. Standards: `api/seed/standards/ms_ccr_ela_k3.csv` has only a header row (OQ 3), so lesson-plan standard mapping has no data.
 3. SME review of Claude-drafted content (OQs 5, 21, 22, 23, 26, 27, 31, 38, 45, 46); voice input stays hidden (OQ 36).
 4. Answer latency: the first request after a task start took ~18 s (embedding model and PII filter load). Consider a warm-up call.

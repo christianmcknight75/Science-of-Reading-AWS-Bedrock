@@ -278,6 +278,10 @@ const keep = async (p: Promise<SignInResult>) => {
 };
 export const signIn = (email: string, password: string) =>
   keep(request<SignInResult>("POST", "/api/auth/sign-in", { email, password }));
+export const changePassword = (current_password: string, new_password: string) =>
+  keep(
+    request<SignInResult>("POST", "/api/auth/change-password", { current_password, new_password }),
+  );
 export const signOutApi = async () => {
   try {
     await request<void>("POST", "/api/auth/sign-out");

@@ -1,8 +1,9 @@
 """Closed-access accounts (docs/architecture/API_CONTRACT.md, "Accounts").
 
 Invite-only: nobody can sign up. A person asks for access, an admin approves it, and approval
-creates the user with a one-time invite code. Passwords are stored only as scrypt hashes. In
-Phase 5, Cognito replaces sign-in, accept-invite and sign-out; request/approve/deny/me stay.
+creates the user with a one-time invite code. Passwords are stored only as scrypt hashes. This is
+the production sign-in (the signing key comes from Secrets Manager on AWS). An administrator can set
+a temporary password (`python -m app.ops set-password`); the person must then choose their own.
 """
 
 from __future__ import annotations
@@ -10,6 +11,7 @@ from __future__ import annotations
 import base64
 import hashlib
 import hmac
+import ipaddress
 import re
 import secrets
 import time
@@ -23,7 +25,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, Field, field_validator
 
 from . import auth
-from .auth import current_user
+from .auth import current_user, current_user_pending_ok
 from .config import Settings, get_settings
 from .db import get_conn
 from .ratelimit import FailureLimiter, RateLimiter
@@ -103,9 +105,30 @@ def reset_limiters() -> None:
     _request_limiter.cache_clear()
 
 
+def client_ip(forwarded_for: str | None, peer: str | None, hops: int) -> str:
+    """The caller's address for rate limits. With `hops` trusted proxies (CloudFront VPC origin and
+    the ALB each add one entry on the right of X-Forwarded-For), the real client is the entry just
+    left of those; anything further left is client-supplied and ignored. Falls back to the socket
+    address when the header is missing, too short or not an IP."""
+    fallback = peer or "unknown"
+    if hops <= 0 or not forwarded_for:
+        return fallback
+    parts = [p.strip() for p in forwarded_for.split(",") if p.strip()]
+    if len(parts) < hops + 1:
+        return fallback
+    candidate = parts[-(hops + 1)]
+    try:
+        return str(ipaddress.ip_address(candidate))
+    except ValueError:
+        return fallback
+
+
 def _ip(request: Request) -> str:
-    # Behind App Runner this is the load balancer unless X-Forwarded-For is trusted (Phase 5).
-    return request.client.host if request.client else "unknown"
+    return client_ip(
+        request.headers.get("x-forwarded-for"),
+        request.client.host if request.client else None,
+        get_settings().trusted_proxy_hops,
+    )
 
 
 # ------------------------------------------------------------------ models
@@ -116,6 +139,7 @@ class Me(BaseModel):
     district: str
     role: Literal["teacher", "admin"]
     status: Literal["active", "disabled"]
+    must_change_password: bool = False
 
 
 class TokenOut(BaseModel):
@@ -200,11 +224,13 @@ class SignIn(BaseModel):
 
 
 def _me(row: dict[str, Any]) -> Me:
-    return Me.model_validate({k: str(row[k]) for k in Me.model_fields})
+    data: dict[str, Any] = {k: str(row[k]) for k in Me.model_fields if k != "must_change_password"}
+    data["must_change_password"] = bool(row.get("must_change_password", False))
+    return Me.model_validate(data)
 
 
 def _local_only(s: Settings) -> None:
-    """Sign-in, accept-invite and sign-out are the local dev issuer's. Cognito replaces them."""
+    """Sign-in, accept-invite, sign-out and change-password belong to the app's own issuer."""
     if s.auth_mode != "local":
         raise HTTPException(404, "Sign in with your school account.")
 
@@ -293,7 +319,8 @@ def sign_in(body: SignIn, request: Request, s: Cfg, conn: Conn) -> TokenOut:
     _local_only(s)
     lim, keys = _guard_sign_in(s, request, body.email)
     row = conn.execute(
-        """SELECT user_id::text AS user_id, name, email, district, role, status, password_hash
+        """SELECT user_id::text AS user_id, name, email, district, role, status, password_hash,
+                  must_change_password
            FROM users WHERE email = %s""",
         (body.email,),
     ).fetchone()
@@ -320,7 +347,7 @@ def dev_jwks(s: Cfg) -> dict[str, Any]:
 # ------------------------------------------------------------------ signed-in endpoints
 @router.post("/api/auth/sign-out", status_code=204)
 def sign_out(
-    user: Annotated[dict[str, Any], Depends(current_user)], s: Cfg, conn: Conn
+    user: Annotated[dict[str, Any], Depends(current_user_pending_ok)], s: Cfg, conn: Conn
 ) -> Response:
     if user.get("jti") and user.get("exp"):
         conn.execute(
@@ -333,8 +360,54 @@ def sign_out(
 
 
 @router.get("/api/auth/me", response_model=Me)
-def me(user: Annotated[dict[str, Any], Depends(current_user)]) -> Me:
+def me(user: Annotated[dict[str, Any], Depends(current_user_pending_ok)]) -> Me:
     return _me(user)
+
+
+class ChangePassword(BaseModel):
+    current_password: str = Field(min_length=1, max_length=128)
+    new_password: str = Field(min_length=MIN_PASSWORD, max_length=128)
+
+
+@router.post("/api/auth/change-password", response_model=TokenOut)
+def change_password(
+    body: ChangePassword,
+    request: Request,
+    user: Annotated[dict[str, Any], Depends(current_user_pending_ok)],
+    s: Cfg,
+    conn: Conn,
+) -> TokenOut:
+    """Choose a new password (required once after an administrator sets a temporary one).
+    Wrong current passwords count toward the same lockout as sign-in. The old token is revoked and
+    a new one is returned, so the person stays signed in. A wrong current password answers 400,
+    not 401: a 401 would make the app think the session expired."""
+    _local_only(s)
+    lim, keys = _guard_sign_in(s, request, user["email"])
+    row = conn.execute(
+        "SELECT password_hash FROM users WHERE user_id::text = %s", (user["user_id"],)
+    ).fetchone()
+    stored = row["password_hash"] if row and row["password_hash"] else _dummy_hash()
+    if not verify_password(body.current_password, stored) or not (row and row["password_hash"]):
+        for k in keys:
+            lim.record_failure(k)
+        raise HTTPException(400, "Your current password is not right.")
+    if hmac.compare_digest(body.new_password.encode(), body.current_password.encode()):
+        raise HTTPException(422, "Please choose a password you have not used just now.")
+    if body.new_password.lower() == user["email"]:
+        raise HTTPException(422, "Please choose a password that is not your email.")
+    lim.reset(keys[0])
+    conn.execute(
+        """UPDATE users SET password_hash = %s, must_change_password = false
+           WHERE user_id::text = %s""",
+        (hash_password(body.new_password), user["user_id"]),
+    )
+    if user.get("jti") and user.get("exp"):
+        conn.execute(
+            "INSERT INTO revoked_tokens (jti, expires_at) VALUES (%s, to_timestamp(%s)) "
+            "ON CONFLICT DO NOTHING",
+            (user["jti"], user["exp"]),
+        )
+    return _token_for(s, {**user, "must_change_password": False})
 
 
 class ProfileIn(BaseModel):
@@ -361,7 +434,8 @@ def update_my_profile(
         raise HTTPException(403, "Administrator access is needed for this.")
     row = conn.execute(
         """UPDATE users SET name = %s, district = %s WHERE user_id::text = %s
-           RETURNING user_id::text AS user_id, name, email, district, role, status""",
+           RETURNING user_id::text AS user_id, name, email, district, role, status,
+                     must_change_password""",
         (body.name, body.district, user["user_id"]),
     ).fetchone()
     if row is None:

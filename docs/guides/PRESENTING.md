@@ -8,25 +8,28 @@ A 5-minute walk-through for the Mississippi Department of Education.
 
 **URL:** https://d12rxn8059bnnt.cloudfront.net  (operations: [Runbook](RUNBOOK.md))
 
-**Heads up:** browser sign-in on the live site is not finished yet (it is the first open item in `docs/NEXT_TASK.md`). Until it is, present from your own computer (next section). When it works: sign in with an administrator or teacher account. Before you present, open Settings and check
-your name, district, and the voice you want for "Listen to this answer".
+Present from the live site. It is HTTPS only and needs no setup on your computer.
 
----
+Before you present:
+1. Sign in with your administrator account. If you are using a temporary password, you will be asked to choose a
+   new one first (12 or more characters). Do this before the audience arrives.
+2. Open Settings and check your name, district, and the voice you want for "Listen to this answer".
+3. Ask one question yourself so the first request of the session is not the slow one (the first answer after a quiet
+   period can take around 20 seconds while the service warms up; later answers are faster).
+4. Sign out when you finish, especially on a shared computer.
 
-## Running locally (if the live site is not yet deployed)
+Forgot the password? An administrator can set a temporary one (see the Runbook, "Set or reset a password").
 
-**Real models (Bedrock):**
-1. `aws sso login --profile sor-dev`
-2. `make start`
-3. Wait for "Reading Helper is running: http://localhost:5173"
+## If the live site is not available (backup)
 
-**Stand-in model (no AWS needed, for practice runs):**
-1. `make start-practice`
-2. Wait for the same line.
+Run it on your own computer instead:
 
-Make the first admin with `python -m app.users create-admin` (see `README.md`).
+**Stand-in model (no AWS needed, for practice runs):** `make start-practice`, then wait for "Reading Helper is running:
+http://localhost:5173".
 
----
+**Real models (Bedrock):** `aws sso login --profile sor-dev`, then `make start`.
+
+Make a local administrator with `python -m app.users create-admin` (see `README.md`).
 
 ---
 

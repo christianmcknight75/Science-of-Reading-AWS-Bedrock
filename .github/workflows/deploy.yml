@@ -61,9 +61,6 @@ jobs:
         env:
           VITE_API_MODE: real
           VITE_API_URL: ""   # same origin: CloudFront routes /api/* to the load balancer
-          VITE_COGNITO_USER_POOL_ID: ${{ secrets.COGNITO_USER_POOL_ID }}
-          VITE_COGNITO_CLIENT_ID: ${{ secrets.COGNITO_CLIENT_ID }}
-          VITE_COGNITO_REGION: us-east-1
         run: |
           npm ci
           npm run build

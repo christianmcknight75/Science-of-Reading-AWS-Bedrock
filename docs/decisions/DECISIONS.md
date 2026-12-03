@@ -419,3 +419,9 @@ Fake model and local embeddings only; no AWS calls made.
 - **Daily caps for the live stack: 500 model calls, 100,000 speech characters** (CDK context, adjustable). The "speech cap 500" request was applied as about 500 answers of ~200 characters; a literal 500 characters would allow one answer a day.
 - **One-off DB work runs as Fargate tasks** (`scripts/ecs-task.sh`) because RDS has no public address. The research library goes to a private bucket, never into git or the image.
 - **Found while deploying:** the web app has no Cognito sign-in and `AUTH_MODE=cognito` disables the API's own sign-in, so browser sign-in on the live site is not possible yet (NEXT_TASK open item 1).
+
+## 2026-12-03 (sign-in)
+- **Browser sign-in uses the app's own accounts (`AUTH_MODE=local`), not Cognito.** ADR 0009. The Cognito pool stays unused. The signing key is a new RSA key in Secrets Manager; the API refuses to start without it on AWS (no dev key, no `dev` mode, no fake model).
+- **Temporary passwords force a change.** `users.must_change_password` (migration 0023); the API answers 403 everywhere except me, sign-out and change-password until it is cleared. Passwords are set from a precomputed hash so the plaintext never appears in ECS or CloudTrail.
+- **Real client address for lockout** comes from `X-Forwarded-For` (two entries from the right are trusted): before this, everyone would have shared the load balancer's address and five bad sign-ins from anyone would have locked everybody out.
+- **CSP now allows `data:` fonts** (the app inlines small fonts); Cognito removed from `connect-src`.

@@ -28,7 +28,7 @@ Three facts from the first deploy attempt changed the plan:
   CloudFront's default `*.cloudfront.net` certificate.
 - **No NAT Gateway.** Tasks run in isolated subnets and reach Bedrock, Secrets Manager, Polly, ECR and CloudWatch Logs through
   VPC interface endpoints (all in the task's AZ, so no cross-AZ traffic) plus the free S3 gateway endpoint.
-- **Admins** are Cognito users in group `admin` plus a `users` row; one-off DB work runs as Fargate tasks (`scripts/ecs-task.sh`) because RDS has no public address.
+- **Admins** are rows in the `users` table (sign-in: ADR 0009); one-off DB work runs as Fargate tasks (`scripts/ecs-task.sh`) because RDS has no public address.
 - **First deploy runs with 0 tasks** (the ECR repo is empty). CI pushes the image; then deploy with `-c api_desired_count=1`.
 
 ## Consequences

@@ -252,3 +252,48 @@ test("mascot: decorative, on Home and empty states, never inside an answer", asy
   await expect(page.getByRole("dialog")).toBeVisible();
   await expect(page.getByTestId("mascot")).toHaveCount(0);
 });
+
+test("a temporary password only opens the choose-a-new-password screen", async ({ page }) => {
+  await anon(page);
+  await page.addInitScript(() => {
+    window.localStorage.setItem(
+      "rh-mock-users",
+      JSON.stringify([
+        {
+          user_id: 7,
+          name: "Temp Admin",
+          email: "temp.admin@example.org",
+          password: "temporary-password-1",
+          district: "Example School District",
+          role: "admin",
+          status: "active",
+          must_change_password: true,
+        },
+      ]),
+    );
+  });
+  await page.goto("/#/signin");
+  await page.getByLabel("School email address").fill("temp.admin@example.org");
+  await page.getByLabel("Password", { exact: true }).fill("temporary-password-1");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Choose a new password");
+  await expectNoSeriousViolations(page);
+  await expectTargets(page);
+
+  // every other address shows the same screen
+  await page.goto("/#/admin");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Choose a new password");
+
+  // mistakes are caught before anything is sent
+  await page.getByLabel("Temporary password").fill("temporary-password-1");
+  await page.getByLabel("New password", { exact: true }).fill("short");
+  await page.getByRole("button", { name: "Save new password" }).click();
+  await expect(page.getByRole("alert").first()).toContainText("at least 12 characters");
+
+  await page.getByLabel("New password", { exact: true }).fill("my own new password 42");
+  await page.getByLabel("New password, again").fill("my own new password 42");
+  await page.getByRole("button", { name: "Save new password" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).not.toHaveText("Choose a new password");
+  await page.goto("/#/admin");
+  await expect(page.getByRole("heading", { level: 1 })).not.toHaveText("Choose a new password");
+});

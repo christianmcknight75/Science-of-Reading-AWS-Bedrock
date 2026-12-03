@@ -95,6 +95,7 @@ export { HELPER_COLORS } from "./mockMore";
 
 export const signIn = auth.signIn;
 export const signOutApi = auth.signOutApi;
+export const changePassword = auth.changePassword;
 export const getMe = auth.getMe;
 /** Natural voice audio. Example mode has none, so listening uses the browser voice. */
 export const getSpeech: (text: string, voice: string) => Promise<Blob> = IS_MOCK

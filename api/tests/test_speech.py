@@ -165,6 +165,24 @@ def test_text_with_a_name_is_refused_and_never_sent() -> None:
     assert r.status_code == 422 and not polly.calls
 
 
+def test_sound_markers_are_plain_letters_for_the_privacy_check_only() -> None:
+    from app.speech import privacy_view
+
+    assert privacy_view("say /c/ /a/ /t/, then /sh/.") == "say   , then ."
+    assert privacy_view("a/b and 1/2 and http://x/y/") == "a/b and 1/2 and http://x/y/"
+
+
+def test_sound_notation_is_not_mistaken_for_a_name_but_names_still_are() -> None:
+    from app.redact import get_redactor
+    from app.speech import privacy_view
+
+    redactor = get_redactor()
+    ok = privacy_view("Say each sound (/c/ /a/ /t/), then blend /s/ /i/ /t/.")
+    assert redactor.redact(ok) == ok  # "/t/" used to be read as a person
+    named = privacy_view("Ask Maria Lopez about the /sh/ sound.")
+    assert redactor.redact(named) != named
+
+
 def test_validation_unknown_voice_empty_and_too_long() -> None:
     c = make(FakePolly())
     assert c.post("/api/speech", json={"text": TEXT, "voice": "Nope"}).status_code == 422

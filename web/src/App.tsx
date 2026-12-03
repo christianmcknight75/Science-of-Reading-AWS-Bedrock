@@ -3,6 +3,7 @@ import AdminPage from "./admin/AdminPage";
 import { AuthProvider, useAuth } from "./app/auth";
 import { HelperProvider } from "./app/helper";
 import { CurrentClassProvider } from "./lib/currentClass";
+import ChangePassword from "./screens/auth/ChangePassword";
 import SignIn from "./screens/auth/SignIn";
 import RequestAccess from "./screens/auth/RequestAccess";
 import { AcceptInvite, ForgotPassword, ForgotSent, RequestReceived } from "./screens/auth/Simple";
@@ -180,6 +181,13 @@ function Routes() {
       />
     );
   }
+  if (user.must_change_password)
+    // a temporary password may only be used to choose a new one: nothing else is reachable
+    return (
+      <Shell bare>
+        <ChangePassword />
+      </Shell>
+    );
   if (path === "/admin")
     return (
       <Shell>

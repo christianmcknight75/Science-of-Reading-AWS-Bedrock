@@ -186,6 +186,8 @@ export interface Me {
   district: string;
   role: Role;
   status: "active" | "disabled";
+  /** An administrator set a temporary password: the person must choose a new one before anything else. */
+  must_change_password?: boolean;
 }
 export interface SignInResult {
   access_token: string;

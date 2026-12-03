@@ -183,6 +183,7 @@ def test_full_invite_flow_and_me(client: TestClient) -> None:
         "district": "Example District",
         "role": "teacher",
         "status": "active",
+        "must_change_password": False,
     }
 
 

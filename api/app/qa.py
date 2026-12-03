@@ -48,7 +48,7 @@ def get_llm(
     conn: Annotated[psycopg.Connection[dict[str, Any]], Depends(conn_dep)] = None,  # type: ignore[assignment]
 ) -> LLM:
     if s.llm_mode == "fake":
-        if s.auth_mode == "cognito":  # a stand-in model must never sit behind real sign-in
+        if s.auth_mode == "cognito" or s.auth_require_managed_key:  # never behind real sign-in
             raise HTTPException(503, "The fake model is for local development only.")
         return LocalFakeLLM()
     cap = s.daily_model_call_cap
@@ -137,7 +137,7 @@ def stream_llm_factory() -> LLMFactory:
 
     def make(s: Settings, tc: Any) -> LLM:
         if s.llm_mode == "fake":
-            if s.auth_mode == "cognito":
+            if s.auth_mode == "cognito" or s.auth_require_managed_key:
                 raise HTTPException(503, "The fake model is for local development only.")
             return LocalFakeLLM()
         return BedrockLLM(

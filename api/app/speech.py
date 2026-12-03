@@ -76,6 +76,17 @@ def to_ssml(text: str, *, with_sounds: bool = True) -> str:
     return f"<speak>{body}</speak>"
 
 
+# Phonics notation such as /t/ in "/c/ /a/ /t/": the privacy filter reads a lone /t/ as a person.
+_SLASHED_SOUND = re.compile(r"(?<![\w/])/[A-Za-z]{1,3}/(?![\w/])")
+
+
+def privacy_view(text: str) -> str:
+    """The text as the privacy filter should see it: sound markers like /t/ left out (they hold no
+    personal data, and the filter can read strings of single letters as a name). Only the check uses
+    this; the text sent to the voice is unchanged, and real names still fail."""
+    return _SLASHED_SOUND.sub("", text)
+
+
 def clean_for_speech(text: str) -> str:
     """The text that is spoken and hashed: citation markers out, spaces tidy."""
     return " ".join(strip_citations(text).split())
@@ -212,7 +223,8 @@ def speech(
     text = clean_for_speech(body.text)
     if not text:
         raise HTTPException(422, "There is nothing to read aloud.")
-    if redactor.redact(text) != text:  # only app-written, name-free text is ever sent out
+    checked = privacy_view(text)
+    if redactor.redact(checked) != checked:  # only app-written, name-free text is ever sent out
         raise HTTPException(422, "This text can't be read with the natural voice.")
     digest = hashlib.sha256(text.encode()).hexdigest()
     headers = {"Cache-Control": "private, max-age=86400"}
