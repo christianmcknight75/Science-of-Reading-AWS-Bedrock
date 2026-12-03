@@ -97,7 +97,7 @@ No. Reading Helper is for professional learning, not for individual student asse
 names, scores, or any identifying information in your questions.
 
 **Is the information up to date?**
-The research library was last updated in December 2026. Every answer includes a "content last updated" note.
+The research library was last updated in December 2026. The date is shown on the Research library page (My learning → Research library) and in the "How we made this answer" note on each answer.
 Reading Helper covers the last 10 years of peer-reviewed research, plus a small set of foundational documents
 (National Reading Panel 2000, IES Practice Guides).
 

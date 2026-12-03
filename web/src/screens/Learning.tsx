@@ -15,6 +15,7 @@ import { TopBar } from "../app/Shell";
 import { EvidenceLabel } from "../components/EvidenceLabel";
 import { Field, TextInput, inputClass } from "../components/Field";
 import { Icon } from "../components/Icon";
+import { LibraryUpdated } from "../components/LibraryUpdated";
 import { Badge, Button, Card, ErrorMessage } from "../components/ui";
 import { useAsync } from "../lib/useAsync";
 import { apiMessage } from "../lib/apiMessage";
@@ -358,6 +359,9 @@ function Library() {
           {data ? `The ${data.total} approved sources every answer is drawn from` : ""}
         </span>
       </h2>
+      <p className="-mt-2 text-sm text-muted">
+        <LibraryUpdated />
+      </p>
       {error && <ErrorMessage onRetry={retry}>{error}</ErrorMessage>}
       {loading && !error && (
         <p role="status" className="text-muted">

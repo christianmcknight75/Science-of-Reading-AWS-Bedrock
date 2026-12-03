@@ -425,3 +425,6 @@ Fake model and local embeddings only; no AWS calls made.
 - **Temporary passwords force a change.** `users.must_change_password` (migration 0023); the API answers 403 everywhere except me, sign-out and change-password until it is cleared. Passwords are set from a precomputed hash so the plaintext never appears in ECS or CloudTrail.
 - **Real client address for lockout** comes from `X-Forwarded-For` (two entries from the right are trusted): before this, everyone would have shared the load balancer's address and five bad sign-ins from anyone would have locked everybody out.
 - **CSP now allows `data:` fonts** (the app inlines small fonts); Cognito removed from `connect-src`.
+
+## 2026-12-03 (library date)
+- **The "Research library updated <date>" footer line is removed from every page.** The date moved, it was not dropped, so CLAUDE.md rule 3 ("content last updated" date on every output) is still met: it shows as "Library last updated <date>" near the top of the Research library page (My learning → Research library) and in the "How we made this answer" note on answer pages. `GET /api/library/updated` stays (it feeds both places). Decided by Viktoriia (option 2).

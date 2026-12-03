@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { DISCLAIMER, getResearchUpdated, IS_MOCK } from "../api";
+import { DISCLAIMER, IS_MOCK } from "../api";
 import { GroupMarker } from "../components/GroupMarker";
 import { Icon } from "../components/Icon";
 import { Logo } from "../components/Logo";
@@ -37,39 +37,10 @@ function OfflineBanner() {
   );
 }
 
-function formatDate(iso: string) {
-  const d = new Date(`${iso}T12:00:00`);
-  return Number.isNaN(d.getTime())
-    ? iso
-    : d.toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
-}
-
-/** Date of the newest approved source, from the API. null (or a failed call) hides the line. */
-function useResearchUpdated(): string | null {
-  const [date, setDate] = useState<string | null>(null);
-  useEffect(() => {
-    let live = true;
-    getResearchUpdated().then(
-      (d) => live && setDate(d),
-      () => undefined,
-    );
-    return () => {
-      live = false;
-    };
-  }, []);
-  return date;
-}
-
 export function Footer({ compact = false }: { compact?: boolean }) {
-  const updated = useResearchUpdated();
   return (
     <footer className={`${compact ? "px-4 py-3" : "px-1 py-4"} text-sm text-muted`}>
       <p data-testid="disclaimer">{DISCLAIMER}</p>
-      {updated && (
-        <p className="mt-1" data-testid="research-updated">
-          Research library updated <time dateTime={updated}>{formatDate(updated)}</time>
-        </p>
-      )}
     </footer>
   );
 }

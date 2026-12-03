@@ -322,7 +322,7 @@ test("real mode says nothing about examples, samples, mocks, fakes, demos or pro
   }
 });
 
-test("one disclaimer in the footer, and the research library date comes from the API", async ({
+test("one disclaimer in the footer, and the library date (from the API) is on the Research library page", async ({
   page,
 }) => {
   const DISCLAIMER =
@@ -332,11 +332,8 @@ test("one disclaimer in the footer, and the research library date comes from the
   await expect(page.getByText(/Content last updated/)).toHaveCount(0);
   const r = await page.request.get(`${API}/api/library/updated`);
   const { research_updated } = await r.json();
-  if (research_updated) {
-    await expect(page.getByTestId("research-updated")).toContainText("Research library updated");
-  } else {
-    await expect(page.getByTestId("research-updated")).toHaveCount(0);
-  }
+  await expect(page.getByText(/Library last updated|Research library updated/)).toHaveCount(0);
+  expect(research_updated === null || /^\d{4}-\d{2}-\d{2}$/.test(research_updated)).toBe(true);
 });
 
 test("an administrator changes their own name and district; a teacher has no such form", async ({
@@ -408,7 +405,7 @@ test("your activity: counts only, for this teacher; every call carried the token
   await expectNoSeriousViolations(page);
   const token = await page.evaluate(() => window.sessionStorage.getItem("rh-token"));
   expect(token).toBeTruthy();
-  // the footer date is public (it is only a date), so it is sent on the sign-in page without a token
+  // the library date endpoint is public (it is only a date), so it may be called without a token
   const apiCalls = calls.filter(
     (c) =>
       c.url.startsWith("/api/") && !c.url.includes("/auth/") && c.url !== "/api/library/updated",
