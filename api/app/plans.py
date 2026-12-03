@@ -11,20 +11,28 @@ typed (plus the official wording once the standards file is loaded).
 
 from __future__ import annotations
 
+import asyncio
 import json
+import logging
 import re
-from collections.abc import Sequence
+import threading
+import time
+from collections.abc import AsyncGenerator, Callable, Sequence
 from dataclasses import dataclass
 from datetime import date
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
+from uuid import uuid4
 
 import psycopg
-from fastapi import APIRouter, HTTPException, Response
+from fastapi import APIRouter, Depends, HTTPException, Response
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
+from starlette.types import Receive, Scope, Send
 
 from . import features as f
 from . import lesson_templates as lt
 from .activity_log import record
+from .embedding import QueryEmbedder
 from .engine import Engine
 from .features_api import Cfg, Eng
 from .groups import (
@@ -43,15 +51,27 @@ from .groups import (
 from .plan_check import CheckResult, check_plan
 from .plan_export import DOCX_TYPE, build_docx
 from .privacy import clean_list, clean_text
-from .qa import guard
-from .redact import get_redactor
+from .qa import (
+    ConnFactory,
+    LLMFactory,
+    get_embedder,
+    get_redact,
+    guard,
+    stream_conn_factory,
+    stream_llm_factory,
+)
+from .redact import Redactor, get_redactor
 from .router import route
 from .schemas import DISCLAIMER, ResearchClaim, SourceOut
 from .school_templates import Section as TeacherSection
+from .style import style_of
 from .template_mapper import map_headings, pick_base
 from .template_privacy import reviewed_template
 
 router = APIRouter(prefix="/api")
+log = logging.getLogger("uvicorn.error.lesson_draft")
+_HEARTBEAT_SECONDS = 10.0
+_DRAFT_SECONDS = 120.0
 
 Profile = Literal["whole_class", "tier2", "tier3", "iep", "english_learners", "advanced"]
 PROFILE_LABEL: dict[str, str] = {
@@ -543,7 +563,56 @@ def plan_query(skill: str, grade: str) -> str:
     return f"How do I teach {skill} to {who}?"
 
 
-def draft_plan(engine: Engine, owner: str, req: PlanRequest) -> LessonPlan:
+def draft_plan(
+    engine: Engine,
+    owner: str,
+    req: PlanRequest,
+    *,
+    progress: Callable[[str], None] | None = None,
+) -> LessonPlan:
+    draft_id = uuid4().hex
+    stage = "context"
+    entered = time.monotonic()
+    meta: dict[str, Any] = {}
+
+    def advance(next_stage: str) -> None:
+        nonlocal stage, entered
+        now = time.monotonic()
+        log.info(
+            "lesson_draft id=%s stage=%s elapsed_ms=%d", draft_id, stage, (now - entered) * 1000
+        )
+        stage, entered = next_stage, now
+        if progress:
+            progress(stage)
+
+    try:
+        plan = _draft_plan(engine, owner, req, meta, advance)
+    except Exception:
+        log.info(
+            "lesson_draft id=%s outcome=failed stage=%s reason=%s elapsed_ms=%d retrieved=%d",
+            draft_id,
+            stage,
+            meta.get("grounding_failure", "stage_error"),
+            (time.monotonic() - entered) * 1000,
+            meta.get("retrieved", 0),
+        )
+        raise
+    log.info(
+        "lesson_draft id=%s outcome=completed stage=%s elapsed_ms=%d",
+        draft_id,
+        stage,
+        (time.monotonic() - entered) * 1000,
+    )
+    return plan
+
+
+def _draft_plan(
+    engine: Engine,
+    owner: str,
+    req: PlanRequest,
+    meta: dict[str, Any],
+    advance: Callable[[str], None],
+) -> LessonPlan:
     started = engine.clock()
     teacher_map: list[tuple[TeacherSection, lt.TemplateSection | None]] | None = None
     teacher_tpl_name: str | None = None
@@ -583,24 +652,38 @@ def draft_plan(engine: Engine, owner: str, req: PlanRequest) -> LessonPlan:
     if r.kind == "out_of_scope":
         raise f.BadInput(r.reply)
     profiles = list(dict.fromkeys(req.profiles)) or ["whole_class"]
-    meta: dict[str, Any] = {"template": tpl.id, "grade": ctx.grade, "profiles": profiles}
+    meta.update(template=tpl.id, grade=ctx.grade, profiles=profiles)
+    prompt_tpl = tpl
+    if teacher_map is not None:
+        matched_ids = {section.id for _, section in teacher_map if section is not None}
+        prompt_tpl = tpl.model_copy(
+            update={"sections": [section for section in tpl.sections if section.id in matched_ids]}
+        )
     g = None
-    if r.kind == "answer":
+    if r.kind != "answer":
+        meta["grounding_failure"] = "route_rejected"
+    elif not prompt_tpl.sections:
+        meta["grounding_failure"] = "no_mapped_sections"
+    else:
         g = f.ground(
             engine,
             query=query,
             grade=ctx.grade,
-            instructions=_instructions(tpl, req, ctx, materials),
-            idea_schema=_idea_schema(tpl, profiles),
+            instructions=_instructions(prompt_tpl, req, ctx, materials),
+            idea_schema=_idea_schema(prompt_tpl, profiles),
             meta=meta,
             max_tokens=engine.settings.plan_max_output_tokens,
+            progress=advance,
         )
+    if g is not None:
+        advance("assembly")
     sections = (
         build_sections(tpl, g.idea, g, standard_text(conn, code), teacher_map=teacher_map)
         if g is not None
         else []
     )
     if g is None or not any(s.kind == "suggestion" and s.text for s in sections):
+        meta.setdefault("grounding_failure", "empty_lesson_sections")
         f._finish(
             engine,
             "lesson_plan",
@@ -615,6 +698,7 @@ def draft_plan(engine: Engine, owner: str, req: PlanRequest) -> LessonPlan:
             "I did not find research in my library to build this lesson on, so I won't guess. "
             "Try a different skill, or ask a question first."
         )
+    advance("persistence")
     qid, updated = f._finish(
         engine, "lesson_plan", query, g.ids, f"{len(sections)} sections", g.label, started, meta
     )
@@ -725,6 +809,101 @@ def draft(req: PlanRequest, user: User, s: Cfg, conn: Conn, engine: Eng) -> Less
         return draft_plan(engine, user, req)
     except (f.BadInput, f.FeatureUnavailable) as exc:
         raise _fail(exc) from exc
+
+
+class _DraftStopped(Exception):
+    """The client disconnected or the total draft deadline elapsed."""
+
+
+@router.post("/lesson-plans/draft-stream")
+async def draft_stream(
+    req: PlanRequest,
+    user: User,
+    s: Cfg,
+    embedder: Annotated[QueryEmbedder, Depends(get_embedder)],
+    redactor: Annotated[Redactor, Depends(get_redact)],
+    open_conn: Annotated[ConnFactory, Depends(stream_conn_factory)],
+    make_llm: Annotated[LLMFactory, Depends(stream_llm_factory)],
+) -> StreamingResponse:
+    loop = asyncio.get_running_loop()
+    events: asyncio.Queue[dict[str, Any]] = asyncio.Queue()
+    stopped = threading.Event()
+
+    def send(event: dict[str, Any]) -> None:
+        if not stopped.is_set():
+            loop.call_soon_threadsafe(events.put_nowait, event)
+
+    def progress(stage: str) -> None:
+        if stopped.is_set():
+            raise _DraftStopped
+        send({"type": "progress", "stage": stage})
+
+    def run() -> None:
+        if stopped.is_set():
+            return
+        try:
+            with open_conn(s) as conn:
+                guard(user, s, conn)
+                engine = Engine(
+                    conn, make_llm(s, conn), embedder, redactor, s, style=style_of(conn, user)
+                )
+                plan = draft_plan(engine, user, req, progress=progress)
+            send({"type": "result", "result": plan.model_dump(mode="json")})
+        except _DraftStopped:
+            return
+        except (f.BadInput, f.FeatureUnavailable, HTTPException) as exc:
+            err = exc if isinstance(exc, HTTPException) else _fail(exc)
+            send({"type": "error", "message": err.detail, "status": err.status_code})
+        except Exception:
+            log.error("lesson_draft outcome=worker_error")
+            send(
+                {
+                    "type": "error",
+                    "message": "Something went wrong. Please try again.",
+                    "status": 500,
+                }
+            )
+
+    async def generate() -> AsyncGenerator[str]:
+        worker = asyncio.create_task(asyncio.to_thread(run))
+        deadline = loop.time() + _DRAFT_SECONDS
+        try:
+            while (remaining := deadline - loop.time()) > 0:
+                try:
+                    event = await asyncio.wait_for(
+                        events.get(), timeout=min(_HEARTBEAT_SECONDS, remaining)
+                    )
+                except TimeoutError:
+                    if loop.time() < deadline:
+                        yield ": keepalive\n\n"
+                    continue
+                yield f"data: {json.dumps(event)}\n\n"
+                if event["type"] in ("result", "error"):
+                    return
+            stopped.set()
+            log.info("lesson_draft outcome=stream_deadline")
+            event = {"type": "error", "message": "That took too long. Try again.", "status": 504}
+            yield f"data: {json.dumps(event)}\n\n"
+        finally:
+            stopped.set()
+            worker.cancel()
+
+    body = generate()
+
+    class DraftResponse(StreamingResponse):
+        async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+            try:
+                await super().__call__(scope, receive, send)
+            finally:
+                # A failed ASGI send can leave the iterator suspended at its last yield.
+                stopped.set()
+                await body.aclose()
+
+    return DraftResponse(
+        body,
+        media_type="text/event-stream",
+        headers={"Cache-Control": "private, no-store", "X-Accel-Buffering": "no"},
+    )
 
 
 @router.get("/lesson-plans", response_model=list[PlanSummary])

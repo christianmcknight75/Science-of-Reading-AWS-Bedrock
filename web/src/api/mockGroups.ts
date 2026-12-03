@@ -28,6 +28,7 @@ import {
   type PlanUpdate,
   type Profile,
   type SavedItem,
+  type SchoolTemplate,
   type SkillStatus,
   type Story,
   type StoryRequest,
@@ -742,10 +743,13 @@ function buildPlan(id: number, req: PlanRequest, builtFrom: string): LessonPlan 
   };
 }
 
-export async function draftLessonPlan(req: PlanRequest): Promise<LessonPlan> {
+export async function draftLessonPlan(
+  req: PlanRequest,
+  schoolTemplate?: SchoolTemplate,
+): Promise<LessonPlan> {
   await new Promise((r) => setTimeout(r, window.__MOCK_DELAY__ ?? 900));
   const s = load();
-  if (!MOCK_TEMPLATES.some((x) => x.id === req.template_id))
+  if (!schoolTemplate && !MOCK_TEMPLATES.some((x) => x.id === req.template_id))
     throw new ApiError("I do not know that lesson template.", 422);
   nameCheck(req.skill, ...(req.materials ?? []));
   if (req.skill && /\b(which|what) tier\b|\bIEP goal/i.test(req.skill))
@@ -785,7 +789,15 @@ export async function draftLessonPlan(req: PlanRequest): Promise<LessonPlan> {
   }
   if (!grade) throw new ApiError("Pick a grade for this lesson.", 422);
   if (!skill) throw new ApiError("Pick a skill or topic for this lesson.", 422);
-  const plan = buildPlan(s.next++, { ...req, grade, skill }, builtFrom);
+  const plan = buildPlan(
+    s.next++,
+    { ...req, grade, skill, template_id: schoolTemplate ? "bda" : req.template_id },
+    builtFrom,
+  );
+  if (schoolTemplate) {
+    plan.template_id = req.template_id;
+    plan.template_name = schoolTemplate.name;
+  }
   s.plans.push(plan);
   save();
   return plan;

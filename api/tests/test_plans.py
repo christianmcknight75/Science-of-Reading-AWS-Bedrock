@@ -2,15 +2,19 @@
 
 from __future__ import annotations
 
+import json
+import logging
+import time
+from contextlib import nullcontext
 from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
 
 from app import lesson_templates as lt
-from app import qa, retrieval
+from app import plans, qa, retrieval
 from app.fake_llm import LocalFakeLLM
-from tests.dbfix import Session, db, session  # noqa: F401  (fixtures)
+from tests.dbfix import NoCommit, Session, db, session  # noqa: F401  (fixtures)
 from tests.fakes import FakeLLM, passage
 
 A, B = "teacher-a@school.example", "teacher-b@school.example"
@@ -156,7 +160,95 @@ def test_bad_requests(session: Session) -> None:  # noqa: F811
     assert c.post("/api/lesson-plans/draft", json=body(profiles=["gifted"])).status_code == 422
 
 
-def test_teacher_template_drafts_and_exports_in_teacher_layout(session: Session) -> None:
+def stream_events(response: Any) -> list[dict[str, Any]]:
+    assert response.status_code == 200, response.text
+    return [
+        json.loads(line[6:]) for line in response.text.splitlines() if line.startswith("data: ")
+    ]
+
+
+@pytest.mark.parametrize(
+    ("answer", "stage", "reason"),
+    [
+        ({"answerable": True, "claims": None}, "generation", "invalid_model_payload"),
+        ({"answerable": False, "claims": []}, "generation", "model_unanswerable"),
+        (
+            {
+                "answerable": True,
+                "claims": [
+                    {
+                        "text": "Synthetic private marker",
+                        "passage_ids": ["src_0011_p001"],
+                        "quote": "Synthetic fabricated quotation",
+                    }
+                ],
+            },
+            "verification",
+            "verification_failed",
+        ),
+        (
+            {
+                "answerable": True,
+                "claims": [
+                    {"text": "Teach blending.", "passage_ids": ["src_0011_p001"], "quote": QUOTE}
+                ],
+                "idea": {"sections": []},
+            },
+            "assembly",
+            "empty_lesson_sections",
+        ),
+    ],
+)
+def test_vowel_teams_qa_succeeds_but_lesson_failure_stage_is_safe(
+    session: Session,
+    caplog: pytest.LogCaptureFixture,
+    monkeypatch: pytest.MonkeyPatch,
+    answer: dict[str, Any],
+    stage: str,
+    reason: str,
+) -> None:
+    searches: list[tuple[str, str]] = []
+
+    def search(conn: Any, query: str, vector: Any, *, grade: str, **kwargs: Any) -> list[Any]:
+        searches.append((query, grade))
+        return [passage()]
+
+    monkeypatch.setattr(retrieval, "search", search)
+    use_llm(
+        FakeLLM(
+            scripts={
+                "submit_plan": answer,
+                "submit_answer": {
+                    "answerable": True,
+                    "claims": [
+                        {
+                            "text": "Teach blending.",
+                            "passage_ids": ["src_0011_p001"],
+                            "quote": QUOTE,
+                        }
+                    ],
+                },
+            }
+        )
+    )
+    c = session.as_(A)
+    qa_result = c.post(
+        "/api/ask",
+        json={"question": "How do I teach Common vowel teams to first graders?", "grade": "1"},
+    )
+    assert qa_result.status_code == 200 and qa_result.json()["sources"]
+    with caplog.at_level(logging.INFO, logger=plans.log.name):
+        lesson = c.post("/api/lesson-plans/draft", json=body(grade="1", skill="Common vowel teams"))
+    assert lesson.status_code == 503
+    assert searches == [("How do I teach Common vowel teams to first graders?", "1")] * 2
+    assert f"stage={stage} reason={reason}" in caplog.text
+    for private_text in ("Common vowel teams", "Synthetic private marker", QUOTE, A):
+        assert private_text not in caplog.text
+
+
+def test_teacher_template_drafts_and_exports_in_teacher_layout(
+    session: Session, db: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """The stand-in model fills the teacher's structure and Word keeps the template layout."""
     use_llm(LocalFakeLLM())
     c = session.as_(A)
@@ -170,6 +262,7 @@ def test_teacher_template_drafts_and_exports_in_teacher_layout(session: Session)
     for heading in ["I Do", "We Do", "You Do", "Closing"]:
         doc.add_heading(heading, level=1)
     doc.paragraphs[0].runs[0].font.size = Pt(24)
+    doc.paragraphs[0].runs[0].font.name = "Aptos"
     doc.sections[0].left_margin = Inches(1.4)
     doc.sections[0].footer.paragraphs[0].text = "Review before classroom use"
     table = doc.add_table(rows=1, cols=2)
@@ -193,9 +286,40 @@ def test_teacher_template_drafts_and_exports_in_teacher_layout(session: Session)
     assert upload.json()["file_stored"] is True
     tid = upload.json()["id"]
 
-    draft = c.post("/api/lesson-plans/draft", json=body(template_id=f"teacher:{tid}"))
-    assert draft.status_code == 200, draft.text
-    plan = draft.json()
+    from app.main import app
+
+    class SlowDraft(LocalFakeLLM):
+        def converse(self, **kwargs: Any) -> Any:
+            tool = kwargs.get("tool")
+            if tool and tool.name == "submit_plan":
+                schema = tool.schema["properties"]["idea"]["properties"]["sections"]
+                ids = schema["items"]["properties"]["id"]["enum"]
+                assert ids == ["i_do", "we_do", "you_do", "closing"]
+                time.sleep(0.05)
+            return super().converse(**kwargs)
+
+    app.dependency_overrides[qa.stream_conn_factory] = lambda: lambda _: nullcontext(NoCommit(db))
+    app.dependency_overrides[qa.stream_llm_factory] = lambda: lambda *_: SlowDraft()
+    monkeypatch.setattr(plans, "_HEARTBEAT_SECONDS", 0.01)
+    payload = body(template_id=f"teacher:{tid}")
+    denied = session.as_(B).post("/api/lesson-plans/draft-stream", json=payload)
+    assert stream_events(denied)[-1]["status"] == 422
+    c = session.as_(A)
+    listed = c.get("/api/templates").json()
+    selected = next(t for t in listed if t["id"] == tid)
+    assert selected["name"] == "my_plan"
+    draft = c.post("/api/lesson-plans/draft-stream", json=payload)
+    events = stream_events(draft)
+    assert ": keepalive" in draft.text.split('{"type": "result"', 1)[0], draft.text
+    assert [e["stage"] for e in events if e["type"] == "progress"] == [
+        "retrieval",
+        "generation",
+        "verification",
+        "assembly",
+        "persistence",
+    ]
+    assert events[-1]["type"] == "result", events
+    plan = events[-1]["result"]
     assert plan["template_id"] == f"teacher:{tid}"
     assert plan["template_name"] == "my_plan"  # teacher template name, not built-in name
 
@@ -214,6 +338,9 @@ def test_teacher_template_drafts_and_exports_in_teacher_layout(session: Session)
     exported = Document(io.BytesIO(response.content))
     assert exported.paragraphs[0].text == "I Do"
     assert exported.paragraphs[0].runs[0].font.size == Pt(24)
+    assert exported.paragraphs[0].runs[0].font.name == "Aptos"
+    heading_style = exported.paragraphs[0].style
+    assert heading_style is not None and heading_style.name == "Heading 1"
     assert exported.paragraphs[1].text == i_do["text"]
     assert exported.tables[0]._tbl.xml == table._tbl.xml
     assert exported.sections[0].left_margin == Inches(1.4)
