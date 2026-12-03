@@ -1,12 +1,14 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   draftLessonPlan,
   listGroups,
+  listSchoolTemplates,
   listTemplates,
   type Grade,
   type Group,
   type LessonTemplate,
   type Profile,
+  type SchoolTemplate,
 } from "../api";
 import { navigate, useLocation } from "../app/router";
 import { TopBar } from "../app/Shell";
@@ -27,11 +29,22 @@ const PROFILES: { value: Profile; label: string }[] = [
 ];
 const GRADES: Grade[] = ["K", "1", "2", "3"];
 const MINUTES = [15, 20, 30, 45, 60];
+const DRAFT_PROGRESS: Record<string, string> = {
+  retrieval: "Looking through the approved research…",
+  generation: "Writing the lesson steps…",
+  verification: "Checking the research claims and citations…",
+  assembly: "Putting the lesson into your template…",
+  persistence: "Finishing your draft…",
+};
 
 /** Build a lesson plan: pick a template, a grade (or a group), a skill, and who it is for. */
 export default function PlanBuilder() {
   const { query } = useLocation();
   const [templates, setTemplates] = useState<LessonTemplate[]>([]);
+  const [uploaded, setUploaded] = useState<SchoolTemplate[]>([]);
+  const [uploadListError, setUploadListError] = useState(false);
+  const [progress, setProgress] = useState(DRAFT_PROGRESS.retrieval);
+  const draftRequest = useRef<AbortController | null>(null);
   const [groups, setGroups] = useState<Group[]>([]);
   const [groupsLoaded, setGroupsLoaded] = useState(false);
   const [templateId, setTemplateId] = useState(query.get("template") ?? "gradual_release");
@@ -51,9 +64,11 @@ export default function PlanBuilder() {
 
   useEffect(() => {
     listTemplates().then(setTemplates, () => setError("We could not load the lesson templates."));
+    listSchoolTemplates().then(setUploaded, () => setUploadListError(true));
     listGroups()
       .then(setGroups, () => setGroups([]))
       .finally(() => setGroupsLoaded(true));
+    return () => draftRequest.current?.abort();
   }, []);
   const group = groups.find((g) => g.id === groupId) ?? null;
   const g: Grade = group?.grade ?? grade;
@@ -68,26 +83,41 @@ export default function PlanBuilder() {
       document.getElementById("plan-skill")?.focus();
       return;
     }
+    if (draftRequest.current) return;
+    if (!tpl && !uploaded.some((t) => `teacher:${t.id}` === templateId)) {
+      setError("Choose an available lesson template.");
+      return;
+    }
+    const controller = new AbortController();
+    draftRequest.current = controller;
+    setProgress(DRAFT_PROGRESS.retrieval);
     setBusy(true);
     try {
-      const plan = await draftLessonPlan({
-        template_id: templateId,
-        grade: group ? undefined : grade,
-        skill: skill.trim() || undefined,
-        standard_code: standard.trim() || undefined,
-        minutes,
-        materials: materials
-          .split(",")
-          .map((m) => m.trim())
-          .filter(Boolean),
-        profiles,
-        group_id: group?.id ?? null,
-      });
-      navigate(`/plans/${plan.id}`);
+      const plan = await draftLessonPlan(
+        {
+          template_id: templateId,
+          grade: group ? undefined : grade,
+          skill: skill.trim() || undefined,
+          standard_code: standard.trim() || undefined,
+          minutes,
+          materials: materials
+            .split(",")
+            .map((m) => m.trim())
+            .filter(Boolean),
+          profiles,
+          group_id: group?.id ?? null,
+        },
+        (stage) => {
+          if (DRAFT_PROGRESS[stage]) setProgress(DRAFT_PROGRESS[stage]);
+        },
+        controller.signal,
+      );
+      if (!controller.signal.aborted) navigate(`/plans/${plan.id}`);
     } catch (err) {
-      setError(apiMessage(err)); // shown above the button, whatever words it contains
+      if (!controller.signal.aborted) setError(apiMessage(err));
     } finally {
-      setBusy(false); // the button and the "looking" message come back after any failure
+      draftRequest.current = null;
+      if (!controller.signal.aborted) setBusy(false);
     }
   }
   const toggle = (p: Profile) =>
@@ -121,12 +151,27 @@ export default function PlanBuilder() {
                 onChange={(e) => setTemplateId(e.target.value)}
                 className={inputClass()}
               >
+                {!tpl && !uploaded.some((t) => `teacher:${t.id}` === templateId) && (
+                  <option value={templateId} disabled>
+                    Choose a template
+                  </option>
+                )}
                 {templates.map((t) => (
                   <option key={t.id} value={t.id}>
                     {t.name}
                   </option>
                 ))}
+                {uploaded.length > 0 && (
+                  <optgroup label="Your uploaded templates">
+                    {uploaded.map((t) => (
+                      <option key={t.id} value={`teacher:${t.id}`}>
+                        {t.name}
+                      </option>
+                    ))}
+                  </optgroup>
+                )}
               </select>
+              {uploadListError && <p role="status">We could not load your uploaded templates.</p>}
             </Field>
             <Field
               id="plan-group"
@@ -250,7 +295,7 @@ export default function PlanBuilder() {
           <div className="flex items-center justify-end gap-3 border-t border-line pt-5">
             {busy && (
               <p role="status" className="text-sm text-muted">
-                Looking through the approved research…
+                {progress}
               </p>
             )}
             <Button type="submit" variant="primary" icon="spark" disabled={busy || !groupsLoaded}>

@@ -112,10 +112,19 @@ export async function askStream(
   onProgress: (stage: string, message: string) => void,
   signal?: AbortSignal,
 ): Promise<AskResult> {
+  return resultStream("/api/ask-stream", req, onProgress, signal);
+}
+
+async function resultStream<T>(
+  path: string,
+  req: AskRequest | PlanRequest,
+  onProgress?: (stage: string, message: string) => void,
+  signal?: AbortSignal,
+): Promise<T> {
   const token = getToken();
   let r: Response;
   try {
-    r = await fetch(`${API_URL}/api/ask-stream`, {
+    r = await fetch(`${API_URL}${path}`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -154,41 +163,45 @@ export async function askStream(
   const decoder = new TextDecoder();
   let buffer = "";
 
-  while (true) {
-    const { done, value } = await reader.read();
-    if (done) break;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
 
-    buffer += decoder.decode(value, { stream: true });
-    const lines = buffer.split("\n");
-    buffer = lines.pop() ?? "";
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split("\n");
+      buffer = lines.pop() ?? "";
 
-    for (const line of lines) {
-      if (!line.startsWith("data: ")) continue;
-      let event: {
-        type: string;
-        stage?: string;
-        message?: string;
-        result?: AskResult;
-        status?: number;
-      };
-      try {
-        event = JSON.parse(line.slice(6));
-      } catch {
-        continue;
-      }
+      for (const line of lines) {
+        if (!line.startsWith("data: ")) continue;
+        let event: {
+          type: string;
+          stage?: string;
+          message?: string;
+          result?: T;
+          status?: number;
+        };
+        try {
+          event = JSON.parse(line.slice(6));
+        } catch {
+          continue;
+        }
 
-      if (event.type === "progress" && event.stage && event.message) {
-        onProgress(event.stage, event.message);
-      } else if (event.type === "result" && event.result) {
-        return event.result;
-      } else if (event.type === "error") {
-        const msg = event.message ?? "Something went wrong. Please try again.";
-        throw new ApiError(msg, event.status ?? 500);
+        if (event.type === "progress" && event.stage) {
+          onProgress?.(event.stage, event.message ?? "");
+        } else if (event.type === "result" && event.result) {
+          return event.result;
+        } else if (event.type === "error") {
+          const msg = event.message ?? "Something went wrong. Please try again.";
+          throw new ApiError(msg, event.status ?? 500);
+        }
       }
     }
-  }
 
-  throw new ApiError("Answer stream ended unexpectedly. Please try again.", 0);
+    throw new ApiError("The connection ended unexpectedly. Please try again.", 0);
+  } finally {
+    void reader.cancel().catch(() => {});
+  }
 }
 
 // Built: api/app/qa.py. 503 = kill switch, 429 = rate limit (message is teacher-ready).
@@ -231,8 +244,11 @@ export const putGroupSkills = (id: number, skills: { skill_key: string; status: 
 export const getGroupNext = (id: number) =>
   request<NextSuggestion>("GET", `/api/classes/${id}/next`);
 export const listTemplates = () => request<LessonTemplate[]>("GET", "/api/lesson-templates");
-export const draftLessonPlan = (b: PlanRequest) =>
-  request<LessonPlan>("POST", "/api/lesson-plans/draft", b);
+export const draftLessonPlan = (
+  b: PlanRequest,
+  onProgress?: (stage: string, message: string) => void,
+  signal?: AbortSignal,
+) => resultStream<LessonPlan>("/api/lesson-plans/draft-stream", b, onProgress, signal);
 export const listPlans = (groupId?: number) =>
   request<PlanSummary[]>("GET", `/api/lesson-plans${groupId ? `?group_id=${groupId}` : ""}`);
 export const getPlan = (id: number) => request<LessonPlan>("GET", `/api/lesson-plans/${id}`);
