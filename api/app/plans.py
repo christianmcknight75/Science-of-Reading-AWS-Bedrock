@@ -17,7 +17,7 @@ import logging
 import re
 import threading
 import time
-from collections.abc import AsyncIterator, Callable, Sequence
+from collections.abc import AsyncGenerator, Callable, Sequence
 from dataclasses import dataclass
 from datetime import date
 from typing import Annotated, Any, Literal
@@ -27,6 +27,7 @@ import psycopg
 from fastapi import APIRouter, Depends, HTTPException, Response
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
+from starlette.types import Receive, Scope, Send
 
 from . import features as f
 from . import lesson_templates as lt
@@ -863,7 +864,7 @@ async def draft_stream(
                 }
             )
 
-    async def generate() -> AsyncIterator[str]:
+    async def generate() -> AsyncGenerator[str]:
         worker = asyncio.create_task(asyncio.to_thread(run))
         deadline = loop.time() + _DRAFT_SECONDS
         try:
@@ -887,8 +888,19 @@ async def draft_stream(
             stopped.set()
             worker.cancel()
 
-    return StreamingResponse(
-        generate(),
+    body = generate()
+
+    class DraftResponse(StreamingResponse):
+        async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+            try:
+                await super().__call__(scope, receive, send)
+            finally:
+                # A failed ASGI send can leave the iterator suspended at its last yield.
+                stopped.set()
+                await body.aclose()
+
+    return DraftResponse(
+        body,
         media_type="text/event-stream",
         headers={"Cache-Control": "private, no-store", "X-Accel-Buffering": "no"},
     )
