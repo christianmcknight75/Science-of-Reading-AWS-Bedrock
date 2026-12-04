@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { getActivity, listPlans, type ActivityMonth, type PlanSummary } from "../api";
 import { useAuth } from "../app/auth";
 import { useHelper } from "../app/helper";
@@ -87,12 +87,30 @@ function Picker() {
   const [need, setNeed] = useState<Need | null>(null);
   const [anotherTopic, setAnotherTopic] = useState(false);
   const [customTopic, setCustomTopic] = useState("");
+  const [topicOpen, setTopicOpen] = useState(false);
+  const [activeTopic, setActiveTopic] = useState(-1);
+  const blurTimer = useRef<number | undefined>(undefined);
   const firstName = user?.name?.trim().split(/\s+/)[0] ?? "";
   const defaultTopic = current
     ? (current.working_on[0] ? name(current.grade, current.working_on[0]) : "phonics").toLowerCase()
     : "phonics";
   const topic = need === "plan" && anotherTopic ? customTopic.trim() : defaultTopic;
   const list = need ? suggestions(need, topic) : [];
+  const topicOptions =
+    (current ? byGrade?.[current.grade] : [])?.filter((t) =>
+      t.name.toLowerCase().includes(customTopic.trim().toLowerCase()),
+    ) ?? [];
+  const showTopicOptions = topicOpen && topicOptions.length > 0;
+  useEffect(() => {
+    if (showTopicOptions && activeTopic >= 0) {
+      document.getElementById(`lesson-topic-${activeTopic}`)?.scrollIntoView({ block: "nearest" });
+    }
+  }, [activeTopic, showTopicOptions]);
+  function chooseTopic(value: string) {
+    setCustomTopic(value);
+    setTopicOpen(false);
+    setActiveTopic(-1);
+  }
   return (
     <header className="rh-hero rh-rise relative overflow-hidden px-6 py-8 sm:px-9">
       <span className="inline-flex items-center gap-2 rounded-full bg-surface px-3 py-1.5 text-sm font-semibold text-info">
@@ -152,22 +170,92 @@ function Picker() {
                   Another topic…
                 </button>
                 {anotherTopic && (
-                  <label className="mt-2 block font-semibold">
-                    Your topic
+                  <div className="mt-2">
+                    <label htmlFor="lesson-topic" className="block font-semibold">
+                      Your topic
+                    </label>
                     <input
+                      id="lesson-topic"
                       value={customTopic}
-                      onChange={(e) => setCustomTopic(e.target.value)}
-                      list="lesson-topic-options"
+                      onChange={(e) => {
+                        setCustomTopic(e.target.value);
+                        setActiveTopic(-1);
+                        setTopicOpen(true);
+                      }}
+                      onFocus={() => {
+                        window.clearTimeout(blurTimer.current);
+                        setTopicOpen(true);
+                      }}
+                      onBlur={() => {
+                        // Let a click on a question finish before removing the list above it.
+                        blurTimer.current = window.setTimeout(() => {
+                          setTopicOpen(false);
+                          setActiveTopic(-1);
+                        }, 150);
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === "ArrowDown" && topicOptions.length) {
+                          e.preventDefault();
+                          setTopicOpen(true);
+                          setActiveTopic((i) => Math.min(i + 1, topicOptions.length - 1));
+                        } else if (e.key === "ArrowUp" && topicOptions.length) {
+                          e.preventDefault();
+                          setTopicOpen(true);
+                          setActiveTopic((i) => Math.max(i - 1, 0));
+                        } else if (e.key === "Enter" && showTopicOptions && activeTopic >= 0) {
+                          e.preventDefault();
+                          chooseTopic(topicOptions[activeTopic].name);
+                        } else if (e.key === "Escape" && topicOpen) {
+                          e.preventDefault();
+                          setTopicOpen(false);
+                          setActiveTopic(-1);
+                        }
+                      }}
+                      role="combobox"
+                      aria-autocomplete="list"
+                      aria-expanded={showTopicOptions}
+                      aria-controls={showTopicOptions ? "lesson-topic-options" : undefined}
+                      aria-activedescendant={
+                        showTopicOptions && activeTopic >= 0
+                          ? `lesson-topic-${activeTopic}`
+                          : undefined
+                      }
                       maxLength={80}
-                      className="mt-1 block min-h-target w-full rounded-row border border-control bg-surface px-3 font-normal"
+                      className="mt-1 block min-h-target w-full rounded-row border border-control bg-surface px-4 font-normal text-ink shadow-sm"
                       placeholder="Enter a reading topic"
                     />
-                    <datalist id="lesson-topic-options">
-                      {(current ? byGrade?.[current.grade] : [])?.map((t) => (
-                        <option key={t.id} value={t.name} />
-                      ))}
-                    </datalist>
-                  </label>
+                    {showTopicOptions && (
+                      <div className="mt-2 rounded-card bg-surface p-2 shadow-lift">
+                        <p className="px-3 py-2 text-xs font-bold uppercase tracking-wide text-muted">
+                          Suggested topics
+                        </p>
+                        <ul
+                          id="lesson-topic-options"
+                          role="listbox"
+                          aria-label="Suggested topics"
+                          className="max-h-60 overflow-y-auto"
+                        >
+                          {topicOptions.map((t, i) => (
+                            <li
+                              key={t.id}
+                              id={`lesson-topic-${i}`}
+                              role="option"
+                              aria-selected={i === activeTopic}
+                              onMouseDown={(e) => e.preventDefault()}
+                              onClick={() => chooseTopic(t.name)}
+                              onMouseEnter={() => setActiveTopic(i)}
+                              className={`flex min-h-target cursor-pointer items-center rounded-row px-3 py-2 text-sm font-semibold ${i === activeTopic ? "bg-tint text-primary" : "text-ink hover:bg-tint"}`}
+                            >
+                              {t.name}
+                            </li>
+                          ))}
+                        </ul>
+                        <p className="border-t border-line px-3 pt-2 text-xs text-muted">
+                          Or type your own reading topic.
+                        </p>
+                      </div>
+                    )}
+                  </div>
                 )}
               </div>
             )}
@@ -206,9 +294,11 @@ function Picker() {
         aria-hidden="true"
         className="no-print pointer-events-none absolute bottom-0 right-8 hidden lg:block"
       >
-        <div className="absolute -top-2 right-24 w-[190px] rounded-[18px_18px_18px_4px] bg-surface p-3 text-sm shadow-lift">
-          Stuck on what to ask? Pick a topic on the left.
-        </div>
+        {!showTopicOptions && (
+          <div className="absolute -top-2 right-24 w-[190px] rounded-[18px_18px_18px_4px] bg-surface p-3 text-sm shadow-lift">
+            Stuck on what to ask? Pick a topic on the left.
+          </div>
+        )}
         <div className="mt-20">
           <Mascot size={230} />
         </div>
