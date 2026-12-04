@@ -96,7 +96,7 @@ function StepCard({
               value={text}
               onChange={(e) => setText(e.target.value)}
               rows={5}
-              maxLength={1500}
+              maxLength={s.max_edit_length ?? 1500}
               aria-invalid={err ? true : undefined}
               className="w-full rounded-row bg-surface p-3 shadow-[inset_0_0_0_1px_var(--color-control-border)]"
             />

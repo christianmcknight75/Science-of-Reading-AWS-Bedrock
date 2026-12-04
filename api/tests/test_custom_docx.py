@@ -13,6 +13,7 @@ from docx.document import Document as DocType
 from docx.shared import Inches, Pt
 
 from app import qa, retrieval
+from app.custom_plan_text import ACTIVITY_LIMIT, VERIFY_ACTION, claim_phrases, teaching_text
 from app.fake_llm import LocalFakeLLM
 from app.llm import LLMResult
 from app.main import app
@@ -212,3 +213,147 @@ def test_missing_custom_section_returns_no_partial_draft(
     )
     assert response.status_code == 503
     assert "complete every instructional section" in response.json()["detail"]
+
+
+LONG_STEPS = tuple(
+    f"{phase}: Write {word} on the board. Ask learners to circle the two letters of the vowel "
+    f"team in {word} before reading it. Give them quiet think time and ask partners to explain "
+    "how they blended the word. Listen for each sound, then model how to correct a missed sound. "
+    f"Ask each learner to read {word} again and check the vowel team."
+    for phase, word in [
+        ("Review", "rain"),
+        ("Model", "boat"),
+        ("Guide", "train"),
+        ("Apply", "coat"),
+        ("Check", "seat"),
+    ]
+)
+REJECTED_TEXT = "Reading fluency invariably doubles after a single vowel lesson."
+REJECTED_QUOTE = "Children require exactly forty seven seconds to read this pattern."
+
+
+class DetailedModel(LocalFakeLLM):
+    """An actual-size custom draft with citations mixed into suggestions, as in production."""
+
+    def converse(self, **kwargs: Any) -> LLMResult:
+        result = super().converse(**kwargs)
+        if kwargs["tool"].name != "submit_plan" or result.tool_input is None:
+            return result
+        result.tool_input["claims"].append(
+            {
+                "text": REJECTED_TEXT,
+                "passage_ids": ["src_0011_p001"],
+                "quote": REJECTED_QUOTE,
+            }
+        )
+        idea = result.tool_input["idea"]
+        slots = idea["custom_sections"]
+        timed_id = next(key for key, value in slots.items() if isinstance(value, list))
+        slots[timed_id] = [
+            {"text": text, "minutes": minutes}
+            for text, minutes in zip(LONG_STEPS, (3, 5, 5, 5, 2), strict=True)
+        ]
+        slots["s2"] += "\n" + REJECTED_TEXT
+        slots["s3"] += '\nRead these exact words: "' + REJECTED_QUOTE + '"'
+        slots["s5"] += "\nLearners always gain 20 points (Martin, 2019)."
+        slots["s6"] += "\nCheck claim 3 against [3].\nAccording to the study, this never fails."
+        idea["adaptations"] = {
+            "tier2": [
+                {"type": "accommodation", "text": "According to Jones, small groups cure errors."},
+                {"type": "accommodation", "text": "Have learners mark one vowel team per card."},
+            ]
+        }
+        return result
+
+
+def test_long_activities_and_only_verified_references_survive_in_plan_and_word(
+    session: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(retrieval, "search", lambda *a, **k: [passage()])
+    app.dependency_overrides[qa.get_llm] = DetailedModel
+    client = session.as_("teacher@school.example")
+    buffer = io.BytesIO()
+    fixture_doc("styled").save(buffer)
+    upload = client.post("/api/templates", files={"file": ("test.docx", buffer.getvalue())})
+    assert upload.status_code == 201 and upload.json()["file_stored"]
+    drafted = client.post(
+        "/api/lesson-plans/draft",
+        json={
+            "template_id": f"teacher:{upload.json()['id']}",
+            "grade": "1",
+            "skill": SKILL,
+            "minutes": 20,
+            "profiles": ["whole_class", "tier2"],
+        },
+    )
+    assert drafted.status_code == 200, drafted.text
+    plan = drafted.json()
+    assert len(plan["research_says"]) == 1
+    assert plan["research_says"][0]["citations"] == [plan["sources"][0]["n"]]
+    assert plan["evidence_label"] != "unsupported"
+    sections = {s["heading"]: s for s in plan["sections"] if s["kind"] == "suggestion"}
+    timed = sections["Instructional sequence"]
+    assert len(timed["text"]) > 1500
+    assert all(240 < len(text) < ACTIVITY_LIMIT for text in LONG_STEPS)
+    lines = timed["text"].splitlines()
+    assert tuple(line.split(" | ", 1)[1] for line in lines) == LONG_STEPS
+    assert sum(int(line.split()[0]) for line in lines) == 20
+    assert VERIFY_ACTION in sections["Classroom review checklist"]["text"]
+    edited = client.put(
+        f"/api/lesson-plans/{plan['id']}",
+        json={
+            "sections": {timed["id"]: timed["text"]},
+        },
+    )
+    assert edited.status_code == 200
+    assert (
+        next(s for s in edited.json()["sections"] if s["id"] == timed["id"])["text"]
+        == timed["text"]
+    )
+    exported = client.get(f"/api/lesson-plans/{plan['id']}/export.docx")
+    assert exported.status_code == 200
+    word = Document(io.BytesIO(exported.content))
+    assert tuple(row.cells[1].text for row in list(word.tables[0].rows)[1:]) == LONG_STEPS
+    assert VERIFY_ACTION in text_of(word)
+    for unsafe in (
+        REJECTED_TEXT,
+        REJECTED_QUOTE,
+        "Martin, 2019",
+        "claim 3",
+        "[3]",
+        "this never fails",
+        "small groups cure errors",
+    ):
+        assert unsafe not in drafted.text
+        assert unsafe not in text_of(word)
+
+
+@pytest.mark.parametrize(
+    "ending",
+    [" and cont", " Say this:", " Wait...", " " + "example " * 100 + "Read it."],
+)
+def test_unfinished_or_oversize_activity_is_rejected(ending: str) -> None:
+    value = LONG_STEPS[0] + ending
+    assert teaching_text(value, ACTIVITY_LIMIT, set(), complete_activity=True) == ""
+
+
+@pytest.mark.parametrize(
+    "copy",
+    [
+        "According to the National Reading Panel, the routine always works.",
+        "This has an unsupported footnote [4].",
+        "Source #5 confirms that every learner makes progress.",
+        "The other activity always boosts scores (Lee et al., 2018).",
+        "Students always improve scores\u2075.",
+        "The punctuation was normalized after verifi\u200bed claim 3.",
+        "This was documented (2021).",
+        "\u201cLearners require exactly four repetitions before they can blend.\u201d",
+        "> This is pasted as an unattributed quotation.",
+        REJECTED_TEXT.lower(),
+    ],
+)
+def test_instructional_copy_does_not_keep_research_references(copy: str) -> None:
+    prompt = 'Say: "Underline the vowel team and then read the word aloud."'
+    assert teaching_text(prompt + "\n" + copy, ACTIVITY_LIMIT, claim_phrases([REJECTED_TEXT])) == (
+        prompt + "\n" + VERIFY_ACTION
+    )

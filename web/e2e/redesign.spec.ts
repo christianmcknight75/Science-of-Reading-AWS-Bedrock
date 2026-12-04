@@ -292,6 +292,43 @@ test("school template: the results picker retains the uploaded template", async 
   await expect(page).toHaveURL(/#\/plans\/\d+$/);
   await expect(page.getByLabel("Change the template")).toHaveValue(selected);
   await expect(page.locator("#tpl option:checked")).toHaveText("BDA Lesson Plan Template");
+
+  const words = ["rain", "boat", "train", "coat", "seat"];
+  const minutes = [3, 5, 5, 5, 2];
+  const activities = words.map(
+    (word, i) =>
+      `${minutes[i]} min | Write ${word} on the board and ask learners to circle the vowel team. ` +
+      "Give partners quiet time to blend the word and explain how they read it. " +
+      "Listen to each response, model how to correct a missed sound, and let partners try again. " +
+      `Ask each learner to read ${word} independently and underline the letters that work together.`,
+  );
+  const planId = Number(page.url().split("/").pop());
+  await page.evaluate(
+    ({ id, activityText }) => {
+      const key = "rh-mock-state-v2";
+      const state = JSON.parse(localStorage.getItem(key) ?? "{}");
+      const plan = state.plans.find((p: { id: number }) => p.id === id);
+      plan.sections.push({
+        id: "timed",
+        heading: "Instructional sequence",
+        kind: "suggestion",
+        type: "long_text",
+        text: activityText,
+        minutes: 20,
+        max_edit_length: 3550,
+        citations: [],
+      });
+      localStorage.setItem(key, JSON.stringify(state));
+    },
+    { id: planId, activityText: activities.join("\n") },
+  );
+  await page.reload();
+  const sequence = page.getByRole("article", { name: /Instructional sequence/ });
+  for (const activity of activities) await expect(sequence).toContainText(activity);
+  await sequence.getByRole("button", { name: "Edit this step" }).click();
+  const editor = sequence.getByRole("textbox", { name: "Edit Instructional sequence" });
+  await expect(editor).toHaveValue(activities.join("\n"));
+  await expect(editor).toHaveAttribute("maxlength", "3550");
   await expectNoSeriousViolations(page);
 });
 
