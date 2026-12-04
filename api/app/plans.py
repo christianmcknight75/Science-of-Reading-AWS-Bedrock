@@ -32,6 +32,13 @@ from starlette.types import Receive, Scope, Send
 from . import features as f
 from . import lesson_templates as lt
 from .activity_log import record
+from .custom_plan_text import (
+    ACTIVITY_LIMIT,
+    SECTION_LIMIT,
+    TIMED_SECTION_LIMIT,
+    claim_phrases,
+    teaching_text,
+)
 from .embedding import QueryEmbedder
 from .engine import Engine
 from .features_api import Cfg, Eng
@@ -140,6 +147,7 @@ class PlanSection(BaseModel):
     text: str
     minutes: int | None = None
     citations: list[int] = []
+    max_edit_length: int | None = None
     say_this: str | None = None  # a short script to say aloud (timed teaching steps only)
 
 
@@ -332,13 +340,18 @@ def _idea_schema(tpl: lt.Template, profiles: Sequence[str]) -> dict[str, Any]:
     }
 
 
-def _instructions(tpl: lt.Template, req: PlanRequest, ctx: Context, materials: list[str]) -> str:
+def _instructions(
+    tpl: lt.Template, req: PlanRequest, ctx: Context, materials: list[str], *, custom: bool = False
+) -> str:
     lines = [
         f"Write a lesson plan on '{ctx.skill}' for grade {ctx.grade}, about {req.minutes} minutes "
-        f"in total, using the '{tpl.name}' template. Fill every section below in `idea.sections` "
-        "(one item per id). Write short, plain, teacher-ready text (use line breaks for steps).",
-        "Sections:",
+        f"in total, using the '{tpl.name}' template.",
+        "Write short, plain, teacher-ready text (use line breaks for steps).",
     ]
+    if not custom:
+        lines.extend(
+            ["Fill every section below in `idea.sections` (one item per id).", "Sections:"]
+        )
     for s in tpl.sections:
         if s.role and "standard" in s.role:
             lines.append(f"- {s.id}: {s.heading}. Leave the text empty; the teacher fills it in.")
@@ -365,14 +378,15 @@ def _instructions(tpl: lt.Template, req: PlanRequest, ctx: Context, materials: l
             "`modification` (changes what is expected). Every student works toward the same "
             "grade-level standard. Never decide anything about one child."
         )
-    lines.append(
-        "For each timed step add `say_this`: one to three short sentences the teacher can say "
-        "aloud to the class (plain words, no student names)."
-    )
-    lines.append(
-        "Include something for students who finish early. Set `claim_index` on a section only "
-        "when it applies a finding you cited in `claims`."
-    )
+    lines.append("Include something for students who finish early.")
+    if not custom:
+        lines.append(
+            "For each timed step add `say_this`: one to three short sentences the teacher can say "
+            "aloud to the class (plain words, no student names)."
+        )
+        lines.append(
+            "Set `claim_index` on a section only when it applies a finding you cited in `claims`."
+        )
     return "\n".join(lines)
 
 
@@ -396,7 +410,9 @@ def standard_text(conn: psycopg.Connection[dict[str, Any]], code: str | None) ->
     return f"{row['standard_id']}: {row['description']}" if row else code
 
 
-def _adaptations(raw: Any, profiles: Sequence[str]) -> list[Adaptation]:
+def _adaptations(
+    raw: Any, profiles: Sequence[str], *, claim_texts: set[str] | None = None
+) -> list[Adaptation]:
     given = raw if isinstance(raw, dict) else {}
     out: list[Adaptation] = []
     for p in profiles:
@@ -406,7 +422,12 @@ def _adaptations(raw: Any, profiles: Sequence[str]) -> list[Adaptation]:
         listed = given.get(p)
         for c in (listed if isinstance(listed, list) else [])[:4]:
             kind = c.get("type") if isinstance(c, dict) else None
-            text = _block(c.get("text"), 240) if isinstance(c, dict) else ""
+            value = c.get("text") if isinstance(c, dict) else None
+            text = (
+                _block(value, 240)
+                if claim_texts is None
+                else teaching_text(value, 240, claim_texts)
+            )
             if kind in ("accommodation", "modification") and text:
                 changes.append(Change(type=kind, text=text.replace("\n", " ")))
         if not changes:
@@ -536,10 +557,7 @@ def _custom_prompt(
     shell = lt.Template(
         id="custom", name="teacher-uploaded Word", description="", export="simple", sections=[]
     )
-    instructions = _instructions(shell, req, ctx, materials)
-    instructions = instructions.replace(
-        "Fill every section below in `idea.sections` (one item per id). ", ""
-    )
+    instructions = _instructions(shell, req, ctx, materials, custom=True)
     columns = {}
     labels = {}
     timed = sum(role == "timed" for _, role in custom)
@@ -559,14 +577,14 @@ def _custom_prompt(
                 "items": {
                     "type": "object",
                     "properties": {
-                        "text": {"type": "string"},
+                        "text": {"type": "string", "maxLength": ACTIVITY_LIMIT},
                         "minutes": {"type": "integer", "minimum": 1},
                     },
                     "required": ["text", "minutes"],
                 },
             }
         else:
-            columns[section.id] = {"type": "string", "minLength": 30}
+            columns[section.id] = {"type": "string", "minLength": 30, "maxLength": SECTION_LIMIT}
     schema = _idea_schema(shell, req.profiles)
     del schema["properties"]["sections"]
     schema["properties"]["custom_sections"] = {
@@ -586,14 +604,24 @@ def _custom_prompt(
         "assessment, and citations where applicable). In timed slots, provide ordered teaching "
         "activities, covering review, explicit modeling, guided practice, independent practice "
         "and a check for understanding across the sequence. Include concrete, accurate examples "
-        "and explicit teacher and learner actions. Give minutes for each activity. Never invent "
-        "local approvals, classroom data, student details or a standards identifier. "
+        "and explicit teacher and learner actions. Give minutes and complete sentences for each "
+        f"activity, at most {ACTIVITY_LIMIT} characters. Never invent local approvals, classroom "
+        "data, student details or a standards identifier. Put research findings, attributions "
+        "and source quotations exclusively in claims. In custom_sections and adaptations, "
+        "write instructional actions without claim numbers, source references or citations. "
+        "Use quotation marks only for word examples or dialogue explicitly introduced with Say: "
+        "or Ask:. In the review checklist use a general action if addressing research, such as "
+        "'Check that research statements match the verified citations.' "
         "Use plain text and line breaks. " + json.dumps(labels, ensure_ascii=False)
     ), schema
 
 
 def _build_custom(
-    custom: list[tuple[TeacherSection, str]], g: f.Grounded, duration: int, standard: str
+    custom: list[tuple[TeacherSection, str]],
+    g: f.Grounded,
+    duration: int,
+    standard: str,
+    claim_texts: set[str],
 ) -> list[PlanSection]:
     raw = g.idea.get("custom_sections")
     if not isinstance(raw, dict):
@@ -610,8 +638,8 @@ def _build_custom(
             return []
         activities = []
         for item in values:
-            # Reject unusually long output instead of silently cutting a sentence in half.
-            text = _block(item.get("text"), 1501) if isinstance(item, dict) else ""
+            value = item.get("text") if isinstance(item, dict) else None
+            text = teaching_text(value, ACTIVITY_LIMIT, claim_texts, complete_activity=True)
             minutes = item.get("minutes") if isinstance(item, dict) else None
             if not 30 <= len(text) <= 1500 or type(minutes) is not int or not 1 <= minutes <= 90:
                 return []
@@ -639,8 +667,8 @@ def _build_custom(
         elif role == "manual":
             text = standard if re.search(r"\bstandards?\b", section.heading, re.I) else ""
         else:
-            text = _block(raw.get(section.id), 1501)
-            if not 30 <= len(text) <= 1500 or re.match(
+            text = teaching_text(raw.get(section.id), SECTION_LIMIT, claim_texts)
+            if len(text) < 30 or re.match(
                 r"^(?:tbd|to be (?:added|completed|determined)|insert|fill (?:in|out))\b",
                 text,
                 re.I,
@@ -655,6 +683,7 @@ def _build_custom(
                 heading=section.heading,
                 kind="suggestion",
                 type="manual" if role == "manual" else "long_text",
+                max_edit_length=TIMED_SECTION_LIMIT if role == "timed" else None,
                 text=text,
                 minutes=minutes,
             )
@@ -813,13 +842,19 @@ def _draft_plan(
             max_tokens=engine.settings.plan_max_output_tokens,
             progress=advance,
         )
+    custom_claims: set[str] | None = None
     if g is not None:
         advance("assembly")
+        if custom is not None:
+            custom_claims = claim_phrases(
+                [text for claim in g.drafted for text in (claim.text, claim.quote)]
+                + [text for source in g.sources for text in (source.title, source.quote or "")]
+            )
         standard = standard_text(conn, code)
         sections = (
             build_sections(tpl, g.idea, g, standard)
             if custom is None
-            else _build_custom(custom, g, req.minutes, standard)
+            else _build_custom(custom, g, req.minutes, standard, custom_claims or set())
         )
     if g is None or not any(s.kind == "suggestion" and s.text for s in sections):
         meta.setdefault("grounding_failure", "empty_lesson_sections")
@@ -847,7 +882,10 @@ def _draft_plan(
     )
     content: dict[str, Any] = {
         "sections": [s.model_dump() for s in sections],
-        "adaptations": [a.model_dump() for a in _adaptations(g.idea.get("adaptations"), profiles)],
+        "adaptations": [
+            a.model_dump()
+            for a in _adaptations(g.idea.get("adaptations"), profiles, claim_texts=custom_claims)
+        ],
         "research_says": [c.model_dump() for c in g.research],
         "sources": [s.model_dump() for s in g.sources],
         "evidence_label": g.label,
@@ -1096,7 +1134,12 @@ def update_plan(pid: int, body: PlanUpdate, user: User, conn: Conn, red: Red) ->
                 "You can only change the steps written for you, not the research notes."
             )
         for k, v in edits.items():
-            known[k]["text"] = _block(clean_text_block(red, v), 1500)
+            if row["template_id"].startswith("teacher:") and known[k].get("minutes"):
+                if len(v) > TIMED_SECTION_LIMIT:
+                    raise f.BadInput(f"Keep timed sections under {TIMED_SECTION_LIMIT} characters.")
+                known[k]["text"] = clean_text_block(red, v, line_limit=TIMED_SECTION_LIMIT)
+            else:
+                known[k]["text"] = _block(clean_text_block(red, v), 1500)
     except f.BadInput as exc:
         raise _fail(exc) from exc
     saved = row["saved"] if body.saved is None else body.saved
@@ -1123,9 +1166,9 @@ def update_plan(pid: int, body: PlanUpdate, user: User, conn: Conn, red: Red) ->
     return plan_out(updated)
 
 
-def clean_text_block(red: Any, text: str) -> str:
+def clean_text_block(red: Any, text: str, *, line_limit: int = 500) -> str:
     """Line by line, so line breaks survive. Refuses a line that looks like it holds a name."""
-    return "\n".join(clean_text(red, line, limit=500) for line in text.splitlines())
+    return "\n".join(clean_text(red, line, limit=line_limit) for line in text.splitlines())
 
 
 @router.delete("/lesson-plans/{pid}", status_code=204)

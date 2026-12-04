@@ -348,6 +348,7 @@ export interface PlanSection {
   minutes: number | null;
   citations: number[];
   /** A short script to say aloud: timed suggestion steps only, never research. */
+  max_edit_length?: number | null;
   say_this?: string | null;
 }
 export interface Change {
