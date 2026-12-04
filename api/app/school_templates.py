@@ -37,6 +37,7 @@ class Section(BaseModel):
     id: str
     heading: str
     position: int
+    title: bool = False
 
 
 class TemplateOut(BaseModel):
@@ -148,6 +149,16 @@ async def upload(request: Request, user: User, conn: Conn, red: Red) -> Template
         raise HTTPException(
             422, "I could not find sections in that file. Use headings or a table of labels."
         )
+    title = next(
+        (
+            p.text.strip()
+            for p in doc.paragraphs
+            if p.style and p.style.name.lower() == "title" and p.text.strip()
+        ),
+        None,
+    )
+    if title and title not in found:
+        found = [title, *found][:MAX_HEADINGS]
     sections: list[dict[str, Any]] = []
     for i, h in enumerate(found, 1):
         text = " ".join(h.split())[:80]
@@ -156,6 +167,7 @@ async def upload(request: Request, user: User, conn: Conn, red: Red) -> Template
                 "id": f"s{i}",
                 "heading": text if template_text_is_safe(red, h) else f"Section {i}",
                 "position": i,
+                "title": i == 1 and h == title,
             }
         )
     stem = filename.rsplit(".", 1)[0]

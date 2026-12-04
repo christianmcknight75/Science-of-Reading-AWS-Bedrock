@@ -6,6 +6,7 @@ import {
   getGroup,
   getPlan,
   listTemplates,
+  listSchoolTemplates,
   updatePlan,
   type CheckResult,
   type LessonPlan,
@@ -211,7 +212,7 @@ function SectionsJump({ steps }: { steps: PlanSection[] }) {
     el.scrollIntoView({ block: "start" }); // instant: no motion to switch off
     el.focus({ preventScroll: true });
   }
-  const empty = steps.filter((s) => !s.text.trim()).length;
+  const empty = steps.filter((s) => s.type !== "manual" && !s.text.trim()).length;
   return (
     <Card aria-labelledby="jump-h" className="rh-rise no-print">
       <h2 id="jump-h" className="font-heading text-xl font-extrabold tracking-[-0.02em]">
@@ -225,7 +226,8 @@ function SectionsJump({ steps }: { steps: PlanSection[] }) {
       </p>
       <ul className="mt-3 flex flex-wrap gap-2">
         {steps.map((s) => {
-          const none = !s.text.trim();
+          const manual = s.type === "manual" && !s.text.trim();
+          const none = !manual && !s.text.trim();
           return (
             <li key={s.id}>
               <button
@@ -236,6 +238,7 @@ function SectionsJump({ steps }: { steps: PlanSection[] }) {
                 {none && <Icon name="warn" className="h-4 w-4" />}
                 {s.heading}
                 {none && <span className="font-normal"> (empty)</span>}
+                {manual && <span className="font-normal"> (teacher completes)</span>}
               </button>
             </li>
           );
@@ -251,13 +254,18 @@ export default function Plan({ id }: { id: number }) {
   const plan = local ?? data;
   const [check, setCheck] = useState<CheckResult | null>(null);
   const [groupName, setGroupName] = useState<string | null>(null);
-  const [templates, setTemplates] = useState<LessonTemplate[]>([]);
+  const [templates, setTemplates] = useState<Pick<LessonTemplate, "id" | "name">[]>([]);
+  const [customTemplates, setCustomTemplates] = useState<Pick<LessonTemplate, "id" | "name">[]>([]);
   const [tab, setTab] = useState("whole");
   const [msg, setMsg] = useState<string | null>(null);
   const [fail, setFail] = useState<string | null>(null);
 
   useEffect(() => {
     listTemplates().then(setTemplates, () => undefined);
+    listSchoolTemplates().then(
+      (items) => setCustomTemplates(items.map((t) => ({ id: `teacher:${t.id}`, name: t.name }))),
+      () => undefined,
+    );
   }, []);
   useEffect(() => {
     if (!plan) return;
@@ -288,6 +296,10 @@ export default function Plan({ id }: { id: number }) {
     );
 
   const steps = plan.sections.filter((s) => s.kind === "suggestion");
+  const templateOptions = [...templates, ...customTemplates];
+  if (!templateOptions.some((t) => t.id === plan.template_id)) {
+    templateOptions.push({ id: plan.template_id, name: plan.template_name });
+  }
   const researchFor = (sid: string) =>
     plan.sections.filter((s) => s.kind === "research" && s.section_id === sid);
   const lead = plan.sections.filter((s) => s.kind === "research" && s.section_id === null);
@@ -370,6 +382,7 @@ export default function Plan({ id }: { id: number }) {
           </>
         }
       >
+        {plan.template_title && <p className="font-semibold">{plan.template_title}</p>}
         {objective && <p className="max-w-2xl">{objective}</p>}
         <p className="mt-2 flex flex-wrap items-center gap-2 text-sm">
           <span data-testid="evidence-label">
@@ -513,10 +526,7 @@ export default function Plan({ id }: { id: number }) {
               onChange={(e) => switchTemplate(e.target.value)}
               className="mt-1 min-h-target w-full rounded-row bg-surface px-3 shadow-[inset_0_0_0_1px_var(--color-control-border)]"
             >
-              {(templates.length
-                ? templates
-                : [{ id: plan.template_id, name: plan.template_name } as LessonTemplate]
-              ).map((t) => (
+              {templateOptions.map((t) => (
                 <option key={t.id} value={t.id}>
                   {t.name}
                 </option>
