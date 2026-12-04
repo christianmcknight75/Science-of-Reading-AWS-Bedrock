@@ -10,7 +10,7 @@ import {
   type ReactNode,
 } from "react";
 import type { SourceOut } from "../api";
-import { Button } from "./ui";
+import { Badge, Button } from "./ui";
 
 const TYPE_LABEL: Record<string, string> = {
   practice_guide: "practice guide",
@@ -20,6 +20,23 @@ const TYPE_LABEL: Record<string, string> = {
   foundational: "foundational report",
 };
 export const typeLabel = (t: string) => TYPE_LABEL[t] ?? t.replace("_", " ");
+const isOwn = (s: SourceOut) => s.kind === "your_training";
+
+/** Marks a teacher's own uploaded file: a word and a colour, so it is never taken for research. */
+function OwnBadge() {
+  return <Badge tone="ok">From your training</Badge>;
+}
+
+/** What a source is, in one line: the file for her own training, the year and type for research. */
+function Kind({ s }: { s: SourceOut }) {
+  if (isOwn(s)) return <>Your file: {s.file_name} · not research, no evidence label</>;
+  return (
+    <>
+      {s.year ?? "n.d."} · {typeLabel(s.source_type)}
+      {s.section ? ` · ${s.section}` : ""}
+    </>
+  );
+}
 
 interface Ctx {
   sources: SourceOut[];
@@ -157,12 +174,16 @@ function SourceCard({ source: s, active }: { source: SourceOut; active: boolean 
         </span>
         <SourceTitle title={s.title} url={s.url} />
       </h3>
+      {isOwn(s) && (
+        <p className="mt-1">
+          <OwnBadge />
+        </p>
+      )}
       <p className="mt-1 text-sm text-muted">
-        {s.year ?? "n.d."} · {typeLabel(s.source_type)}
-        {s.section ? ` · ${s.section}` : ""}
+        <Kind s={s} />
       </p>
       {s.attribution && <p className="mt-2 text-sm text-muted">{s.attribution}</p>}
-      <blockquote className="mt-3 border-l-4 border-control pl-3">
+      <blockquote className={`mt-3 border-l-4 pl-3 ${isOwn(s) ? "border-ok" : "border-control"}`}>
         <Quoted text={s.passage_text} quote={s.quote} />
       </blockquote>
     </div>
@@ -216,8 +237,13 @@ export function SourceList() {
               <span className="mr-1">{s.n}.</span>
               <SourceTitle title={s.title} url={s.url} />
             </p>
+            {isOwn(s) && (
+              <p className="mt-1">
+                <OwnBadge />
+              </p>
+            )}
             <p className="text-sm text-muted">
-              {s.year ?? "n.d."} · {typeLabel(s.source_type)}
+              {isOwn(s) ? <Kind s={s} /> : `${s.year ?? "n.d."} · ${typeLabel(s.source_type)}`}
             </p>
             {s.attribution && <p className="mt-1 text-sm">{s.attribution}</p>}
             <Button
@@ -233,11 +259,18 @@ export function SourceList() {
               <summary className="inline-flex min-h-target cursor-pointer items-center font-semibold text-primary underline">
                 Why this source<span className="sr-only"> ({s.n})</span>
               </summary>
-              <p className="text-muted">
-                It is a {typeLabel(s.source_type).toLowerCase()}
-                {s.year ? ` from ${s.year}` : ""} in our approved library: its licence was checked
-                and a person approved it before it could be used in any answer.
-              </p>
+              {isOwn(s) ? (
+                <p className="text-muted">
+                  This is from a file you added to your own list of trainings. Only you can see it.
+                  It is not research, and it never makes an answer more certain.
+                </p>
+              ) : (
+                <p className="text-muted">
+                  It is a {typeLabel(s.source_type).toLowerCase()}
+                  {s.year ? ` from ${s.year}` : ""} in our approved library: its licence was checked
+                  and a person approved it before it could be used in any answer.
+                </p>
+              )}
             </details>
           </li>
         ))}

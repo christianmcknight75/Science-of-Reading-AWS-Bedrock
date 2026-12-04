@@ -18,6 +18,7 @@ from .config import get_settings
 from .features import BadInput
 from .groups import Conn, Red, User, _iso
 from .privacy import clean_text
+from .training_files import TrainingFileOut, files_for
 
 router = APIRouter(prefix="/api")
 PROVIDERS = {
@@ -106,6 +107,7 @@ class TrainingOut(BaseModel):
     provider_label: str
     when_label: str
     note: str = "Added by you."
+    files: list[TrainingFileOut] = []
 
 
 class TrainingList(BaseModel):
@@ -131,7 +133,11 @@ def list_trainings(user: User, conn: Conn) -> TrainingList:
     rows = conn.execute(
         "SELECT * FROM my_trainings WHERE owner = %s ORDER BY id DESC", (user,)
     ).fetchall()
-    return TrainingList(items=[_training(r) for r in rows])
+    files = files_for(conn, user, [int(r["id"]) for r in rows])
+    items = [_training(r) for r in rows]
+    for t in items:
+        t.files = files.get(t.id, [])
+    return TrainingList(items=items)
 
 
 @router.post("/me/trainings", response_model=TrainingOut, status_code=201)

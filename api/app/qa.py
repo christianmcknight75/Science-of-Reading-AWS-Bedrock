@@ -115,7 +115,7 @@ def ask(
     redactor: Annotated[Redactor, Depends(get_redact)],
 ) -> AnswerResponse:
     guard(user, s, conn)
-    engine = Engine(conn, llm, embedder, redactor, s, style=style_of(conn, user))
+    engine = Engine(conn, llm, embedder, redactor, s, style=style_of(conn, user), owner=user)
     answer = engine.ask(req)
     record(conn, user, "question", text=redactor.redact(req.question))  # counts only
     conn.commit()
@@ -185,7 +185,9 @@ async def ask_stream(
         try:
             with open_conn(s) as tc:
                 llm = make_llm(s, tc)
-                engine = Engine(tc, llm, embedder, redactor, s, style=style_of(tc, user))
+                engine = Engine(
+                    tc, llm, embedder, redactor, s, style=style_of(tc, user), owner=user
+                )
                 answer = engine.ask(req, progress_cb=_progress_cb)
                 record(tc, user, "question", text=redactor.redact(req.question))
                 tc.commit()

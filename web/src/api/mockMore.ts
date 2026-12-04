@@ -24,6 +24,9 @@ import {
   type Settings,
   type SettingsBody,
   type Training,
+  type TrainingFile,
+  type AskResult,
+  type TrainingFileList,
   type TrainingList,
   type Week,
   type WordCheck,
@@ -91,6 +94,7 @@ function fresh(): More {
         provider_label: "State department of education",
         when_label: "Spring 2024",
         note: "Added by you.",
+        files: [],
       },
       {
         id: 2,
@@ -99,6 +103,7 @@ function fresh(): More {
         provider_label: "District",
         when_label: "August 2026",
         note: "Added by you.",
+        files: [],
       },
     ],
     next: 100,
@@ -741,7 +746,7 @@ const PROVIDERS: Record<ProviderKind, string> = {
 export async function listTrainings(): Promise<TrainingList> {
   await delay();
   return {
-    items: [...load().trainings].reverse(),
+    items: [...load().trainings].reverse().map((t) => ({ ...t, files: t.files ?? [] })),
     note: "This is your own list, for your own reference. It is not a record of PD credit and is never reported to anyone.",
   };
 }
@@ -763,6 +768,7 @@ export async function addTraining(b: {
     provider_label: PROVIDERS[b.provider_kind],
     when_label: b.when_label.trim(),
     note: "Added by you.",
+    files: [],
   };
   m.trainings.push(t);
   save();
@@ -774,6 +780,94 @@ export async function deleteTraining(id: number): Promise<void> {
   if (!m.trainings.some((t) => t.id === id)) throw notFound("training");
   m.trainings = m.trainings.filter((t) => t.id !== id);
   save();
+}
+const FILE_TYPES = /\.(pdf|docx|txt)$/i;
+const MAX_FILE_BYTES = 10_000_000;
+/** Example mode: same limits as the real API (3 types, 10 MB, 5 files per training). */
+export async function uploadTrainingFiles(id: number, files: File[]): Promise<TrainingFileList> {
+  await delay();
+  const m = load();
+  const t = m.trainings.find((x) => x.id === id);
+  if (!t) throw notFound("training");
+  t.files ??= [];
+  if (t.files.length + files.length > 5)
+    throw new ApiError("You can add up to 5 files to one training. Remove one first.", 422);
+  const added: TrainingFile[] = [];
+  for (const f of files) {
+    if (!FILE_TYPES.test(f.name))
+      throw new ApiError(
+        "That file type isn't supported. Please use a PDF, a Word (.docx) file or a .txt file.",
+        422,
+      );
+    if (f.size > MAX_FILE_BYTES)
+      throw new ApiError("That file is over 10 MB. Please use a smaller one.", 422);
+    added.push({
+      id: `f${m.next++}`,
+      training_id: id,
+      file_name: f.name,
+      pages: 1,
+      added_at: new Date().toISOString(),
+    });
+  }
+  t.files.push(...added);
+  save();
+  return { items: added, note: "We keep the text, not the file." };
+}
+export async function deleteTrainingFile(id: number, fileId: string): Promise<void> {
+  await delay();
+  const t = load().trainings.find((x) => x.id === id);
+  if (!t || !t.files.some((f) => f.id === fileId)) throw notFound("file");
+  t.files = t.files.filter((f) => f.id !== fileId);
+  save();
+}
+/** Example mode: a question about "sh" finds the teacher's uploaded file, shown as her own training. */
+export function ownTrainingSource(question: string): TrainingSourceHit | null {
+  if (!/\bsh\b|digraph/i.test(question)) return null;
+  for (const t of load().trainings) {
+    const f = t.files[0];
+    if (f) return { training: t.title, file: f.file_name };
+  }
+  return null;
+}
+export interface TrainingSourceHit {
+  training: string;
+  file: string;
+}
+/** Adds the teacher's own file to an example answer as a separate, non-research source. */
+export function withOwnTraining(a: AskResult, question: string): AskResult {
+  const hit = a.kind === "answer" ? ownTrainingSource(question) : null;
+  if (!hit) return a;
+  const n = a.sources.length + 1;
+  return {
+    ...a,
+    research_says: [
+      ...a.research_says,
+      {
+        text: "Your handout teaches the sh digraph as one sound made by two letters.",
+        citations: [n],
+        from_training: true,
+      },
+    ],
+    sources: [
+      ...a.sources,
+      {
+        n,
+        passage_id: "tp_example_000",
+        title: `From your training: ${hit.training}`,
+        year: null,
+        source_type: "your_training",
+        section: null,
+        page: null,
+        passage_text:
+          "Two letters, s and h, work together to make one sound, /sh/. Show the sh digraph on a card and say the /sh/ sound.",
+        quote: "Two letters, s and h, work together to make one sound",
+        url: null,
+        kind: "your_training",
+        training_title: hit.training,
+        file_name: hit.file,
+      },
+    ],
+  };
 }
 const LIB = [
   {
