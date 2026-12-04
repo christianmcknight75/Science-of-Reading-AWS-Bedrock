@@ -71,6 +71,23 @@ test("voice input is hidden (not disabled) while the flag is off", async ({ page
   await expect(page.getByText("Talk instead of typing")).toHaveCount(0);
 });
 
+test("rename opens helper dialog and accessibility has its own settings link", async ({ page }) => {
+  await fast(page);
+  await page.goto("/#/");
+  await page.getByRole("button", { name: /Demo Teacher/ }).click();
+  await page.getByRole("button", { name: "Rename" }).click();
+  const dialog = page.getByRole("dialog", { name: "Rename your helper" });
+  await dialog.getByLabel("Helper name").fill("Sunny");
+  await dialog.getByRole("button", { name: "Save name" }).click();
+  await expect(dialog).toHaveCount(0);
+  await page.getByRole("button", { name: /Demo Teacher/ }).click();
+  await expect(page.getByTestId("helper-name")).toHaveText("Sunny");
+  await page
+    .getByRole("link", { name: "Accessibility: text size, fonts, contrast, motion" })
+    .click();
+  await expect(page).toHaveURL(/#\/settings$/);
+});
+
 test("one My learning item in the sidebar; three tabs with their own URLs; back button works", async ({
   page,
 }) => {
