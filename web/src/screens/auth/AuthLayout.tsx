@@ -69,9 +69,7 @@ export function AuthLayout({
           <Link to="/signin" className="flex min-h-target items-center gap-2.5 text-ink">
             <Logo size={38} />
             <span className="flex flex-col leading-tight">
-              <span className="font-heading text-lg font-extrabold tracking-[-0.02em]">
-                Owl-Ed
-              </span>
+              <span className="font-heading text-lg font-extrabold tracking-[-0.02em]">Owl-Ed</span>
               <span className="text-xs text-muted">Grades K–3</span>
             </span>
           </Link>
