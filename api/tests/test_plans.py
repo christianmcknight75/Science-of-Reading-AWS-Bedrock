@@ -376,13 +376,13 @@ def test_custom_timed_steps_keep_complete_long_instructions() -> None:
         "custom_sections": {"sequence": [{"text": instruction, "minutes": 4} for _ in range(5)]}
     }
     grounded = cast(Grounded, SimpleNamespace(idea=idea, claims=[]))
-    result = plans._build_custom([(sequence, "timed")], grounded, 20, "", claim_texts=[])
+    result = plans._build_custom([(sequence, "timed")], grounded, 20, "", claim_texts=set())
     assert len(instruction) > 240
     assert result[0].text.count(instruction.strip()) == 5
     assert result[0].minutes == 20
 
     idea["custom_sections"]["sequence"][0]["text"] = "x" * 1501
-    assert plans._build_custom([(sequence, "timed")], grounded, 20, "", claim_texts=[]) == []
+    assert plans._build_custom([(sequence, "timed")], grounded, 20, "", claim_texts=set()) == []
 
 
 def test_teacher_template_missing_or_wrong_owner_returns_422(session: Session) -> None:  # noqa: F811
