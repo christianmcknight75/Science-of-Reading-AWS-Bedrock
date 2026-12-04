@@ -8,6 +8,25 @@ import {
   slow,
 } from "./helpers";
 
+test("remove a class from the sidebar after confirmation", async ({ page }) => {
+  await fast(page);
+  await page.goto("/#/classes/1");
+  const nav = page.getByRole("navigation", { name: "Main" });
+  const remove = nav.getByRole("button", { name: /Remove class/ }).first();
+  await remove.focus();
+  const label = await remove.getAttribute("aria-label");
+  await remove.click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByText(/Saved plans and answers stay in your library/)).toBeVisible();
+  await dialog.getByRole("button", { name: "Keep it" }).click();
+  await expect(nav.getByRole("button", { name: label! })).toHaveCount(1);
+  await nav.getByRole("button", { name: label! }).focus();
+  await nav.getByRole("button", { name: label! }).click();
+  await dialog.getByRole("button", { name: "Remove class" }).click();
+  await expect(nav.getByRole("button", { name: label! })).toHaveCount(0);
+  await expect(page).not.toHaveURL(/#\/classes\/1$/);
+});
+
 // The 2026-11-29 redesign: guided picker, one "My learning" item, helper colour, voice flag off,
 // class board, set-up, your activity, check what I wrote. Keyboard-only where it matters.
 
