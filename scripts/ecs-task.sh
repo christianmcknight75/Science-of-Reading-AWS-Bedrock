@@ -4,6 +4,7 @@
 #   scripts/ecs-task.sh seed
 #   scripts/ecs-task.sh library-import          (needs s3://<assets bucket>/imports/library.sql, see RUNBOOK)
 #   scripts/ecs-task.sh create-admin --email E --name N --district D --cognito-sub SUB
+#   scripts/ecs-task.sh create-user --email E --name N --district D [--role teacher|admin]
 #   scripts/ecs-task.sh run <any command...>    e.g. run python -c "print(1)"
 # Uses AWS_PROFILE (default sor-admin), stack SorStack in us-east-1. Prints the exit code and the task's log.
 set -euo pipefail
@@ -20,6 +21,7 @@ case "$cmd" in
   seed)           TD=sor-api; COMMAND=(sh -c "python -m app.seed myths && python -m app.seed standards seed/standards/ms_ccr_ela_k3.csv") ;;
   library-import) TD=sor-api; COMMAND=(python -m app.ops library-import "s3://$BUCKET/imports/library.sql") ;;
   create-admin)   TD=sor-api; COMMAND=(python -m app.ops create-admin "$@") ;;
+  create-user)    TD=sor-api; COMMAND=(python -m app.ops create-user "$@") ;;
   run)            TD=sor-api; COMMAND=("$@") ;;
   *) echo "unknown command: $cmd" >&2; exit 2 ;;
 esac
