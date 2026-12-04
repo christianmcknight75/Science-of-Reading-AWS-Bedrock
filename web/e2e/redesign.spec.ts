@@ -351,6 +351,19 @@ test("school template: the results picker retains the uploaded template", async 
   await expectNoSeriousViolations(page);
 });
 
+test("school template accepts PDF files", async ({ page }) => {
+  await fast(page);
+  await page.goto("/#/plans");
+  await expect(page.locator("#school-file")).toHaveAttribute("accept", /\.pdf/);
+  await page.locator("#school-file").setInputFiles({
+    name: "sample.pdf",
+    mimeType: "application/pdf",
+    buffer: Buffer.from("example"),
+  });
+  await expect(page.getByText("sample", { exact: true })).toBeVisible();
+  await expect(page.getByText(/original file not kept/)).toBeVisible();
+});
+
 test("reading behaviors: who it is about, ranked results with labels, follow-ups", async ({
   page,
 }) => {

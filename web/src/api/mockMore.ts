@@ -322,11 +322,8 @@ export async function deleteSchoolTemplate(id: number): Promise<void> {
 /** Example mode cannot read a Word file, so it returns the headings of the BDA sample template. */
 export async function uploadSchoolTemplate(file: File): Promise<SchoolTemplate> {
   await delay();
-  if (!file.name.toLowerCase().endsWith(".docx"))
-    throw new ApiError(
-      "That does not look like a Word (.docx) file. Please save your template as .docx.",
-      422,
-    );
+  if (!/\.(docx|pdf)$/i.test(file.name))
+    throw new ApiError("That does not look like a Word (.docx) or PDF file.", 422);
   const headings = [
     "General information",
     "Standards",
@@ -343,10 +340,10 @@ export async function uploadSchoolTemplate(file: File): Promise<SchoolTemplate> 
   const m = load();
   const t: SchoolTemplate = {
     id: m.next++,
-    name: file.name.replace(/\.docx$/i, "").slice(0, 80),
+    name: file.name.replace(/\.(docx|pdf)$/i, "").slice(0, 80),
     sections: headings.map((heading, i) => ({ id: `s${i + 1}`, heading, position: i + 1 })),
     sections_found: headings.length,
-    file_stored: true,
+    file_stored: !file.name.toLowerCase().endsWith(".pdf"),
     note: "Your sections are saved. (Example mode: a sample set of sections is shown.)",
     created_at: new Date().toISOString(),
   };

@@ -40,7 +40,8 @@ export function SchoolTemplate({ onChange }: { onChange?: (t: T | null) => void 
           <h2 id="school-h" className="font-heading text-lg font-bold">
             Start from your school’s template{" "}
             <span className="text-sm font-normal text-muted">
-              Your format, filled in for you. Nothing is reformatted.
+              Word templates keep their layout when possible. PDFs provide section headings for a
+              Word export.
             </span>
           </h2>
         </div>
@@ -51,7 +52,7 @@ export function SchoolTemplate({ onChange }: { onChange?: (t: T | null) => void 
           <span className="inline-flex min-h-target items-center gap-3 rounded-row bg-tint px-4">
             <Icon name="doc" className="h-5 w-5 text-primary" />
             <span>
-              <span className="block font-semibold">{mine.name}.docx</span>
+              <span className="block font-semibold">{mine.name}</span>
               <span className="block text-xs text-muted">
                 {mine.sections_found} sections found
                 {mine.file_stored ? "" : ", original file not kept"}
@@ -60,14 +61,14 @@ export function SchoolTemplate({ onChange }: { onChange?: (t: T | null) => void 
           </span>
         ) : (
           <p className="text-muted">
-            No template yet. Upload your own .docx and I will read its sections.
+            No template yet. Upload a Word or PDF template and I will read its sections.
           </p>
         )}
         <input
           ref={input}
           id="school-file"
           type="file"
-          accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+          accept=".docx,.pdf,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
           hidden
           tabIndex={-1}
           onChange={(e) => void pick(e.target.files?.[0])}
