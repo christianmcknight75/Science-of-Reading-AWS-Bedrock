@@ -43,6 +43,7 @@ from .groups import (
     _iso,
     _own,
     add_group_item,
+    fill_source_urls,
     grade_topics,
     items_of,
     skills_of,
@@ -930,6 +931,8 @@ def own_plan(conn: psycopg.Connection[dict[str, Any]], pid: int, owner: str) -> 
     ).fetchone()
     if row is None:
         raise HTTPException(404, "I could not find that lesson plan.")
+    if isinstance(row.get("content"), dict):
+        fill_source_urls(conn, row["content"].get("sources"))
     return row
 
 

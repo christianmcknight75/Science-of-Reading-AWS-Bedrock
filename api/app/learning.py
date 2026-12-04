@@ -180,6 +180,7 @@ class LibrarySource(BaseModel):
     status: Literal["current", "foundational"]
     passages: int
     quote_only: bool = False  # CC BY-NC-ND: answers only ever quote it word for word
+    url: str | None = None  # the original publication
 
 
 class Library(BaseModel):
@@ -206,7 +207,7 @@ class PassagePage(BaseModel):
 
 
 _SOURCES_SQL = """
-SELECT s.source_id, s.title, s.publisher, s.year, s.source_type, s.foundational_allow_list,
+SELECT s.source_id, s.title, s.publisher, s.url, s.year, s.source_type, s.foundational_allow_list,
        count(rp.passage_id) AS passages, bool_or(rp.quote_only) AS quote_only
 FROM sources s JOIN retrievable_passages rp USING (source_id)
 WHERE s.status = 'approved' {where}
@@ -224,6 +225,7 @@ def _source(r: dict[str, Any]) -> LibrarySource:
         status="foundational" if r["foundational_allow_list"] else "current",
         passages=int(r["passages"]),
         quote_only=bool(r["quote_only"]),
+        url=r["url"],
     )
 
 

@@ -29,6 +29,7 @@ def passage(pid: str = "src_0011_p001", **kw: Any) -> Passage:
         "page_end_label": "20",
         "text": P1_TEXT,
         "similarity": 0.8,
+        "source_url": "https://ies.ed.gov/ncee/wwc/PracticeGuide/21",
     }
     base.update(kw)
     return Passage(**base)

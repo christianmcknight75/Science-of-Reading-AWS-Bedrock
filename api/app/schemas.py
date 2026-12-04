@@ -37,6 +37,7 @@ class Passage:
     # CC BY-NC-ND sources (decision 2026-11-29): usable only as an exact quotation with credit.
     quote_only: bool = False
     attribution: str | None = None
+    source_url: str | None = None
 
 
 @dataclass(frozen=True)
@@ -85,6 +86,7 @@ class SourceOut(BaseModel):
     quote: str | None = None
     quote_only: bool = False  # CC BY-NC-ND: only ever shown as an exact quotation
     attribution: str | None = None
+    url: str | None = None  # the original publication (DOI or official publisher page)
 
 
 class StepOut(BaseModel):

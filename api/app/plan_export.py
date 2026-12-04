@@ -114,9 +114,9 @@ def _adaptations_and_sources(doc: DocType, content: dict[str, Any]) -> None:
     if content["sources"]:
         doc.add_heading("Sources", level=2)
         for s in content["sources"]:
-            page = f", page {s['page']}" if s.get("page") else ""
             year = f" ({s['year']})" if s.get("year") else ""
-            doc.add_paragraph(f"[{s['n']}] {s['title']}{year}{page}")
+            link = f". {s['url']}" if s.get("url") else ""
+            doc.add_paragraph(f"[{s['n']}] {s['title']}{year}{link}")
     note = doc.add_paragraph(DISCLAIMER)
     for r in note.runs:
         r.font.size = Pt(9)

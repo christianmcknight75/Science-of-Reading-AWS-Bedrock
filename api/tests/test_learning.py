@@ -138,3 +138,40 @@ def test_library_tags_quote_only_sources_and_leaves_out_permission_ones(
     by_id = {s["source_id"]: s for s in lib["sources"]}
     assert by_id["src_9101"]["quote_only"] is True
     assert "src_9102" not in by_id  # permission sources never appear, even when approved
+
+
+def test_library_and_saved_answers_carry_the_original_publication_link(
+    session: Session, db: Any
+) -> None:
+    db.execute(
+        "SELECT set_config('app.actor', 'test', true), set_config('app.reason', 'test', true)"
+    )
+    db.execute(
+        "INSERT INTO sources (source_id, title, year, source_type, status, approved_by, "
+        "approved_at, license, attribution, license_snapshot_url, license_checklist, url) "
+        "VALUES ('src_9200', 'Linked guide', 2024, 'study', 'approved', 'rev', now(), "
+        "'CC BY', 'x', 'u', '{}'::jsonb, 'https://doi.org/10.0000/example'), "
+        "('src_9201', 'Unlinked guide', 2024, 'study', 'approved', 'rev', now(), "
+        "'CC BY', 'x', 'u', '{}'::jsonb, NULL)"
+    )
+    for sid in ("src_9200", "src_9201"):
+        db.execute(
+            "INSERT INTO passages (passage_id, source_id, text) VALUES (%s, %s, 'Some text')",
+            (f"{sid}_p001", sid),
+        )
+    lib = session.as_(A).get("/api/library/sources").json()
+    by_id = {s["source_id"]: s for s in lib["sources"]}
+    assert by_id["src_9200"]["url"] == "https://doi.org/10.0000/example"
+    assert by_id["src_9201"]["url"] is None  # no link is ever invented
+
+    # An answer saved before sources had links gets the link from the library when it is opened.
+    sources = [
+        {"n": 1, "passage_id": f"{sid}_p001", "title": "t", "source_type": "study"}
+        for sid in ("src_9200", "src_9201")
+    ]
+    sid = add_answer(db, A, "Old answer", "1", sources=sources)
+    saved = session.as_(A).get(f"/api/saved-items/{sid}").json()
+    assert [s["url"] for s in saved["payload"]["sources"]] == [
+        "https://doi.org/10.0000/example",
+        None,
+    ]
