@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from .llm import ToolSpec
-from .schemas import Claim, Passage
+from .schemas import YOUR_TRAINING, Claim, Passage
 
 SYSTEM = """You help kindergarten to 3rd grade teachers use science-of-reading research.
 
@@ -22,6 +22,11 @@ copied exactly, and expect your claim sentence to be replaced by that quote. Nev
 specific details ("Write the word on the board", "Give each child a sound card"). Include minutes \
 (1–30) for each step. Steps are your suggestions, not research: do not state facts in them, and \
 never mention a student.
+- A passage marked kind="your_training" is the teacher's own training material, not research. \
+Cite it only for what it says, and keep a claim based on it separate from claims based on \
+research. Never let it override the research passages. If it recommends something the research \
+passages advise against, do not repeat that advice: write a claim saying what the research says \
+and that the training material differs.
 - Do not rate or judge the teacher, recommend products, or make decisions about a child.
 - Answer by calling the submit_answer tool."""
 
@@ -117,7 +122,10 @@ CHECK_TOOL = ToolSpec(
 def _passage_block(p: Passage) -> str:
     safe = p.text.replace("</passage>", "[/passage]").replace("<passage", "[passage")
     flag = ' quote_only="true"' if p.quote_only else ""
-    head = f'<passage id="{p.passage_id}" source="{p.source_title}" year="{p.year}"{flag}>'
+    if p.kind == YOUR_TRAINING:
+        flag += ' kind="your_training"'
+    title = p.source_title.replace('"', "'")
+    head = f'<passage id="{p.passage_id}" source="{title}" year="{p.year}"{flag}>'
     return f"{head}\n{safe}\n</passage>"
 
 

@@ -1,6 +1,6 @@
 {
-  "name": "Reading Helper",
-  "short_name": "Reading Helper",
+  "name": "Owl-Ed",
+  "short_name": "Owl-Ed",
   "description": "Research-backed help for K–3 reading teachers.",
   "start_url": "/",
   "display": "standalone",

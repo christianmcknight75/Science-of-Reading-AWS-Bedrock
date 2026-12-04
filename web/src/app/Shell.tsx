@@ -1,12 +1,14 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { DISCLAIMER, IS_MOCK } from "../api";
+import * as Dialog from "@radix-ui/react-dialog";
+import { DISCLAIMER, IS_MOCK, deleteGroup, type Group } from "../api";
+import { apiMessage } from "../lib/apiMessage";
 import { GroupMarker } from "../components/GroupMarker";
 import { Icon } from "../components/Icon";
 import { Logo } from "../components/Logo";
-import { useGroupList } from "../lib/useGroupList";
+import { groupsChanged, useGroupList } from "../lib/useGroupList";
 import { useAuth } from "./auth";
 import { flags } from "./flags";
-import { Link, useLocation } from "./router";
+import { Link, navigate, useLocation } from "./router";
 import { SearchButton, SearchProvider } from "./Search";
 import { ClassSwitcher } from "../components/ClassSwitcher";
 import { UserMenu } from "../components/UserMenu";
@@ -75,6 +77,26 @@ function Sidebar() {
   const { user } = useAuth();
   const { groups } = useGroupList();
   const { current, setCurrent } = useCurrentClass();
+  const [removing, setRemoving] = useState<Group | null>(null);
+  const [removeError, setRemoveError] = useState("");
+  const [busy, setBusy] = useState(false);
+  async function removeClass() {
+    if (!removing) return;
+    setBusy(true);
+    setRemoveError("");
+    try {
+      await deleteGroup(removing.id);
+      const next = groups?.find((g) => g.id !== removing.id);
+      if (current?.id === removing.id && next) setCurrent(next.id);
+      if (at(`/classes/${removing.id}`)) navigate(next ? `/classes/${next.id}` : "/");
+      groupsChanged();
+      setRemoving(null);
+    } catch (err) {
+      setRemoveError(apiMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  }
   const at = (p: string) => (p === "/" ? path === "/" : path === p || path.startsWith(`${p}/`));
   return (
     <nav
@@ -127,19 +149,72 @@ function Sidebar() {
         </div>
         <ul aria-label="My classes" className="flex flex-col gap-0.5">
           {(groups ?? []).map((g) => (
-            <li key={g.id}>
+            <li key={g.id} className="group flex min-w-0 items-center rounded-row hover:bg-tint">
               <Link
                 to={`/classes/${g.id}`}
                 onClick={() => setCurrent(g.id)}
                 aria-current={at(`/classes/${g.id}`) ? "page" : undefined}
-                className={`${itemBase} ${at(`/classes/${g.id}`) || (current?.id === g.id && path === "/") ? "bg-tint" : "hover:bg-tint"}`}
+                className={`${itemBase} min-w-0 flex-1 ${at(`/classes/${g.id}`) || (current?.id === g.id && path === "/") ? "bg-tint" : "hover:bg-tint"}`}
               >
                 <GroupMarker color={g.color} />
                 <span className="flex-1 truncate">{g.name}</span>
               </Link>
+              <button
+                type="button"
+                aria-label={`Remove class ${g.name}`}
+                onClick={() => {
+                  setRemoveError("");
+                  setRemoving(g);
+                }}
+                className="flex h-12 w-12 shrink-0 items-center justify-center rounded-row text-xl text-muted hover:bg-tint-2 focus:opacity-100 [@media(hover:hover)_and_(pointer:fine)]:opacity-0 [@media(hover:hover)_and_(pointer:fine)]:group-hover:opacity-100 [@media(hover:hover)_and_(pointer:fine)]:focus:opacity-100"
+              >
+                ×
+              </button>
             </li>
           ))}
         </ul>
+        <Dialog.Root
+          open={removing !== null}
+          onOpenChange={(open) => {
+            if (!open && !busy) setRemoving(null);
+          }}
+        >
+          <Dialog.Portal>
+            <Dialog.Overlay className="rh-overlay no-print fixed inset-0 z-40 bg-ink/40" />
+            <Dialog.Content className="fixed left-1/2 top-1/2 z-50 w-[min(90vw,480px)] -translate-x-1/2 -translate-y-1/2 rounded-card bg-surface p-6 shadow-xl">
+              <Dialog.Title className="font-heading text-xl font-bold">
+                Remove {removing?.name}?
+              </Dialog.Title>
+              <Dialog.Description className="mt-3 text-muted">
+                This removes the class, its skill list, and its class history and notes. Saved plans
+                and answers stay in your library.
+              </Dialog.Description>
+              {removeError && (
+                <p role="alert" className="mt-3 text-warn">
+                  {removeError}
+                </p>
+              )}
+              <div className="mt-6 flex flex-wrap justify-end gap-2">
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => setRemoving(null)}
+                  className="min-h-target rounded-row px-4 font-semibold hover:bg-tint"
+                >
+                  Keep it
+                </button>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={removeClass}
+                  className="min-h-target rounded-row bg-ink px-4 font-semibold text-white"
+                >
+                  Remove class
+                </button>
+              </div>
+            </Dialog.Content>
+          </Dialog.Portal>
+        </Dialog.Root>
       </div>
       <div className="flex flex-col gap-0.5">
         <NavItem to="/learning" active={at("/learning") || at("/training")} icon="folder">
