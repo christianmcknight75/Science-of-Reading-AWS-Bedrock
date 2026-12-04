@@ -25,9 +25,10 @@ class _Borrowed:
 
 
 def _role(db: Any, email: str) -> dict[str, Any] | None:
-    return db.execute(
+    row: dict[str, Any] | None = db.execute(
         "SELECT role, status, must_change_password FROM users WHERE email = %s", (email,)
     ).fetchone()
+    return row
 
 
 def test_create_user_makes_a_teacher_and_never_changes_an_existing_role(
