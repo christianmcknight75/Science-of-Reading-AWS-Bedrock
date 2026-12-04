@@ -18,7 +18,7 @@ import re
 import threading
 import time
 from collections.abc import AsyncGenerator, Callable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date
 from typing import Annotated, Any, Literal
 from uuid import uuid4
@@ -725,6 +725,8 @@ def draft_plan(
     *,
     progress: Callable[[str], None] | None = None,
 ) -> LessonPlan:
+    if engine.owner is None:
+        engine = replace(engine, owner=owner)  # her own training files may be searched
     draft_id = uuid4().hex
     stage = "context"
     entered = time.monotonic()
@@ -1031,7 +1033,13 @@ async def draft_stream(
             with open_conn(s) as conn:
                 guard(user, s, conn)
                 engine = Engine(
-                    conn, make_llm(s, conn), embedder, redactor, s, style=style_of(conn, user)
+                    conn,
+                    make_llm(s, conn),
+                    embedder,
+                    redactor,
+                    s,
+                    style=style_of(conn, user),
+                    owner=user,
                 )
                 plan = draft_plan(engine, user, req, progress=progress)
             send({"type": "result", "result": plan.model_dump(mode="json")})

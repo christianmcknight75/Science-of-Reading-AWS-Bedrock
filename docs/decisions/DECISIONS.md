@@ -428,3 +428,6 @@ Fake model and local embeddings only; no AWS calls made.
 
 ## 2026-12-03 (library date)
 - **The "Research library updated <date>" footer line is removed from every page.** The date moved, it was not dropped, so CLAUDE.md rule 3 ("content last updated" date on every output) is still met: it shows as "Library last updated <date>" near the top of the Research library page (My learning → Research library) and in the "How we made this answer" note on answer pages. `GET /api/library/updated` stays (it feeds both places). Decided by Viktoriia (option 2).
+
+## 2026-12-03 (training files)
+- **Teachers can add their own training files (PDF, Word, .txt) to a training.** ADR 0010. Redacted text only, owner-scoped, at most 3 of her passages per answer after the research, shown as "From your training", and never counted toward the evidence label.

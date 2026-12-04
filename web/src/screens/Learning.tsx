@@ -1,19 +1,22 @@
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import {
   addTraining,
   browsePassages,
   deleteTraining,
+  deleteTrainingFile,
   getLibrary,
   listSavedAnswers,
   listTrainings,
+  uploadTrainingFiles,
   type LibrarySource,
   type PassagePage,
   type ProviderKind,
+  type Training,
 } from "../api";
 import { Link, PageTitle } from "../app/router";
 import { TopBar } from "../app/Shell";
 import { EvidenceLabel } from "../components/EvidenceLabel";
-import { Field, TextInput, inputClass } from "../components/Field";
+import { Field, TextInput, describedBy, inputClass } from "../components/Field";
 import { Icon } from "../components/Icon";
 import { LibraryUpdated } from "../components/LibraryUpdated";
 import { SourceTitle } from "../components/Sources";
@@ -171,26 +174,151 @@ const PROVIDERS: [ProviderKind, string][] = [
   ["online", "Online course"],
   ["other", "Other"],
 ];
+const MAX_FILES = 5;
+const MAX_FILE_MB = 10;
+const FILE_HINT =
+  "Slides, handouts or notes from the training (PDF, Word or .txt, up to 5 files, 10 MB each). " +
+  "Please remove student names first. We keep the text, not the file.";
+const FILE_INPUT =
+  `${inputClass()} py-2 file:mr-3 file:min-h-[36px] file:cursor-pointer file:rounded-row ` +
+  "file:border-0 file:bg-tint-2 file:px-3 file:font-semibold file:text-ink";
+
+/** Checks the same limits as the server so the teacher hears about a problem straight away. */
+function fileProblem(picked: File[], already: number): string | null {
+  if (already + picked.length > MAX_FILES)
+    return `You can add up to ${MAX_FILES} files to one training.`;
+  for (const f of picked) {
+    if (!/\.(pdf|docx|txt)$/i.test(f.name))
+      return `${f.name}: please use a PDF, a Word (.docx) file or a .txt file.`;
+    if (f.size > MAX_FILE_MB * 1_000_000) return `${f.name} is over ${MAX_FILE_MB} MB.`;
+  }
+  return null;
+}
+
+/** The files of one training: name, pages, date added, Remove; and a way to add more later. */
+function TrainingFiles({ t, onChange }: { t: Training; onChange: () => void }) {
+  const [picked, setPicked] = useState<File[]>([]);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
+  const id = `tf-${t.id}`;
+  async function add() {
+    const bad = fileProblem(picked, t.files.length);
+    if (bad) return setProblem(bad);
+    setBusy(true);
+    setProblem(null);
+    try {
+      await uploadTrainingFiles(t.id, picked);
+      setPicked([]);
+      if (input.current) input.current.value = "";
+      onChange();
+    } catch (err) {
+      setProblem(apiMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <div className="mt-3 w-full border-t border-line pt-3">
+      <h4 className="font-semibold">Training files</h4>
+      {t.files.length === 0 ? (
+        <p className="text-sm text-muted">No files added yet.</p>
+      ) : (
+        <ul className="mt-1 flex flex-col gap-1">
+          {t.files.map((f) => (
+            <li key={f.id} className="flex flex-wrap items-center justify-between gap-2">
+              <span>
+                {f.file_name}{" "}
+                <span className="text-sm text-muted">
+                  · {f.pages} {f.pages === 1 ? "page" : "pages"} · added {day(f.added_at)}
+                </span>
+              </span>
+              <Button
+                variant="quiet"
+                aria-label={`Remove ${f.file_name} from ${t.title}`}
+                onClick={async () => {
+                  if (
+                    !window.confirm(
+                      `Remove ${f.file_name}? Reading Helper will stop using it in your answers.`,
+                    )
+                  )
+                    return;
+                  try {
+                    await deleteTrainingFile(t.id, f.id);
+                    onChange();
+                  } catch (err) {
+                    setProblem(apiMessage(err));
+                  }
+                }}
+              >
+                Remove
+              </Button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {t.files.length < MAX_FILES && (
+        <div className="mt-2 flex flex-col gap-2">
+          <Field id={id} label="Add training files" hint={FILE_HINT} error={problem ?? undefined}>
+            <input
+              ref={input}
+              id={id}
+              type="file"
+              multiple
+              accept=".pdf,.docx,.txt"
+              aria-describedby={describedBy(id, FILE_HINT, problem ?? undefined)}
+              className={FILE_INPUT}
+              onChange={(e) => setPicked(Array.from(e.target.files ?? []))}
+            />
+          </Field>
+          <div>
+            <Button onClick={add} disabled={busy || picked.length === 0}>
+              {busy ? "Adding…" : "Upload files"}
+            </Button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function Trainings() {
   const [adding, setAdding] = useState(false);
   const [title, setTitle] = useState("");
   const [kind, setKind] = useState<ProviderKind>("district");
   const [when, setWhen] = useState("");
   const [problem, setProblem] = useState<string | null>(null);
+  const [addNote, setAddNote] = useState<string | null>(null);
+  const [files, setFiles] = useState<File[]>([]);
+  const [filesProblem, setFilesProblem] = useState<string | null>(null);
   const [version, setVersion] = useState(0);
   const { data, error, loading, retry } = useAsync(listTrainings, `trainings${version}`);
   async function submit(e: FormEvent) {
     e.preventDefault();
     setProblem(null);
+    setFilesProblem(null);
+    const bad = fileProblem(files, 0);
+    if (bad) return setFilesProblem(bad);
+    let made: Training;
     try {
-      await addTraining({ title, provider_kind: kind, when_label: when });
-      setTitle("");
-      setWhen("");
-      setAdding(false);
-      setVersion((v) => v + 1);
+      made = await addTraining({ title, provider_kind: kind, when_label: when });
     } catch (err) {
-      setProblem(apiMessage(err));
+      return setProblem(apiMessage(err));
     }
+    let note: string | null = null;
+    if (files.length > 0) {
+      try {
+        await uploadTrainingFiles(made.id, files);
+      } catch (err) {
+        note = `Your training was added, but the files were not: ${apiMessage(err)} You can add them below.`;
+      }
+    }
+    setTitle("");
+    setWhen("");
+    setFiles([]);
+    setAdding(false);
+    setAddNote(note);
+    setVersion((v) => v + 1);
   }
   const items = data?.items ?? [];
   return (
@@ -207,6 +335,11 @@ function Trainings() {
           "This is your own list, for your own reference. It is not a record of PD credit and is never reported to anyone."}
       </p>
       {error && <ErrorMessage onRetry={retry}>{error}</ErrorMessage>}
+      {addNote && (
+        <p role="status" className="rounded-card bg-notice-bg p-4 text-notice-text">
+          {addNote}
+        </p>
+      )}
       {loading && !error && (
         <p role="status" className="text-muted">
           Loading…
@@ -232,6 +365,7 @@ function Trainings() {
               >
                 Remove
               </Button>
+              <TrainingFiles t={t} onChange={() => setVersion((v) => v + 1)} />
             </Card>
           </li>
         ))}
@@ -272,6 +406,22 @@ function Trainings() {
               placeholder="Spring 2024"
               onChange={(e) => setWhen(e.target.value)}
             />
+            <Field
+              id="tr-files"
+              label="Training files (optional)"
+              hint={FILE_HINT}
+              error={filesProblem ?? undefined}
+            >
+              <input
+                id="tr-files"
+                type="file"
+                multiple
+                accept=".pdf,.docx,.txt"
+                aria-describedby={describedBy("tr-files", FILE_HINT, filesProblem ?? undefined)}
+                className={FILE_INPUT}
+                onChange={(e) => setFiles(Array.from(e.target.files ?? []))}
+              />
+            </Field>
             <div className="flex gap-3">
               <Button type="submit" variant="primary">
                 Add training

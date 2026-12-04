@@ -17,6 +17,7 @@ export interface ResearchClaim {
   text: string;
   citations: number[];
   quote_only?: boolean; // text is an exact quotation with a short credit, e.g. (Hiebert, 2024)
+  from_training?: boolean; // rests only on the teacher's own training files, not on research
 }
 
 export interface SourceOut {
@@ -32,6 +33,9 @@ export interface SourceOut {
   quote_only?: boolean;
   attribution?: string | null; // full credit, set for quote-only sources
   url?: string | null; // the original publication (DOI or official publisher page)
+  kind?: "research" | "your_training"; // your_training: from the teacher's own uploaded file
+  training_title?: string | null;
+  file_name?: string | null;
 }
 
 export interface StepOut {
@@ -609,12 +613,24 @@ export interface SavedList {
   topics: string[];
 }
 export type ProviderKind = "state" | "district" | "school" | "online" | "other";
+export interface TrainingFile {
+  id: string;
+  training_id: number;
+  file_name: string;
+  pages: number;
+  added_at: string;
+}
 export interface Training {
   id: number;
   title: string;
   provider_kind: ProviderKind;
   provider_label: string;
   when_label: string;
+  note: string;
+  files: TrainingFile[];
+}
+export interface TrainingFileList {
+  items: TrainingFile[];
   note: string;
 }
 export interface TrainingList {

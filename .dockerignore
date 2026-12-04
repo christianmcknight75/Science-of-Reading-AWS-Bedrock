@@ -6,6 +6,9 @@
 infra/cdk.out
 web
 ingest
+# ...except the one file the API shares with it (the text chunker used for training uploads)
+!ingest/sor_ingest/__init__.py
+!ingest/sor_ingest/chunking.py
 evals
 docs
 data

@@ -172,3 +172,65 @@ def fetch(
         (passage_ids, include_quote_only),
     ).fetchall()
     return [_passage(r) for r in rows]
+
+
+# ---- the teacher's own training files
+# Research always leads: at most this many of the passages sent to the model are her own.
+MAX_TEACHER_PASSAGES = 3
+_TEACHER_COLS = (
+    "id, file_id, file_name, chunk_index, page, text, training_title, "
+    "1 - (embedding <=> %(vec)s::vector) AS similarity"
+)
+# Owner scope is in the SQL itself, in every query: another teacher's rows can never match.
+_TEACHER_FROM = (
+    "FROM (SELECT tp.*, t.title AS training_title FROM teacher_passages tp "
+    "JOIN my_trainings t ON t.id = tp.training_id AND t.owner = tp.owner "
+    "WHERE tp.owner = %(owner)s) tp"
+)
+_TEACHER_VECTOR_SQL = (
+    f"SELECT {_TEACHER_COLS} {_TEACHER_FROM} ORDER BY embedding <=> %(vec)s::vector LIMIT %(pool)s"
+)
+_TEACHER_FTS_SQL = (
+    f"SELECT {_TEACHER_COLS} {_TEACHER_FROM}, to_tsquery('english', %(tsq)s) q "
+    "WHERE tsv @@ q ORDER BY ts_rank_cd(tsv, q) DESC LIMIT %(pool)s"
+)
+
+
+def _teacher_passage(row: dict[str, Any]) -> Passage:
+    title = f"From your training: {row['training_title']}"
+    return Passage(
+        passage_id=f"tp_{str(row['file_id'])[:8]}_{int(row['chunk_index']):03d}",
+        source_id=f"tp_{str(row['file_id'])[:8]}",
+        source_title=title,
+        source_type="your_training",
+        evidence_role="summary",
+        evidence_rating=None,
+        year=None,
+        section=None,
+        page_label=str(row["page"]) if row["page"] else None,
+        page_end_label=None,
+        text=row["text"],
+        similarity=float(row["similarity"] or 0.0),
+        kind="your_training",
+        training_title=row["training_title"],
+        file_name=row["file_name"],
+    )
+
+
+def search_teacher(
+    conn: psycopg.Connection[dict[str, Any]],
+    owner: str,
+    question: str,
+    query_vec: list[float],
+    *,
+    min_similarity: float,
+    limit: int = MAX_TEACHER_PASSAGES,
+) -> list[Passage]:
+    """Hybrid search over ONE teacher's own training passages (same threshold as the library)."""
+    params: dict[str, Any] = {"owner": owner, "vec": str(query_vec), "pool": POOL}
+    lists = [[_teacher_passage(r) for r in conn.execute(_TEACHER_VECTOR_SQL, params).fetchall()]]
+    tsq = or_query(question)
+    if tsq:
+        rows = conn.execute(_TEACHER_FTS_SQL, {**params, "tsq": tsq}).fetchall()
+        lists.append([_teacher_passage(r) for r in rows])
+    return select(fuse(lists), min_similarity=min_similarity, top_k=limit, per_source=limit)

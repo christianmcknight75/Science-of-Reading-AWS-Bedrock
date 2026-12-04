@@ -38,6 +38,13 @@ class Passage:
     quote_only: bool = False
     attribution: str | None = None
     source_url: str | None = None
+    # "research" (the library) or "your_training" (the teacher's own uploaded material).
+    kind: str = "research"
+    training_title: str | None = None
+    file_name: str | None = None
+
+
+YOUR_TRAINING = "your_training"
 
 
 @dataclass(frozen=True)
@@ -72,6 +79,7 @@ class ResearchClaim(BaseModel):
     text: str
     citations: list[int]
     quote_only: bool = False  # text is an exact quotation, shown in quotation marks with credit
+    from_training: bool = False  # rests only on the teacher's own training files, not research
 
 
 class SourceOut(BaseModel):
@@ -87,6 +95,9 @@ class SourceOut(BaseModel):
     quote_only: bool = False  # CC BY-NC-ND: only ever shown as an exact quotation
     attribution: str | None = None
     url: str | None = None  # the original publication (DOI or official publisher page)
+    kind: Literal["research", "your_training"] = "research"
+    training_title: str | None = None  # kind=your_training: which of her trainings
+    file_name: str | None = None  # kind=your_training: which file
 
 
 class StepOut(BaseModel):
