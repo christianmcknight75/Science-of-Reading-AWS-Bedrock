@@ -3,7 +3,7 @@ import { anon, asAdmin, askQuestion, expectNoSeriousViolations, fast } from "./h
 
 const DISCLAIMER =
   "Reading Helper gives research-based ideas. It doesn't evaluate teachers or students, and it never stores student names or work.";
-const INVITE = "Reading Helper is available by invitation. Ask your district to request access.";
+const INVITE = "Owl-Ed is available by invitation. Ask your district to request access.";
 
 for (const [name, hash] of [
   ["sign in", "#/signin"],
