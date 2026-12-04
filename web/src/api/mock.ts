@@ -25,7 +25,7 @@ import {
 } from "./types";
 
 export const MOCK_DISCLAIMER =
-  "Reading Helper gives research-based ideas. It doesn't evaluate teachers or students, and it never stores student names or work.";
+  "Owl-Ed gives research-based ideas. It doesn't evaluate teachers or students, and it never stores student names or work.";
 export const MOCK_OFFER =
   "I can help with research on phonemic awareness, phonics and decoding, fluency, vocabulary, comprehension, and supporting struggling readers in kindergarten through 3rd grade.";
 export const MOCK_CONTENT_DATE = "2026-11-20";
@@ -354,7 +354,7 @@ function answerFor(q: string): AskResult {
 export async function ask(req: AskRequest): Promise<AskResult> {
   await delay();
   if (/\b(unavailable-test)\b/i.test(req.question))
-    throw new ApiError("Reading Helper Q&A is switched off right now.", 503);
+    throw new ApiError("Owl-Ed Q&A is switched off right now.", 503);
   return { ...answerFor(req.question), question: redactNames(req.question) };
 }
 

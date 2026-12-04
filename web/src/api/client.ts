@@ -80,10 +80,7 @@ async function request<T>(
       body: body === undefined ? undefined : isForm ? body : JSON.stringify(body),
     });
   } catch {
-    throw new ApiError(
-      "We could not reach Reading Helper. Check your connection and try again.",
-      0,
-    );
+    throw new ApiError("We could not reach Owl-Ed. Check your connection and try again.", 0);
   }
   if (!r.ok) {
     let msg = `Something went wrong (${r.status}).`;
@@ -97,10 +94,10 @@ async function request<T>(
       clearToken(); // expired or revoked: the app returns to the sign-in screen
       window.dispatchEvent(new Event("rh-signed-out"));
     }
-    if (r.status === 404) msg = "This part of Reading Helper is not ready yet.";
+    if (r.status === 404) msg = "This part of Owl-Ed is not ready yet.";
     if (r.status === 429) msg = "Too many requests. Wait a moment and try again.";
     if (r.status === 503 && msg.includes("Something went wrong"))
-      msg = "Reading Helper can't reach its research service right now. Try again in a moment.";
+      msg = "Owl-Ed can't reach its research service right now. Try again in a moment.";
     throw new ApiError(msg, r.status);
   }
   if (r.status === 204) return undefined as T;
@@ -137,10 +134,7 @@ async function resultStream<T>(
     });
   } catch (e) {
     if (e instanceof DOMException && e.name === "AbortError") throw e;
-    throw new ApiError(
-      "We could not reach Reading Helper. Check your connection and try again.",
-      0,
-    );
+    throw new ApiError("We could not reach Owl-Ed. Check your connection and try again.", 0);
   }
 
   if (!r.ok) {
@@ -157,7 +151,7 @@ async function resultStream<T>(
     }
     if (r.status === 429) msg = "Too many requests. Wait a moment and try again.";
     if (r.status === 503 && msg.includes("Something went wrong"))
-      msg = "Reading Helper can't reach its research service right now. Try again in a moment.";
+      msg = "Owl-Ed can't reach its research service right now. Try again in a moment.";
     throw new ApiError(msg, r.status);
   }
 
@@ -268,7 +262,7 @@ export async function exportPlanDocx(id: number): Promise<void> {
       headers: token ? { Authorization: `Bearer ${token}` } : {},
     });
   } catch {
-    throw new ApiError("We could not reach Reading Helper. Check your connection.", 0);
+    throw new ApiError("We could not reach Owl-Ed. Check your connection.", 0);
   }
   if (!r.ok) throw new ApiError("We could not make the Word file. Please try again.", r.status);
   const url = URL.createObjectURL(await r.blob());
@@ -360,7 +354,7 @@ export async function uploadSchoolTemplate(file: File): Promise<SchoolTemplate> 
       body: form,
     });
   } catch {
-    throw new ApiError("We could not reach Reading Helper. Check your connection.", 0);
+    throw new ApiError("We could not reach Owl-Ed. Check your connection.", 0);
   }
   if (!r.ok) {
     let msg = `Something went wrong (${r.status}).`;

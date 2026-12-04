@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { anon, asAdmin, askQuestion, expectNoSeriousViolations, fast } from "./helpers";
 
 const DISCLAIMER =
-  "Reading Helper gives research-based ideas. It doesn't evaluate teachers or students, and it never stores student names or work.";
+  "Owl-Ed gives research-based ideas. It doesn't evaluate teachers or students, and it never stores student names or work.";
 const INVITE = "Owl-Ed is available by invitation. Ask your district to request access.";
 
 for (const [name, hash] of [

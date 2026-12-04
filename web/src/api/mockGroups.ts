@@ -36,7 +36,7 @@ import {
 } from "./types";
 
 const DISCLAIMER =
-  "Reading Helper gives research-based ideas. It doesn't evaluate teachers or students, and it never stores student names or work.";
+  "Owl-Ed gives research-based ideas. It doesn't evaluate teachers or students, and it never stores student names or work.";
 const NOTE = "Same grade-level standard, adapted instruction. Follow each student's own plan.";
 const IEP_NOTE = "Check with the IEP team.";
 const NAME_MESSAGE =
@@ -963,7 +963,7 @@ export async function exportPlanDocx(id: number): Promise<void> {
   await delay();
   ownPlan(id); // example mode: there is no file to give, the screen explains that
   throw new ApiError(
-    "Word files are made by the real Reading Helper. In example mode nothing is downloaded.",
+    "Word files are made by the real Owl-Ed. In example mode nothing is downloaded.",
     503,
   );
 }

@@ -67,8 +67,8 @@ export default function Library() {
       </ul>
       <p className="text-sm text-muted">
         Only approved, openly licensed sources are used. Every answer shows the exact passage and
-        page it came from. If the library has nothing on your question, Reading Helper says so
-        instead of guessing.
+        page it came from. If the library has nothing on your question, Owl-Ed says so instead of
+        guessing.
       </p>
     </>
   );

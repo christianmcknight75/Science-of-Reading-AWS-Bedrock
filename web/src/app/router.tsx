@@ -70,7 +70,7 @@ export function PageTitle({
 }) {
   const ref = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
-    document.title = `${title ?? children} · Reading Helper`;
+    document.title = `${title ?? children} · Owl-Ed`;
     const h = window.location.hash;
     if (lastHash !== null && lastHash !== h) ref.current?.focus();
     lastHash = h;

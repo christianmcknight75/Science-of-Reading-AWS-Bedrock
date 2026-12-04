@@ -68,8 +68,8 @@ export default function AccessRequests() {
         Access requests
       </h2>
       <p className="mt-1 text-muted">
-        Reading Helper is invite-only. Approving a request creates the account and gives you a
-        one-time invite code. Every decision is recorded.
+        Owl-Ed is invite-only. Approving a request creates the account and gives you a one-time
+        invite code. Every decision is recorded.
       </p>
       <div role="group" aria-label="Show requests that are" className="mt-4 flex flex-wrap gap-2">
         {TABS.map(([k, label]) => (
