@@ -64,6 +64,7 @@ from .redact import Redactor, get_redactor
 from .router import route
 from .schemas import DISCLAIMER, ResearchClaim, SourceOut
 from .school_templates import Section as TeacherSection
+from .school_templates import legacy_document_title
 from .style import style_of
 from .template_privacy import reviewed_template
 
@@ -749,12 +750,18 @@ def _draft_plan(
         except (ValueError, IndexError) as exc:
             raise f.BadInput("I do not know that lesson template.") from exc
         tpl_row = engine.conn.execute(
-            "SELECT id, name, structure FROM teacher_templates WHERE id = %s AND owner = %s",
+            "SELECT id, name, structure, CASE WHEN file_stored AND "
+            "NOT (structure -> 0 ? 'title') THEN file END AS legacy_file "
+            "FROM teacher_templates WHERE id = %s AND owner = %s",
             (tid, owner),
         ).fetchone()
         if tpl_row is None:
             raise f.BadInput("I could not find that template.")
         teacher_sections = [TeacherSection(**s) for s in tpl_row["structure"]]
+        if tpl_row["legacy_file"] and teacher_sections:
+            legacy_title = legacy_document_title(bytes(tpl_row["legacy_file"]))
+            if legacy_title and teacher_sections[0].heading == legacy_title:
+                teacher_sections[0].title = True
         teacher_tpl_name = tpl_row["name"]
         teacher_tpl_title = next(
             (s.heading for s in teacher_sections if _is_document_title(s)), None

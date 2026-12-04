@@ -100,7 +100,7 @@ def text_of(doc: DocType) -> str:
 
 @pytest.mark.parametrize("layout", ["styled", "bold", "form", "actual"])
 def test_uploaded_labels_drive_complete_draft_and_word_export(
-    layout: str, session: Session, monkeypatch: pytest.MonkeyPatch
+    layout: str, session: Session, monkeypatch: pytest.MonkeyPatch, db: Any
 ) -> None:
     if layout == "actual":
         filename = os.getenv("CUSTOM_DOCX_SAMPLE")
@@ -120,6 +120,13 @@ def test_uploaded_labels_drive_complete_draft_and_word_export(
     assert uploaded.status_code == 201, uploaded.text
     assert uploaded.json()["file_stored"], uploaded.text
     tid = f"teacher:{uploaded.json()['id']}"
+    if layout == "styled":
+        db.execute(
+            "UPDATE teacher_templates SET structure = ("
+            "SELECT jsonb_agg(item - 'title') FROM jsonb_array_elements(structure) AS item"
+            ") WHERE id = %s",
+            (uploaded.json()["id"],),
+        )
     response = client.post(
         "/api/lesson-plans/draft",
         json={
