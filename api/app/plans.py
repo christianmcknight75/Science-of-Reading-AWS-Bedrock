@@ -610,9 +610,10 @@ def _build_custom(
             return []
         activities = []
         for item in values:
-            text = _block(item.get("text"), 240) if isinstance(item, dict) else ""
+            # Reject unusually long output instead of silently cutting a sentence in half.
+            text = _block(item.get("text"), 1501) if isinstance(item, dict) else ""
             minutes = item.get("minutes") if isinstance(item, dict) else None
-            if len(text) < 30 or type(minutes) is not int or not 1 <= minutes <= 90:
+            if not 30 <= len(text) <= 1500 or type(minutes) is not int or not 1 <= minutes <= 90:
                 return []
             activities.append((text.replace("\n", " "), minutes))
         schedule[section.id] = activities
@@ -638,8 +639,8 @@ def _build_custom(
         elif role == "manual":
             text = standard if re.search(r"\bstandards?\b", section.heading, re.I) else ""
         else:
-            text = _block(raw.get(section.id))
-            if len(text) < 30 or re.match(
+            text = _block(raw.get(section.id), 1501)
+            if not 30 <= len(text) <= 1500 or re.match(
                 r"^(?:tbd|to be (?:added|completed|determined)|insert|fill (?:in|out))\b",
                 text,
                 re.I,
