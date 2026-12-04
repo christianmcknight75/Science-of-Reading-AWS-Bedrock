@@ -362,7 +362,9 @@ def test_teacher_template_drafts_and_exports_in_teacher_layout(
 
 def test_custom_timed_steps_keep_complete_long_instructions() -> None:
     from types import SimpleNamespace
+    from typing import cast
 
+    from app.features import Grounded
     from app.school_templates import Section
 
     sequence = Section(id="sequence", heading="Instructional sequence", position=1)
@@ -373,16 +375,15 @@ def test_custom_timed_steps_keep_complete_long_instructions() -> None:
     idea = {
         "custom_sections": {"sequence": [{"text": instruction, "minutes": 4} for _ in range(5)]}
     }
-    result = plans._build_custom(
-        [(sequence, "timed")], SimpleNamespace(idea=idea, claims=[]), 20, ""
-    )
+    grounded = cast(Grounded, SimpleNamespace(idea=idea, claims=[]))
+    result = plans._build_custom([(sequence, "timed")], grounded, 20, "")
     assert len(instruction) > 240
     assert result[0].text.count(instruction.strip()) == 5
     assert result[0].minutes == 20
 
     idea["custom_sections"]["sequence"][0]["text"] = "x" * 1501
     assert (
-        plans._build_custom([(sequence, "timed")], SimpleNamespace(idea=idea, claims=[]), 20, "")
+        plans._build_custom([(sequence, "timed")], grounded, 20, "")
         == []
     )
 
