@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
+import psycopg
 import pytest
 
 from app import ops
@@ -32,7 +33,7 @@ def _role(db: Any, email: str) -> dict[str, Any] | None:
 def test_create_user_makes_a_teacher_and_never_changes_an_existing_role(
     db: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(ops.psycopg, "connect", lambda *a, **k: _Borrowed(db))
+    monkeypatch.setattr(psycopg, "connect", lambda *a, **k: _Borrowed(db))
     assert (
         ops.main(
             [
