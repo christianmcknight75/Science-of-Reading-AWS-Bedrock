@@ -1,4 +1,4 @@
-# OwlAI
+# Owl-Ed
 
 A research-grounded professional-learning assistant that helps K–3 teachers turn science-of-reading PD into classroom practice. Built by Team ADA with the USM AI Innovation Hub for the Mississippi Department of Education.
 

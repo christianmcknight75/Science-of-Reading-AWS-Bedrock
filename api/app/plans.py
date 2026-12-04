@@ -641,7 +641,7 @@ def _build_custom(
             value = item.get("text") if isinstance(item, dict) else None
             text = teaching_text(value, ACTIVITY_LIMIT, claim_texts, complete_activity=True)
             minutes = item.get("minutes") if isinstance(item, dict) else None
-            if len(text) < 30 or type(minutes) is not int or not 1 <= minutes <= 90:
+            if not 30 <= len(text) <= 1500 or type(minutes) is not int or not 1 <= minutes <= 90:
                 return []
             activities.append((text.replace("\n", " "), minutes))
         schedule[section.id] = activities
