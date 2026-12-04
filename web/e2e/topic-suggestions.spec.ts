@@ -45,3 +45,26 @@ test("topic suggestions fit a narrow screen and can be clicked", async ({ page }
   await expect(input).toHaveValue(topic);
   await expectNoHorizontalScroll(page);
 });
+
+test("lesson planner skill suggestions use the app's own list, not the browser's", async ({
+  page,
+}) => {
+  await fast(page);
+  await page.goto("/#/plans/new");
+  await expect(page.locator("datalist")).toHaveCount(0);
+  const input = page.getByRole("combobox", { name: "Skill or topic" });
+  await input.focus();
+  const options = page.getByRole("listbox", { name: "Suggested skills" });
+  await expect(options).toBeVisible();
+  await expectNoSeriousViolations(page);
+  await input.press("ArrowDown");
+  const first = options.getByRole("option").first();
+  await expect(first).toHaveAttribute("aria-selected", "true");
+  const skill = await first.innerText();
+  await input.press("Enter");
+  await expect(options).toHaveCount(0);
+  await expect(input).toHaveValue(skill);
+  await input.fill("my own skill");
+  await expect(options).toHaveCount(0);
+  await input.press("Escape");
+});

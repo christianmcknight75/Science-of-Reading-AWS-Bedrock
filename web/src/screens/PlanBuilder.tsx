@@ -15,6 +15,7 @@ import { TopBar } from "../app/Shell";
 import { Field, inputClass } from "../components/Field";
 import { Mascot } from "../components/Mascot";
 import { PageHero } from "../components/PageHero";
+import { SuggestInput } from "../components/SuggestInput";
 import { BackLink, Button, Card, ErrorMessage, ToggleChip } from "../components/ui";
 import { apiMessage } from "../lib/apiMessage";
 import { gradeLabel, useTopics } from "../lib/useTopics";
@@ -216,20 +217,15 @@ export default function PlanBuilder() {
               }
               error={fieldError ?? undefined}
             >
-              <input
+              <SuggestInput
                 id="plan-skill"
-                list="plan-skill-list"
                 value={skill}
-                onChange={(e) => setSkill(e.target.value)}
+                onChange={setSkill}
+                options={[...new Set((byGrade?.[g] ?? []).map((t) => t.name.split(" (")[0]))]}
+                listLabel="Suggested skills"
                 maxLength={80}
-                autoComplete="off"
                 className={inputClass()}
               />
-              <datalist id="plan-skill-list">
-                {(byGrade?.[g] ?? []).map((t) => (
-                  <option key={t.id} value={t.name.split(" (")[0]} />
-                ))}
-              </datalist>
             </Field>
             <Field
               id="plan-standard"
