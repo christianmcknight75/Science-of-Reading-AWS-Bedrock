@@ -394,7 +394,7 @@ export default function NewGroup({ id }: { id?: number }) {
               {valid.map((k) => (
                 <li
                   key={k}
-                  className="rounded-full bg-surface px-2.5 py-1 text-xs font-semibold text-info"
+                  className="inline-flex min-h-10 max-w-full items-center rounded-full bg-surface px-3 py-2 text-sm font-semibold leading-tight text-info"
                 >
                   {topics.find((t) => t.id === k)?.name.split(" (")[0]}
                 </li>
