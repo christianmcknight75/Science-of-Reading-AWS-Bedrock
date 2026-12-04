@@ -12,8 +12,6 @@ from fastapi.responses import JSONResponse
 from psycopg.rows import dict_row
 
 from . import modelconfig
-from .embedding import get_query_embedder
-from .redact import get_redactor
 from .accounts import router as accounts_router
 from .activities import router as activities_router
 from .activity import router as activity_router
@@ -22,6 +20,7 @@ from .auth import validate_startup
 from .behaviors import router as behaviors_router
 from .check_mine import router as check_mine_router
 from .config import get_settings
+from .embedding import get_query_embedder
 from .features_api import router as features_router
 from .grades import router as grades_router
 from .groups import router as groups_router
@@ -30,6 +29,7 @@ from .library import router as library_router
 from .me import router as me_router
 from .plans import router as plans_router
 from .qa import router as qa_router
+from .redact import get_redactor
 from .school_templates import router as templates_router
 from .speech import router as speech_router
 

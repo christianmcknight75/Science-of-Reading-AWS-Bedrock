@@ -1,35 +1,43 @@
 """POST /api/templates: the teacher's own .docx becomes a template structure (its headings).
 
-The structure is stored. The file itself is stored only when every line in it passes the name
-check (no names of children, schools or people). Nothing here calls a model.
+The structure is stored. The original is retained only when its readable package content
+passes privacy review. This endpoint does not call a model.
 """
 
 from __future__ import annotations
 
 import io
 import json
-from typing import Annotated, Any
+from collections.abc import AsyncGenerator
+from typing import Any
 
 from docx import Document
-from fastapi import APIRouter, File, HTTPException, Response, UploadFile
+from fastapi import APIRouter, HTTPException, Request, Response
+from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel
+from python_multipart.exceptions import MultipartParseError
+from starlette.datastructures import UploadFile
+from starlette.formparsers import MultiPartException, MultiPartParser
 
-from .features import BadInput
 from .groups import Conn, Red, User
-from .privacy import clean_text
+from .privacy import template_text_is_safe
+from .template_privacy import check_package_size, reviewed_template
 
 router = APIRouter(prefix="/api/templates")
 MAX_BYTES = 2_000_000
+MAX_FORM_BYTES = MAX_BYTES + 16_384  # allow for the filename and multipart framing
 MAX_TEMPLATES = 5
 MAX_HEADINGS = 40
 DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 NOT_DOCX = "That does not look like a Word (.docx) file. Please save your template as .docx."
+TOO_BIG = "That file is too big. Please use a template under 2 MB."
 
 
 class Section(BaseModel):
     id: str
     heading: str
     position: int
+    title: bool = False
 
 
 class TemplateOut(BaseModel):
@@ -74,32 +82,81 @@ def extract_headings(doc: Any) -> list[str]:
     return bold if len(bold) >= 2 else by_style or labels or bold
 
 
-def all_lines(doc: Any) -> list[str]:
-    lines = [p.text for p in doc.paragraphs if p.text.strip()]
-    for table in doc.tables:
-        for row in table.rows:
-            lines.extend(c.text for c in row.cells if c.text.strip())
-    return lines
+def _document_title(doc: Any) -> str | None:
+    return next(
+        (
+            p.text.strip()
+            for p in doc.paragraphs
+            if p.style and p.style.name.lower() == "title" and p.text.strip()
+        ),
+        None,
+    )
 
 
-def _passes(red: Any, line: str) -> bool:
+def legacy_document_title(data: bytes) -> str | None:
+    """Read the style marker for older retained files. The caller only matches stored labels."""
     try:
-        clean_text(red, line, limit=2000)
-    except BadInput:
-        return False
-    return True
+        check_package_size(data)
+        title = _document_title(Document(io.BytesIO(data)))
+    except Exception:  # malformed or unsupported legacy package
+        return None
+    return " ".join(title.split())[:80] if title else None
 
 
-@router.post("", response_model=TemplateOut, status_code=201)
-async def upload(
-    user: User, conn: Conn, red: Red, file: Annotated[UploadFile, File()]
-) -> TemplateOut:
-    data = await file.read(MAX_BYTES + 1)
-    if len(data) > MAX_BYTES:
-        raise HTTPException(422, "That file is too big. Please use a template under 2 MB.")
-    if not (file.filename or "").lower().endswith(".docx"):
+async def _upload_bytes(request: Request) -> tuple[str, bytes]:
+    # With no FastAPI form dependency, authentication runs before body parsing.
+    async def chunks() -> AsyncGenerator[bytes, None]:
+        total = 0
+        async for chunk in request.stream():
+            total += len(chunk)
+            if total > MAX_FORM_BYTES:
+                raise MultiPartException(TOO_BIG)
+            yield chunk
+
+    if not request.headers.get("content-type", "").lower().startswith("multipart/form-data"):
         raise HTTPException(422, NOT_DOCX)
     try:
+        form = await MultiPartParser(request.headers, chunks(), max_files=1, max_fields=1).parse()
+    except MultiPartException as exc:
+        raise HTTPException(422, TOO_BIG if exc.message == TOO_BIG else NOT_DOCX) from None
+    except MultipartParseError:
+        raise HTTPException(422, NOT_DOCX) from None
+    try:
+        file = form.get("file")
+        if not isinstance(file, UploadFile) or not (file.filename or "").lower().endswith(".docx"):
+            raise HTTPException(422, NOT_DOCX)
+        data = await file.read(MAX_BYTES + 1)
+        filename = file.filename or ""
+    finally:
+        await form.close()
+    if len(data) > MAX_BYTES:
+        raise HTTPException(422, TOO_BIG)
+    return filename, data
+
+
+@router.post(
+    "",
+    response_model=TemplateOut,
+    status_code=201,
+    openapi_extra={
+        "requestBody": {
+            "required": True,
+            "content": {
+                "multipart/form-data": {
+                    "schema": {
+                        "type": "object",
+                        "required": ["file"],
+                        "properties": {"file": {"type": "string", "format": "binary"}},
+                    }
+                }
+            },
+        }
+    },
+)
+async def upload(request: Request, user: User, conn: Conn, red: Red) -> TemplateOut:
+    filename, data = await _upload_bytes(request)
+    try:
+        check_package_size(data)
         doc = Document(io.BytesIO(data))
     except Exception as exc:
         raise HTTPException(422, NOT_DOCX) from exc
@@ -113,23 +170,29 @@ async def upload(
         raise HTTPException(
             422, "I could not find sections in that file. Use headings or a table of labels."
         )
+    title = _document_title(doc)
+    if title and title not in found:
+        found = [title, *found][:MAX_HEADINGS]
     sections: list[dict[str, Any]] = []
     for i, h in enumerate(found, 1):
         text = " ".join(h.split())[:80]
         sections.append(
             {
                 "id": f"s{i}",
-                "heading": text if _passes(red, text) else f"Section {i}",
+                "heading": text if template_text_is_safe(red, h) else f"Section {i}",
                 "position": i,
+                "title": i == 1 and h == title,
             }
         )
-    stem = (file.filename or "").rsplit(".", 1)[0]
-    name = stem[:80] if stem and _passes(red, stem) else "My template"
-    clean = all(_passes(red, ln) for ln in all_lines(doc))  # one name anywhere keeps the file out
+    stem = filename.rsplit(".", 1)[0]
+    name = (
+        stem[:80] if stem and template_text_is_safe(red, stem.replace("_", " ")) else "My template"
+    )
+    retained = await run_in_threadpool(reviewed_template, data, red)
     row = conn.execute(
         "INSERT INTO teacher_templates (owner, name, structure, file_stored, file) "
         "VALUES (%s, %s, %s::jsonb, %s, %s) RETURNING *",
-        (user, name, json.dumps(sections), clean, data if clean else None),
+        (user, name, json.dumps(sections), retained is not None, retained),
     ).fetchone()
     conn.commit()
     if row is None:
@@ -148,8 +211,8 @@ def _out(row: dict[str, Any]) -> TemplateOut:
         note=(
             "Your sections are saved."
             if stored
-            else "Your sections are saved. The file itself was not kept because it seems to "
-            "hold a name or school."
+            else "Your sections are saved. The file itself was not kept because it may contain "
+            "personal information or content that could not be checked."
         ),
         created_at=row["created_at"].isoformat(),
     )

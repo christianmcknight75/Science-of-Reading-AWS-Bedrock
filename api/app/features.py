@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import json
 import re
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import date
 from functools import cache
@@ -83,9 +84,12 @@ def ground(
     idea_schema: dict[str, Any] | None,
     meta: dict[str, Any],
     max_tokens: int | None = None,
+    progress: Callable[[str], None] | None = None,
 ) -> Grounded | None:
     """Retrieve, generate cited claims (+ optional idea), verify, label. None = unsupported."""
     s = engine.settings
+    if progress:
+        progress("retrieval")
     found = retrieval.search(
         engine.conn,
         query,
@@ -98,6 +102,7 @@ def ground(
     ids = [p.passage_id for p in found]
     meta["retrieved"] = len(ids)
     if not found:
+        meta["grounding_failure"] = "no_passages"
         return None
     props: dict[str, Any] = {
         k: ANSWER_TOOL.schema["properties"][k] for k in ("answerable", "claims")
@@ -111,6 +116,8 @@ def ground(
         "Return cited research claims and your own ideas.",
         {"type": "object", "properties": props, "required": required},
     )
+    if progress:
+        progress("generation")
     try:
         out = engine.llm.converse(
             model_id=modelconfig.model_id("generation"),
@@ -120,13 +127,21 @@ def ground(
             tool=tool,
         )
     except LLMError as exc:
-        meta["generation_error"] = str(exc)
+        meta["grounding_failure"] = "generation_error"
+        if progress is None:
+            meta["generation_error"] = str(exc)
         return None
     meta["tokens"] = meta.get("tokens", 0) + out.input_tokens + out.output_tokens
     data = out.tool_input or {}
     draft = parse_draft({"answerable": data.get("answerable"), "claims": data.get("claims", [])})
-    if draft is None or not draft.answerable or not draft.claims:
+    if draft is None:
+        meta["grounding_failure"] = "invalid_model_payload"
         return None
+    if not draft.answerable or not draft.claims:
+        meta["grounding_failure"] = "model_unanswerable" if not draft.answerable else "no_claims"
+        return None
+    if progress:
+        progress("verification")
     retrieved = {p.passage_id: p for p in found}
     result = verify(
         draft.claims,
@@ -174,10 +189,13 @@ def ground(
                 result = result2
                 data = data2
             else:
+                meta["grounding_failure"] = "verification_failed"
                 return None
         else:
+            meta["grounding_failure"] = "verification_failed"
             return None
     elif not result.ok:
+        meta["grounding_failure"] = "verification_failed"
         return None
     cited = cite(result.kept, retrieved, result.contradicted_passage_ids)
     idea = data.get("idea")
@@ -457,7 +475,8 @@ STORY_SYSTEM = (
     "You write very short decodable stories for K-3 beginning readers. "
     "CRITICAL RULES:\n"
     "1. Use ONLY words whose every phoneme maps to an allowed sound. "
-    "   If 'sh' is NOT in the allowed list you MUST NOT use 'sh' words like fish, dish, ship, shop. "
+    "   If 'sh' is NOT in the allowed list you MUST NOT use 'sh' words like fish, dish, "
+    "   ship, shop. "
     "   If 'th' is NOT in the allowed list you MUST NOT use 'th' words like the, this, that. "
     "2. Heart words: use ONLY the heart words listed. All other words must be fully decodable "
     "   from the allowed sounds.\n"

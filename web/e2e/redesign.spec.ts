@@ -272,7 +272,7 @@ test("Check what I wrote: a name is refused; a plan gets notes, not a score", as
   await expectNoSeriousViolations(page);
 });
 
-test("school template: upload shows the sections found", async ({ page }) => {
+test("school template: the results picker retains the uploaded template", async ({ page }) => {
   await fast(page);
   await page.goto("/#/plans");
   await page.locator("#school-file").setInputFiles({
@@ -281,6 +281,17 @@ test("school template: upload shows the sections found", async ({ page }) => {
     buffer: Buffer.from("x"),
   });
   await expect(page.getByText("11 sections found")).toBeVisible();
+  await page.goto("/#/plans/new");
+  const picker = page.getByLabel("Template", { exact: true });
+  await expect(picker.getByRole("option", { name: /Gradual Release/i })).toHaveCount(1);
+  await picker.selectOption({ label: "BDA Lesson Plan Template" });
+  await expect(picker).toHaveValue(/^teacher:[0-9]+$/);
+  const selected = await picker.inputValue();
+  await page.getByLabel("Skill or topic").fill("Common vowel teams");
+  await page.getByRole("button", { name: "Build this lesson" }).click();
+  await expect(page).toHaveURL(/#\/plans\/\d+$/);
+  await expect(page.getByLabel("Change the template")).toHaveValue(selected);
+  await expect(page.locator("#tpl option:checked")).toHaveText("BDA Lesson Plan Template");
   await expectNoSeriousViolations(page);
 });
 

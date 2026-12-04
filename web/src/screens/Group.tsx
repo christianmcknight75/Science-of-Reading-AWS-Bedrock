@@ -61,6 +61,7 @@ export default function Group({ id }: { id: number }) {
   const { byGrade, name } = useTopics();
   const [tab, setTab] = useState<(typeof TABS)[number][0]>("all");
   const [error, setError] = useState<string | null>(null);
+  const skillDebounce = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   if (g.loading)
     return (
@@ -92,7 +93,6 @@ export default function Group({ id }: { id: number }) {
       setError(apiMessage(e));
     }
   }
-  const skillDebounce = useRef<ReturnType<typeof setTimeout> | null>(null);
   function setSkill(key: string, st: SkillStatus) {
     setError(null);
     const merged = new Map(status);

@@ -364,6 +364,7 @@ export interface LessonPlan extends Marked {
   id: number;
   template_id: string;
   template_name: string;
+  template_title?: string | null;
   title: string;
   grade: Grade;
   skill: string;

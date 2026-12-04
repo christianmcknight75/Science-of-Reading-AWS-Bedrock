@@ -58,7 +58,16 @@ export const updateGroupItem = groups.updateGroupItem;
 export const putGroupSkills = groups.putGroupSkills;
 export const getGroupNext = groups.getGroupNext;
 export const listTemplates = groups.listTemplates;
-export const draftLessonPlan = groups.draftLessonPlan;
+export const draftLessonPlan: typeof real.draftLessonPlan = IS_MOCK
+  ? async (request) => {
+      const uploaded = request.template_id.startsWith("teacher:")
+        ? (await mockMore.listSchoolTemplates()).find(
+            (t) => `teacher:${t.id}` === request.template_id,
+          )
+        : undefined;
+      return mockGroups.draftLessonPlan(request, uploaded);
+    }
+  : real.draftLessonPlan;
 export const listPlans = groups.listPlans;
 export const getPlan = groups.getPlan;
 export const updatePlan = groups.updatePlan;

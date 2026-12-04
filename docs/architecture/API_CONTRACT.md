@@ -180,6 +180,7 @@ interface CheckItem { id: "objective" | "standard" | "release" | "formative" | "
 |---|---|
 | `GET /api/lesson-templates` | -> `{id, name, description, sections: [{id, heading, help, type, minutes, group, layout, role, research_slot}]}[]` |
 | `POST /api/lesson-plans/draft` | `PlanRequest` -> `LessonPlan` (a **draft**, `saved: false`). `422` bad input or out of scope; `503` when no research supports it. Behind the kill switch and rate limit. |
+| `POST /api/lesson-plans/draft-stream` | Same authenticated request, quota, and verification as the JSON draft endpoint. Returns server-sent events with progress, then either the completed `LessonPlan` or an error. |
 | `GET /api/lesson-plans?group_id=` | -> saved plans only: `{id, title, template_id, grade, skill, group_id, evidence_label, updated_at}[]` |
 | `GET/PUT/DELETE /api/lesson-plans/{id}` | PUT `{title?, sections?: {sectionId: text}, saved?}`: only suggestion steps can be edited (research steps are server-written, `422` otherwise). `saved: true` keeps the plan and, when it has a group, adds it to the group's items. |
 | `POST /api/lesson-plans/{id}/check` | -> `{items: CheckItem[], note, disclaimer}`. Rules only; works with the kill switch off. |
@@ -220,7 +221,13 @@ An approved CC BY-NC-ND source is retrievable but may only be quoted. When a cla
 ## Overnight changes (2026-12-01)
 
 ### Teacher template heading mapping
-`POST /api/lesson-plans/draft` now accepts `template_id: "teacher:N"` (where N is the id from `GET /api/templates`). The server maps the teacher's uploaded .docx headings onto the best-matching built-in template using word-level fuzzy scoring (`api/app/template_mapper.py`). Sections are returned in the teacher's heading order with their heading text. Unmatched headings become blank suggestion entries; nothing is dropped. The four built-in `template_id` values are unchanged.
+The browser uses the streaming draft endpoint. Each `data:` line contains one JSON event with a
+`type` of `progress` (plus `stage`), `result` (plus `result`), or `error` (plus `status` and
+`message`). A stream may contain heartbeat comments between events. Clients should ignore the
+comments and treat the terminal event as the outcome. The service sets a two-minute stream deadline.
+Authentication and request validation errors can also be returned before streaming begins.
+
+Both draft endpoints accept `template_id: "teacher:N"` from `GET /api/templates`. A custom draft uses the reviewed upload's headings directly and returns suggestions in heading order. The optional `template_title` is display metadata. Teacher-specific fields are left for manual completion. A timed sequence and classroom review checklist are provided even if the upload has no dedicated heading. The service rejects incomplete drafts and normalizes the timed activities to the requested duration. Built-in templates keep their existing structure.
 
 ### Daily model-call cap (DB-backed)
 `DAILY_MODEL_CALL_CAP` is now counted in the database (`daily_model_calls` table, one row per UTC day, atomic upsert). Previously it was an in-process counter that reset on restart. No change to the API shape; the cap is still enforced at the guard layer and returns `503` with a friendly message when exceeded. No call content is stored; counts only.

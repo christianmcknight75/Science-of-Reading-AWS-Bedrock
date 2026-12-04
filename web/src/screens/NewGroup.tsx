@@ -29,7 +29,10 @@ export default function NewGroup({ id }: { id?: number }) {
   const { groups } = useGroupList();
   const { onboarding } = useOnboarding();
   const [name, setName] = useState("");
-  const [grade, setGrade] = useState<Grade>("2");
+  const [pickedGrade, setGrade] = useState<Grade | null>(null);
+  // until the teacher picks one, a new class uses their first grade from set-up
+  const grade: Grade =
+    pickedGrade ?? (!id ? (onboarding?.grades?.[0] as Grade | undefined) : undefined) ?? "2";
   const [chosen, setChosen] = useState<Color | null>(null);
   const [picked, setPicked] = useState<string[]>([]);
   const [topics, setTopics] = useState<Topic[]>([]);
@@ -43,12 +46,6 @@ export default function NewGroup({ id }: { id?: number }) {
   const [custom, setCustom] = useState("");
   const [loaded, setLoaded] = useState(!id);
   const nameRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    if (!id && onboarding?.grades?.length) {
-      setGrade(onboarding.grades[0] as Grade);
-    }
-  }, [id, onboarding]);
 
   useEffect(() => {
     if (!id) return;

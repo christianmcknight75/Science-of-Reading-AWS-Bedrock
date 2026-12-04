@@ -29,19 +29,52 @@ _LONG_NUMBER = re.compile(r"\b\d{6,}\b")  # student / phone / ID numbers
 # Everyday school acronyms the spaCy model tags as organisations. They carry no personal data and
 # the router needs to see them ("write an IEP goal").
 _SCHOOL_TERMS = {
-    "IEP", "IEPS", "RTI", "MTSS", "ELL", "ELLS", "EL", "ESL", "SPED", "PBIS", "SLP",
+    "IEP",
+    "IEPS",
+    "RTI",
+    "MTSS",
+    "ELL",
+    "ELLS",
+    "EL",
+    "ESL",
+    "SPED",
+    "PBIS",
+    "SLP",
     # Phonics / reading curriculum vocabulary that en_core_web_sm tags as organisations
-    "CVC", "CVCE", "CVC-E", "CCVC", "CVCC",
-    "RF", "RI", "RL", "W", "SL", "L",          # ELA standard domain codes
-    "BDA", "GRR", "DRTA", "SOR",
+    "CVC",
+    "CVCE",
+    "CVC-E",
+    "CCVC",
+    "CVCC",
+    "RF",
+    "RI",
+    "RL",
+    "W",
+    "SL",
+    "L",  # ELA standard domain codes
+    "BDA",
+    "GRR",
+    "DRTA",
+    "SOR",
     # Common class-naming and lesson-plan words the small spaCy model misclassifies
     "HOMEROOM",
-    "STUDENTS", "STUDENT",
-    "OBJECTIVE", "OBJECTIVES",
-    "STANDARD", "STANDARDS",
-    "WARM", "WARM-UP",
-    "STRATEGY", "STRATEGIES",
-    "DECODABLE", "HFW", "DOLCH", "FCRR", "NRP", "NGA", "CCSSO",
+    "STUDENTS",
+    "STUDENT",
+    "OBJECTIVE",
+    "OBJECTIVES",
+    "STANDARD",
+    "STANDARDS",
+    "WARM",
+    "WARM-UP",
+    "STRATEGY",
+    "STRATEGIES",
+    "DECODABLE",
+    "HFW",
+    "DOLCH",
+    "FCRR",
+    "NRP",
+    "NGA",
+    "CCSSO",
 }
 
 
@@ -77,10 +110,27 @@ class PresidioRedactor:
         self._analyzer = AnalyzerEngine(nlp_engine=nlp, supported_languages=["en"])
 
     def redact(self, text: str) -> str:
+        return self._redact(text)
+
+    def redact_template(self, text: str, *, time_label: bool = False) -> str:
+        return self._redact(text, template=True, time_label=time_label)
+
+    def _redact(self, text: str, *, template: bool = False, time_label: bool = False) -> str:
         hits = [
             h
             for h in self._analyzer.analyze(text=text, language="en", entities=ENTITIES)
             if not _is_school_span(text[h.start : h.end])
+            and not (
+                template
+                and h.entity_type == "ORGANIZATION"
+                and (
+                    (time_label and text == "Time" and h.start == 0 and h.end == len(text))
+                    or (
+                        text[h.start : h.end].strip(" •–—-").casefold() == "fictional"
+                        and re.match(r"\s+class\b", text[h.end :], re.I)
+                    )
+                )
+            )
         ]
         spans = sorted(((h.start, h.end, h.entity_type) for h in hits), key=lambda s: s[0])
         out: list[str] = []
