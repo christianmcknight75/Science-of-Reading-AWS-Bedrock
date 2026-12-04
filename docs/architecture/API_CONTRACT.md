@@ -227,7 +227,7 @@ The browser uses the streaming draft endpoint. Each `data:` line contains one JS
 comments and treat the terminal event as the outcome. The service sets a two-minute stream deadline.
 Authentication and request validation errors can also be returned before streaming begins.
 
-`POST /api/lesson-plans/draft` now accepts `template_id: "teacher:N"` (where N is the id from `GET /api/templates`). The server maps the teacher's uploaded .docx headings onto the best-matching built-in template using word-level fuzzy scoring (`api/app/template_mapper.py`). Sections are returned in the teacher's heading order with their heading text. Unmatched headings become blank suggestion entries; nothing is dropped. The four built-in `template_id` values are unchanged.
+Both draft endpoints accept `template_id: "teacher:N"` from `GET /api/templates`. A custom draft uses the reviewed upload's headings directly and returns suggestions in heading order. The optional `template_title` is display metadata. Teacher-specific fields are left for manual completion. A timed sequence and classroom review checklist are provided even if the upload has no dedicated heading. The service rejects incomplete drafts and normalizes the timed activities to the requested duration. Built-in templates keep their existing structure.
 
 ### Daily model-call cap (DB-backed)
 `DAILY_MODEL_CALL_CAP` is now counted in the database (`daily_model_calls` table, one row per UTC day, atomic upsert). Previously it was an in-process counter that reset on restart. No change to the API shape; the cap is still enforced at the guard layer and returns `503` with a friendly message when exceeded. No call content is stored; counts only.

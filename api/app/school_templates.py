@@ -37,6 +37,7 @@ class Section(BaseModel):
     id: str
     heading: str
     position: int
+    title: bool = False
 
 
 class TemplateOut(BaseModel):
@@ -79,6 +80,27 @@ def extract_headings(doc: Any) -> list[str]:
         and all(r.bold for r in p.runs if r.text.strip())
     ]
     return bold if len(bold) >= 2 else by_style or labels or bold
+
+
+def _document_title(doc: Any) -> str | None:
+    return next(
+        (
+            p.text.strip()
+            for p in doc.paragraphs
+            if p.style and p.style.name.lower() == "title" and p.text.strip()
+        ),
+        None,
+    )
+
+
+def legacy_document_title(data: bytes) -> str | None:
+    """Read the style marker for older retained files. The caller only matches stored labels."""
+    try:
+        check_package_size(data)
+        title = _document_title(Document(io.BytesIO(data)))
+    except Exception:  # malformed or unsupported legacy package
+        return None
+    return " ".join(title.split())[:80] if title else None
 
 
 async def _upload_bytes(request: Request) -> tuple[str, bytes]:
@@ -148,6 +170,9 @@ async def upload(request: Request, user: User, conn: Conn, red: Red) -> Template
         raise HTTPException(
             422, "I could not find sections in that file. Use headings or a table of labels."
         )
+    title = _document_title(doc)
+    if title and title not in found:
+        found = [title, *found][:MAX_HEADINGS]
     sections: list[dict[str, Any]] = []
     for i, h in enumerate(found, 1):
         text = " ".join(h.split())[:80]
@@ -156,6 +181,7 @@ async def upload(request: Request, user: User, conn: Conn, red: Red) -> Template
                 "id": f"s{i}",
                 "heading": text if template_text_is_safe(red, h) else f"Section {i}",
                 "position": i,
+                "title": i == 1 and h == title,
             }
         )
     stem = filename.rsplit(".", 1)[0]

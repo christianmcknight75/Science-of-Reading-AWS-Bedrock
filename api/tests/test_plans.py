@@ -267,8 +267,8 @@ def test_teacher_template_drafts_and_exports_in_teacher_layout(
     doc.sections[0].footer.paragraphs[0].text = "Review before classroom use"
     table = doc.add_table(rows=1, cols=2)
     table.style = "Table Grid"
-    table.cell(0, 0).text = "Time"
-    table.cell(0, 1).text = "Teaching steps"
+    table.cell(0, 0).text = "Reference"
+    table.cell(0, 1).text = "Notes"
     buf = io.BytesIO()
     doc.save(buf)
     buf.seek(0)
@@ -292,9 +292,8 @@ def test_teacher_template_drafts_and_exports_in_teacher_layout(
         def converse(self, **kwargs: Any) -> Any:
             tool = kwargs.get("tool")
             if tool and tool.name == "submit_plan":
-                schema = tool.schema["properties"]["idea"]["properties"]["sections"]
-                ids = schema["items"]["properties"]["id"]["enum"]
-                assert ids == ["i_do", "we_do", "you_do", "closing"]
+                schema = tool.schema["properties"]["idea"]["properties"]["custom_sections"]
+                assert list(schema["properties"]) == ["s1", "s2", "s3", "s4", "review"]
                 time.sleep(0.05)
             return super().converse(**kwargs)
 
@@ -325,11 +324,17 @@ def test_teacher_template_drafts_and_exports_in_teacher_layout(
 
     # Sections are in the teacher's heading order (lead research first, then teacher headings)
     suggestion_headings = [s["heading"] for s in plan["sections"] if s["kind"] == "suggestion"]
-    assert suggestion_headings == ["I Do", "We Do", "You Do", "Closing"]
+    assert suggestion_headings == [
+        "I Do",
+        "We Do",
+        "You Do",
+        "Closing",
+        "Classroom review checklist",
+    ]
 
-    # Teacher heading "I Do" maps to the gradual-release i_do section
+    # The heading keeps the identifier from the uploaded template.
     i_do = next(s for s in plan["sections"] if s["heading"] == "I Do")
-    assert i_do["section_id"] == "i_do"
+    assert i_do["section_id"] == "s1"
     assert i_do["text"]
 
     path = f"/api/lesson-plans/{plan['id']}/export.docx"

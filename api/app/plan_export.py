@@ -7,6 +7,8 @@ Sources list closes the document, so nothing cited loses its source on paper.
 from __future__ import annotations
 
 import io
+import re
+from copy import deepcopy
 from typing import Any
 
 from docx import Document
@@ -14,11 +16,12 @@ from docx.document import Document as DocType
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from docx.shared import Pt, RGBColor
-from docx.table import _Cell
+from docx.table import Table, _Cell
 from docx.text.paragraph import Paragraph
 
 from . import lesson_templates as lt
 from .schemas import DISCLAIMER
+from .school_templates import extract_headings
 
 FOOTER = "Draft made with Reading Helper. Review before use."
 DOCX_TYPE = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
@@ -195,6 +198,119 @@ def _simple(doc: DocType, plan: _Plan) -> None:
             doc.add_paragraph().add_run(note["text"] + _cite(note["citations"])).italic = True
 
 
+def _key(text: str) -> str:
+    return " ".join(text.split())[:80]
+
+
+def _replace_text(paragraph: Paragraph, text: str) -> None:
+    """Keep the paragraph and the original run properties while replacing sample copy."""
+    if not paragraph.runs:
+        paragraph.add_run(text)
+        return
+    paragraph.runs[0].text = text
+    for run in paragraph.runs[1:]:
+        run.text = ""
+
+
+def _fill_cell(cell: _Cell, text: str) -> None:
+    _replace_text(cell.paragraphs[0], text)
+    for paragraph in cell.paragraphs[1:]:
+        _replace_text(paragraph, "")
+
+
+def _schedule_table(table: Table, text: str) -> bool:
+    if not table.rows or len(table.rows[0].cells) < 2:
+        return False
+    header = table.rows[0].cells
+    if not re.search(r"\b(?:time|minutes|duration)\b", header[0].text, re.I):
+        return False
+    if not re.search(
+        r"\b(?:activit(?:y|ies)|instruction|steps?|procedure|teaching)\b", header[1].text, re.I
+    ):
+        return False
+    entries = [line.split(" | ", 1) for line in text.splitlines()]
+    if not all(len(entry) == 2 and re.fullmatch(r"\d+ min", entry[0]) for entry in entries):
+        return False
+    for i, (minutes, action) in enumerate(entries, 1):
+        if i >= len(table.rows):
+            if len(table.rows) > 1:
+                table._tbl.append(deepcopy(table.rows[-1]._tr))
+            else:
+                table.add_row()  # type: ignore[no-untyped-call]
+        cells = table.rows[i].cells
+        _fill_cell(cells[0], minutes)
+        if cells[0]._tc is not cells[1]._tc:
+            _fill_cell(cells[1], action)
+        else:
+            _fill_cell(cells[0], minutes + " | " + action)
+    for row in list(table.rows)[len(entries) + 1 :]:
+        for cell in row.cells:
+            _fill_cell(cell, "")
+    return True
+
+
+def _fill_uploaded_sections(doc: DocType, row: dict[str, Any]) -> None:
+    """Replace sample text only in generated regions of the reviewed original."""
+    heading_labels = {_key(label) for label in extract_headings(doc)}
+    blocks: list[Paragraph | Table] = list(doc.iter_inner_content())
+    positioned: dict[str, list[int]] = {}
+    for i, block in enumerate(blocks):
+        if isinstance(block, Paragraph) and _key(block.text) in heading_labels:
+            positioned.setdefault(_key(block.text), []).append(i)
+    boundaries = sorted(i for positions in positioned.values() for i in positions)
+
+    # Templates often have a sample grade/topic/duration line below the document title.
+    # Replace explicit lesson metadata; preserve generic title text and teacher-only fields.
+    for block in blocks[: boundaries[1] if len(boundaries) > 1 else 0]:
+        if not isinstance(block, Paragraph) or _key(block.text) in heading_labels:
+            continue
+        if re.match(r"^Grade\s+[K0-9]+\s*\|.+\|\s*\d+\s*min", block.text, re.I):
+            _replace_text(
+                block, f"Grade {row['grade']} | {row['skill']} | {row['minutes']} minutes"
+            )
+        elif re.match(r"^Sample (?:classroom |lesson )?(?:plan|lesson)\b", block.text, re.I):
+            _replace_text(block, "")
+
+    form: dict[str, list[_Cell]] = {}
+    for table in doc.tables:
+        for table_row in table.rows:
+            cells = table_row.cells
+            if len(cells) > 1 and cells[0]._tc is not cells[1]._tc:
+                label = _key(cells[0].text)
+                if label in heading_labels:
+                    form.setdefault(label, []).append(cells[1])
+
+    for section in row["content"]["sections"]:
+        if section["kind"] != "suggestion":
+            continue
+        label, text = _key(section["heading"]), section["text"]
+        if section["type"] == "manual" and not section.get("section_id"):
+            continue
+        if positioned.get(label) and section.get("section_id"):
+            start = positioned[label].pop(0)
+            stop = next((index for index in boundaries if index > start), len(blocks))
+            region = blocks[start + 1 : stop]
+            written_to_table = section.get("minutes") and any(
+                _schedule_table(block, text) for block in region if isinstance(block, Table)
+            )
+            sample = [block for block in region if isinstance(block, Paragraph)]
+            if sample:
+                _replace_text(sample[0], "" if written_to_table else text)
+                for paragraph in sample[1:]:
+                    _replace_text(paragraph, "")
+            elif text and not written_to_table:
+                heading = blocks[start]
+                if isinstance(heading, Paragraph):
+                    element = OxmlElement("w:p")
+                    heading._p.addnext(element)
+                    Paragraph(element, heading._parent).add_run(text)
+        elif form.get(label) and section.get("section_id"):
+            _fill_cell(form[label].pop(0), text)
+        elif text:
+            doc.add_heading(section["heading"], level=2)
+            doc.add_paragraph(text)
+
+
 def _teacher_plan(doc: DocType, row: dict[str, Any], *, has_original: bool) -> None:
     def key(text: str) -> str:
         return " ".join(text.split())[:80]
@@ -208,6 +324,9 @@ def _teacher_plan(doc: DocType, row: dict[str, Any], *, has_original: bool) -> N
             row_cells = table_row.cells
             if row_cells:
                 cells.setdefault(key(row_cells[0].text), row_cells[min(1, len(row_cells) - 1)])
+    modern = has_original and row["content"].get("custom_headings")
+    if modern:
+        _fill_uploaded_sections(doc, row)
     if not has_original:
         doc.add_heading(row["title"], level=1)
     for section in row["content"]["sections"]:
@@ -216,7 +335,7 @@ def _teacher_plan(doc: DocType, row: dict[str, Any], *, has_original: bool) -> N
             p.add_run("Research says: ").bold = True
             p.add_run(section["text"] + _cite(section["citations"])).italic = True
             continue
-        if section["kind"] != "suggestion" or not section["text"]:
+        if modern or section["kind"] != "suggestion" or not section["text"]:
             continue
         label = key(section["heading"])
         matches = paragraphs.get(label)

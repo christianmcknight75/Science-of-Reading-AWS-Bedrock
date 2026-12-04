@@ -8,6 +8,7 @@ everything it writes is labelled "[Fake model]". It refuses to run with Cognito 
 
 from __future__ import annotations
 
+import json
 import re
 from typing import Any
 
@@ -130,6 +131,78 @@ def _activity() -> dict[str, Any]:
     }
 
 
+def _custom_plan(properties: dict[str, Any], system: str) -> dict[str, Any]:
+    skill_match = re.search(r"Write a lesson plan on '(.*?)' for grade", system)
+    skill = skill_match.group(1) if skill_match else "the reading skill"
+    heading_json = system.rsplit("Use plain text and line breaks. ", 1)[-1]
+    try:
+        headings = json.JSONDecoder().raw_decode(heading_json)[0]
+    except (ValueError, IndexError):
+        headings = {}
+    examples = (
+        ("rain", "play", "train", "day")
+        if "vowel team" in skill.lower()
+        else (
+            ("ship", "shop", "fish", "dish")
+            if "digraph" in skill.lower()
+            else ("sat", "map", "tap", "mat")
+        )
+    )
+    model, guided, independent, check = examples
+    steps = iter(
+        (
+            f"Review: Ask learners to read two familiar words before introducing {skill}.",
+            f"Model: Use {model} to show {skill}; underline the target letters and blend.",
+            f"Guide: Read {guided} together and ask how the spelling shows {skill}.",
+            f"Apply: Have learners read {independent} and underline the {skill} pattern.",
+            f"Check: Ask learners to read {check} and explain which letters show {skill}.",
+        )
+    )
+    custom: dict[str, Any] = {}
+    for ident, schema in properties["custom_sections"]["properties"].items():
+        heading = headings.get(ident, {}).get("heading", "the lesson").lower()
+        if schema["type"] == "array":
+            custom[ident] = [
+                {
+                    "minutes": 3,
+                    "text": next(
+                        steps,
+                        f"Apply {skill}: Ask learners to compare two words "
+                        "and explain the pattern.",
+                    ),
+                }
+                for _ in range(schema["minItems"])
+            ]
+        elif "material" in heading or "prior" in heading or "supplies" in heading:
+            custom[ident] = (
+                f"Prepare letter cards and word cards for {model} and {guided} to teach {skill}. "
+                "Check prerequisites by asking learners to blend two familiar words aloud."
+            )
+        elif any(word in heading for word in ("assess", "differentiat", "support", "evidence")):
+            custom[ident] = (
+                f"Support {skill} with sound boxes for {model}. "
+                f"Extend by comparing {guided} and {check}. "
+                "Check whether learners read at least three of four target examples."
+            )
+        elif "review" in heading or "checklist" in heading:
+            custom[ident] = (
+                f"Confirm {skill} is in the phonics sequence.\n"
+                f"Check that {independent} uses taught sounds.\n"
+                "Check the exit task and verify citations before teaching."
+            )
+        else:
+            custom[ident] = (
+                f"For {skill}, learners will read {model} and {guided}, mark the pattern, "
+                "and explain how the letters represent the sound."
+            )
+    return {
+        "custom_sections": {
+            key: (LABEL + value if isinstance(value, str) else value)
+            for key, value in custom.items()
+        }
+    }
+
+
 def _idea(properties: dict[str, Any], user: str) -> dict[str, Any]:
     if "how_it_runs" in properties:
         return _activity()
@@ -190,5 +263,7 @@ class LocalFakeLLM:
             ]
         else:
             props = tool.schema.get("properties", {}).get("idea", {}).get("properties", {})
-            payload["idea"] = _idea(props, user)
+            payload["idea"] = (
+                _custom_plan(props, system) if "custom_sections" in props else _idea(props, user)
+            )
         return LLMResult(payload, "", 3000, 200)
