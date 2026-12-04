@@ -75,7 +75,7 @@ const NON_ANSWER: Record<string, string> = {
   no_research: "I didn’t find research on that in our library, so I won’t guess.",
   insufficient: "I found related research, but not enough to answer without guessing.",
   out_of_scope: "That’s outside what I can help with.",
-  unavailable: "Reading Helper is resting right now.",
+  unavailable: "Owl-Ed is resting right now.",
 };
 
 /** What the badge on a refusal says. Icon plus words, never color alone. */

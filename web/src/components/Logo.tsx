@@ -1,4 +1,4 @@
-// The Reading Helper logo mark (docs/design/logo, option 1: Wren with an open book).
+// The Owl-Ed logo mark (docs/design/logo, option 1: Wren with an open book).
 // Decorative: the product name sits right next to it, so it is hidden from screen readers.
 export function Logo({ size = 38 }: { size?: number }) {
   return (

@@ -56,7 +56,7 @@ test("invite loop: request, admin approves, teacher sets a password; a teacher c
   await page.getByLabel("School email").fill(TEACHER);
   await page.getByLabel("District", { exact: true }).fill("Local Elementary");
   await page.getByLabel("Your role").selectOption("Reading coach or interventionist");
-  await page.getByLabel(/I understand Reading Helper gives advisory drafts/).check();
+  await page.getByLabel(/I understand Owl-Ed gives advisory drafts/).check();
   await page.getByRole("button", { name: "Send request" }).click();
   await expect(page).toHaveURL(/request-received/);
   const req = calls.find((c) => c.url === "/api/auth/request-access")!;
@@ -326,7 +326,7 @@ test("one disclaimer in the footer, and the library date (from the API) is on th
   page,
 }) => {
   const DISCLAIMER =
-    "Reading Helper gives research-based ideas. It doesn't evaluate teachers or students, and it never stores student names or work.";
+    "Owl-Ed gives research-based ideas. It doesn't evaluate teachers or students, and it never stores student names or work.";
   await page.goto("/#/signin");
   await expect(page.getByText(DISCLAIMER)).toHaveCount(1);
   await expect(page.getByText(/Content last updated/)).toHaveCount(0);

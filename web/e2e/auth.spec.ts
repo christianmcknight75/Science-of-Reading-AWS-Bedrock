@@ -109,7 +109,7 @@ test("request access: validates, then confirms; no public sign-up", async ({ pag
   await page.getByLabel("District", { exact: true }).fill("Example district");
   await page.getByLabel("Your role").selectOption("Classroom teacher");
   await page.getByRole("button", { name: "2" }).click();
-  await page.getByLabel(/I understand Reading Helper gives advisory drafts/).check();
+  await page.getByLabel(/I understand Owl-Ed gives advisory drafts/).check();
   await page.getByRole("button", { name: "Send request" }).click();
   await expect(page).toHaveURL(/#\/request-received/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("We've got your request");
@@ -169,7 +169,7 @@ test("full invite loop: request -> admin approves -> new teacher sets a password
   await page.getByLabel("School email").fill("loop.person@example.org");
   await page.getByLabel("District", { exact: true }).fill("Loop district");
   await page.getByLabel("Your role").selectOption("Reading coach or interventionist");
-  await page.getByLabel(/I understand Reading Helper gives advisory drafts/).check();
+  await page.getByLabel(/I understand Owl-Ed gives advisory drafts/).check();
   await page.getByRole("button", { name: "Send request" }).click();
   await expect(page).toHaveURL(/request-received/);
 

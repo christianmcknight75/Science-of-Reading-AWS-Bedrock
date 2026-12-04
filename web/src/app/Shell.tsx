@@ -107,7 +107,7 @@ function Sidebar() {
         <Logo size={38} />
         <span className="flex flex-col leading-tight">
           <span className="font-heading text-lg font-extrabold tracking-[-0.02em]">
-            Reading Helper
+            Owl-Ed
           </span>
           <span className="text-xs text-muted">Grades K–3</span>
         </span>
