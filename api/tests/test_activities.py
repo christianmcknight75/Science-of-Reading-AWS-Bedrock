@@ -94,6 +94,23 @@ def test_names_are_refused_in_every_text_field(session: Session) -> None:
         assert r.status_code == 422 and "names" in r.json()["detail"]
 
 
+def test_rhyme_topic_is_accepted_when_privacy_filter_misidentifies_it(session: Session) -> None:
+    from tests.fakes import NameRedactor
+
+    class FalsePositiveRedactor(NameRedactor):
+        def redact(self, text: str) -> str:
+            return "[ORGANIZATION]" if text.casefold() == "rhyme" else super().redact(text)
+
+    app.dependency_overrides[qa.get_redact] = lambda: FalsePositiveRedactor()
+    c = session.as_(A)
+    cid = make_class(c)
+    response = c.post("/api/activities", json=body(cid, working_on="Rhyme", note="Tier 2 group"))
+    assert response.status_code == 201, response.text
+    assert response.json()["working_on"] == "Rhyme"
+    response = c.post("/api/activities", json=body(cid, working_on="Rhyme", note="Jamal is wiggly"))
+    assert response.status_code == 422
+
+
 def test_bad_kinds_and_minutes_are_refused(session: Session) -> None:
     c = session.as_(A)
     cid = make_class(c)

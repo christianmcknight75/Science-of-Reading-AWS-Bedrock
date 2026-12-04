@@ -183,7 +183,10 @@ def build_activity(engine: Any, owner: str, req: ActivityRequest) -> ActivityOut
     conn, red = engine.conn, engine.redactor
     grp = _own(conn, req.class_id, owner)
     try:
-        working_on = clean_text(red, req.working_on, limit=80)
+        # spaCy can misidentify the predefined topic "Rhyme" as an organization.
+        # Exempt only this exact topic; all other free text still receives the privacy check.
+        topic = " ".join(req.working_on.split())
+        working_on = topic if topic.casefold() == "rhyme" else clean_text(red, topic, limit=80)
         note = clean_text(red, req.note, limit=120)
         if not working_on:
             raise f.BadInput("Please say what the class is working on.")

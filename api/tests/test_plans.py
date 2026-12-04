@@ -360,6 +360,33 @@ def test_teacher_template_drafts_and_exports_in_teacher_layout(
     assert not Document(io.BytesIO(fallback.content)).tables
 
 
+def test_custom_timed_steps_keep_complete_long_instructions() -> None:
+    from types import SimpleNamespace
+
+    from app.school_templates import Section
+
+    sequence = Section(id="sequence", heading="Instructional sequence", position=1)
+    instruction = (
+        "The teacher models the vowel pattern with a word card. " * 6
+        + "Students explain their choices."
+    )
+    idea = {
+        "custom_sections": {"sequence": [{"text": instruction, "minutes": 4} for _ in range(5)]}
+    }
+    result = plans._build_custom(
+        [(sequence, "timed")], SimpleNamespace(idea=idea, claims=[]), 20, ""
+    )
+    assert len(instruction) > 240
+    assert result[0].text.count(instruction.strip()) == 5
+    assert result[0].minutes == 20
+
+    idea["custom_sections"]["sequence"][0]["text"] = "x" * 1501
+    assert (
+        plans._build_custom([(sequence, "timed")], SimpleNamespace(idea=idea, claims=[]), 20, "")
+        == []
+    )
+
+
 def test_teacher_template_missing_or_wrong_owner_returns_422(session: Session) -> None:  # noqa: F811
     use_llm(LocalFakeLLM())
     c = session.as_(A)
