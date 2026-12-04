@@ -166,7 +166,7 @@ function Sidebar() {
                   setRemoveError("");
                   setRemoving(g);
                 }}
-                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-row text-xl text-muted hover:bg-tint-2 focus:opacity-100 [@media(hover:hover)_and_(pointer:fine)]:opacity-0 [@media(hover:hover)_and_(pointer:fine)]:group-hover:opacity-100 [@media(hover:hover)_and_(pointer:fine)]:focus:opacity-100"
+                className="flex h-12 w-12 shrink-0 items-center justify-center rounded-row text-xl text-muted hover:bg-tint-2 focus:opacity-100 [@media(hover:hover)_and_(pointer:fine)]:opacity-0 [@media(hover:hover)_and_(pointer:fine)]:group-hover:opacity-100 [@media(hover:hover)_and_(pointer:fine)]:focus:opacity-100"
               >
                 ×
               </button>
@@ -186,8 +186,8 @@ function Sidebar() {
                 Remove {removing?.name}?
               </Dialog.Title>
               <Dialog.Description className="mt-3 text-muted">
-                This removes the class, its skill list, and its class history and notes. Saved
-                plans and answers stay in your library.
+                This removes the class, its skill list, and its class history and notes. Saved plans
+                and answers stay in your library.
               </Dialog.Description>
               {removeError && (
                 <p role="alert" className="mt-3 text-warn">

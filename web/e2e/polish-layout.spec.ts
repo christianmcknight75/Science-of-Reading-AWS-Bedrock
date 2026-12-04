@@ -28,7 +28,9 @@ for (const width of [375, 768, 1280]) {
           .boundingBox();
         expect(box && button && button.x + button.width <= box.x + box.width).toBeTruthy();
       }
-      await page.screenshot({ path: `docs-screens/polish/${name}-${width}.png`, fullPage: true });
+      if (process.env.CAPTURE_POLISH === "1") {
+        await page.screenshot({ path: `docs-screens/polish/${name}-${width}.png`, fullPage: true });
+      }
     });
   }
 }
