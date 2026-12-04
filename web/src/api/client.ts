@@ -80,10 +80,7 @@ async function request<T>(
       body: body === undefined ? undefined : isForm ? body : JSON.stringify(body),
     });
   } catch {
-    throw new ApiError(
-      "We could not reach Owl-Ed. Check your connection and try again.",
-      0,
-    );
+    throw new ApiError("We could not reach Owl-Ed. Check your connection and try again.", 0);
   }
   if (!r.ok) {
     let msg = `Something went wrong (${r.status}).`;
@@ -137,10 +134,7 @@ async function resultStream<T>(
     });
   } catch (e) {
     if (e instanceof DOMException && e.name === "AbortError") throw e;
-    throw new ApiError(
-      "We could not reach Owl-Ed. Check your connection and try again.",
-      0,
-    );
+    throw new ApiError("We could not reach Owl-Ed. Check your connection and try again.", 0);
   }
 
   if (!r.ok) {

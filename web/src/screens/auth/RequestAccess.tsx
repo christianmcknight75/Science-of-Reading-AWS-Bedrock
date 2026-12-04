@@ -72,9 +72,7 @@ export default function RequestAccess() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link to="/signin" className="flex min-h-target items-center gap-2.5 text-ink">
           <Logo size={38} />
-          <span className="font-heading text-lg font-extrabold tracking-[-0.02em]">
-            Owl-Ed
-          </span>
+          <span className="font-heading text-lg font-extrabold tracking-[-0.02em]">Owl-Ed</span>
         </Link>
         <p className="text-sm">
           Already have an account?{" "}
@@ -94,9 +92,9 @@ export default function RequestAccess() {
         Request access
       </PageTitle>
       <p className="text-lg text-muted">
-        Owl-Ed is available by invitation. Ask your district to request access. Tell us
-        where you teach and an administrator at your district will review it. You’ll get an email
-        with a link to set your password.
+        Owl-Ed is available by invitation. Ask your district to request access. Tell us where you
+        teach and an administrator at your district will review it. You’ll get an email with a link
+        to set your password.
       </p>
       <p
         role="note"
@@ -195,8 +193,8 @@ export default function RequestAccess() {
               className="mt-1 h-5 w-5 accent-[var(--color-primary)]"
             />
             <span>
-              I understand Owl-Ed gives advisory drafts for my review, and does not replace
-              district guidance or my literacy coach.
+              I understand Owl-Ed gives advisory drafts for my review, and does not replace district
+              guidance or my literacy coach.
             </span>
           </label>
           {err("agree") && (
