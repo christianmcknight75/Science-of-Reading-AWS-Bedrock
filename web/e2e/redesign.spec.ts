@@ -88,6 +88,19 @@ test("rename opens helper dialog and accessibility has its own settings link", a
   await expect(page).toHaveURL(/#\/settings$/);
 });
 
+test("planning suggestions accept another topic without putting it in the URL", async ({
+  page,
+}) => {
+  await fast(page);
+  await page.goto("/#/");
+  await page.getByRole("button", { name: "Planning a lesson" }).click();
+  await page.getByRole("button", { name: "Another topic…" }).click();
+  await page.getByLabel("Your topic").fill("vowel teams");
+  await page.getByRole("button", { name: "How do I plan a vowel teams lesson?" }).click();
+  await expect(page).toHaveURL(/#\/ask\?r=/);
+  expect(page.url()).not.toContain("vowel");
+});
+
 test("one My learning item in the sidebar; three tabs with their own URLs; back button works", async ({
   page,
 }) => {

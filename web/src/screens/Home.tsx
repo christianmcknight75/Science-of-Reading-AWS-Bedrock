@@ -35,8 +35,8 @@ function suggestions(need: Need, topic: string): Suggestion[] {
     case "plan":
       return [
         ask(`How do I plan a ${topic} lesson?`),
-        ask("How long should each part be?"),
-        ask("What do I do for the kids who finish early?"),
+        ask(`How long should each part of a ${topic} lesson be?`),
+        ask(`What can children who finish early do during a ${topic} lesson?`),
       ];
     case "research":
       return [
@@ -81,14 +81,17 @@ function suggestions(need: Need, topic: string): Suggestion[] {
 
 function Picker() {
   const { current } = useCurrentClass();
-  const { name } = useTopics();
+  const { name, byGrade } = useTopics();
   const helper = useHelper();
   const { user } = useAuth();
   const [need, setNeed] = useState<Need | null>(null);
+  const [anotherTopic, setAnotherTopic] = useState(false);
+  const [customTopic, setCustomTopic] = useState("");
   const firstName = user?.name?.trim().split(/\s+/)[0] ?? "";
-  const topic = current
+  const defaultTopic = current
     ? (current.working_on[0] ? name(current.grade, current.working_on[0]) : "phonics").toLowerCase()
     : "phonics";
+  const topic = need === "plan" && anotherTopic ? customTopic.trim() : defaultTopic;
   const list = need ? suggestions(need, topic) : [];
   return (
     <header className="rh-hero rh-rise relative overflow-hidden px-6 py-8 sm:px-9">
@@ -138,8 +141,38 @@ function Picker() {
               2. Pick a question
               {current ? ` for ${gradeName(current.grade)} ${topic}` : ""}
             </h2>
+            {need === "plan" && (
+              <div className="mt-2">
+                <button
+                  type="button"
+                  aria-expanded={anotherTopic}
+                  onClick={() => setAnotherTopic((v) => !v)}
+                  className="inline-flex min-h-target items-center rounded-row bg-surface px-4 text-sm font-semibold text-info hover:bg-tint"
+                >
+                  Another topic…
+                </button>
+                {anotherTopic && (
+                  <label className="mt-2 block font-semibold">
+                    Your topic
+                    <input
+                      value={customTopic}
+                      onChange={(e) => setCustomTopic(e.target.value)}
+                      list="lesson-topic-options"
+                      maxLength={80}
+                      className="mt-1 block min-h-target w-full rounded-row border border-control bg-surface px-3 font-normal"
+                      placeholder="Enter a reading topic"
+                    />
+                    <datalist id="lesson-topic-options">
+                      {(current ? byGrade?.[current.grade] : [])?.map((t) => (
+                        <option key={t.id} value={t.name} />
+                      ))}
+                    </datalist>
+                  </label>
+                )}
+              </div>
+            )}
             <ul className="mt-2 flex flex-wrap gap-2">
-              {list.map((s) => (
+              {(!anotherTopic || need !== "plan" || topic ? list : []).map((s) => (
                 <li key={s.label}>
                   <button
                     type="button"
