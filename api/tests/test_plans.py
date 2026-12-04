@@ -382,10 +382,7 @@ def test_custom_timed_steps_keep_complete_long_instructions() -> None:
     assert result[0].minutes == 20
 
     idea["custom_sections"]["sequence"][0]["text"] = "x" * 1501
-    assert (
-        plans._build_custom([(sequence, "timed")], grounded, 20, "")
-        == []
-    )
+    assert plans._build_custom([(sequence, "timed")], grounded, 20, "") == []
 
 
 def test_teacher_template_missing_or_wrong_owner_returns_422(session: Session) -> None:  # noqa: F811
