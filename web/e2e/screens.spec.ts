@@ -132,7 +132,7 @@ test("Answer: evidence label comes first, then Research says and Idea for your c
   ).toBeVisible();
 });
 
-test("Answer: a numbered citation opens the sources panel with the passage and page", async ({
+test("Answer: a numbered citation opens the sources panel with the passage and a link to the original", async ({
   page,
 }) => {
   await fast(page);
@@ -143,7 +143,14 @@ test("Answer: a numbered citation opens the sources panel with the passage and p
     .click();
   const dialog = page.getByRole("dialog", { name: "Sources" });
   await expect(dialog).toBeVisible();
-  await expect(dialog.getByText(/page 17/)).toBeVisible();
+  await expect(dialog.getByText(/page \d/)).toHaveCount(0);
+  await expect(dialog.getByText(/Open a source to read the full original/)).toBeVisible();
+  const original = dialog.getByRole("link", {
+    name: /Foundational Skills.*\(opens in a new tab\)/,
+  });
+  await expect(original).toHaveAttribute("href", "https://ies.ed.gov/ncee/wwc/PracticeGuide/21");
+  await expect(original).toHaveAttribute("target", "_blank");
+  await expect(original).toHaveAttribute("rel", /noopener/);
   await expect(dialog.locator("mark").first()).toContainText(
     "begin with words of two or three sounds",
   );
@@ -598,3 +605,18 @@ for (const h of REFLOW) {
     await expectNoHorizontalScroll(page);
   });
 }
+
+test("Research library: titles link to the original; a source with no address stays plain text", async ({
+  page,
+}) => {
+  await fast(page);
+  await page.goto("/#/learning/library");
+  const nrp = page.getByRole("link", { name: /National Reading Panel.*\(opens in a new tab\)/ });
+  await expect(nrp).toHaveAttribute(
+    "href",
+    "https://www.nichd.nih.gov/publications/pubs/nrp/smallbook",
+  );
+  await expect(nrp).toHaveAttribute("target", "_blank");
+  await expect(page.getByRole("heading", { name: "The reading framework" })).toBeVisible();
+  await expect(page.getByRole("link", { name: /The reading framework/ })).toHaveCount(0);
+});

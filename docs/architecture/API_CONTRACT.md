@@ -22,7 +22,8 @@ type Skill = "hear-sounds" | "blend" | "digraphs" | "tricky-words";
 interface ResearchClaim { text: string; citations: number[];          // numbers refer to sources[].n
   quote_only?: boolean }  // true: text is the source's exact words in quotation marks + its credit; show as is, never reword
 interface SourceOut { n: number; passage_id: string; title: string; year: number | null;
-  source_type: string; section: string | null; page: string | null;  // printed page label
+  source_type: string; section: string | null; page: string | null;  // page label (stored, no longer shown)
+  url: string | null;  // original publication (DOI or official publisher page)
   passage_text: string; quote: string | null;                        // quote is always inside passage_text
   quote_only?: boolean; attribution?: string | null }                // CC BY-NC-ND source: credit to print with its quotation
 interface StepOut { text: string; minutes: number }

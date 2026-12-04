@@ -553,6 +553,7 @@ def test_bda_export_keeps_template_order_and_bands(session: Session) -> None:  #
     c = session.as_(A)
     pid = c.post("/api/lesson-plans/draft", json=body(template_id="bda")).json()["id"]
     text, _, _ = docx_text(c.get(f"/api/lesson-plans/{pid}/export.docx").content)
+    assert ", page " not in text  # sources never show a page number
     order = [
         "General Information",
         "Standards and Objectives",

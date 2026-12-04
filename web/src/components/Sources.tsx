@@ -78,7 +78,7 @@ export function SourcesScope({
               </Dialog.Close>
             </div>
             <Dialog.Description className="mb-4 text-muted">
-              The exact passage each statement comes from, and the printed page.
+              The exact passage each statement comes from. Open a source to read the full original.
             </Dialog.Description>
             {example && <ExampleNote />}
             <ol className="flex flex-col gap-4">
@@ -118,6 +118,28 @@ function Quoted({ text, quote }: { text: string; quote: string | null }) {
   );
 }
 
+/** Only real web links are ever made clickable. */
+function safeUrl(url: string | null | undefined): string | null {
+  return url && /^https:\/\//i.test(url) ? url : null;
+}
+
+/** A source's title, linked to the original publication when we have a trustworthy address. */
+export function SourceTitle({ title, url }: { title: string; url?: string | null }) {
+  const href = safeUrl(url);
+  if (!href) return <>{title}</>;
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="inline-flex min-h-target items-center text-primary underline underline-offset-2 hover:text-primary-hover"
+    >
+      {title}
+      <span className="sr-only"> (opens in a new tab)</span>
+    </a>
+  );
+}
+
 function SourceCard({ source: s, active }: { source: SourceOut; active: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -133,12 +155,11 @@ function SourceCard({ source: s, active }: { source: SourceOut; active: boolean 
           <span className="sr-only">Source </span>
           {s.n}
         </span>
-        {s.title}
+        <SourceTitle title={s.title} url={s.url} />
       </h3>
       <p className="mt-1 text-sm text-muted">
         {s.year ?? "n.d."} · {typeLabel(s.source_type)}
         {s.section ? ` · ${s.section}` : ""}
-        {s.page ? ` · page ${s.page}` : ""}
       </p>
       {s.attribution && <p className="mt-2 text-sm text-muted">{s.attribution}</p>}
       <blockquote className="mt-3 border-l-4 border-control pl-3">
@@ -193,11 +214,10 @@ export function SourceList() {
           <li key={s.n} className="border-t border-line pt-3 first:border-0 first:pt-0">
             <p className="font-semibold">
               <span className="mr-1">{s.n}.</span>
-              {s.title}
+              <SourceTitle title={s.title} url={s.url} />
             </p>
             <p className="text-sm text-muted">
               {s.year ?? "n.d."} · {typeLabel(s.source_type)}
-              {s.page ? ` · page ${s.page}` : ""}
             </p>
             {s.attribution && <p className="mt-1 text-sm">{s.attribution}</p>}
             <Button
