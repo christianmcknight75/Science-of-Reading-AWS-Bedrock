@@ -24,7 +24,7 @@ from . import modelconfig, retrieval, stuck
 from .decodable import DecodabilityChecker, WordCheck, load_heart_words
 from .decodable.checker import UnknownGrapheme
 from .decodable.gpc import UNIVERSAL
-from .engine import Engine, cite, parse_draft, sources_out
+from .engine import Engine, cite, own_training, parse_draft, sources_out
 from .llm import LLMError, ToolSpec
 from .prompt import ANSWER_TOOL, SYSTEM, build_answer_prompt
 from .schemas import DISCLAIMER, Claim, ResearchClaim, SourceOut, StepOut
@@ -104,6 +104,7 @@ def ground(
     if not found:
         meta["grounding_failure"] = "no_passages"
         return None
+    found = found + own_training(engine, query, meta)
     props: dict[str, Any] = {
         k: ANSWER_TOOL.schema["properties"][k] for k in ("answerable", "claims")
     }

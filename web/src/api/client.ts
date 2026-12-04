@@ -56,6 +56,7 @@ import {
   type Settings,
   type SettingsBody,
   type Training,
+  type TrainingFileList,
   type TrainingList,
 } from "./types";
 
@@ -68,14 +69,15 @@ async function request<T>(
 ): Promise<T> {
   let r: Response;
   const headers: Record<string, string> = {};
-  if (body !== undefined) headers["Content-Type"] = "application/json";
+  const isForm = body instanceof FormData; // the browser sets the multipart boundary itself
+  if (body !== undefined && !isForm) headers["Content-Type"] = "application/json";
   const token = getToken();
   if (token) headers.Authorization = `Bearer ${token}`; // contract: bearer on everything but sign-in etc.
   try {
     r = await fetch(`${API_URL}${path}`, {
       method,
       headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: body === undefined ? undefined : isForm ? body : JSON.stringify(body),
     });
   } catch {
     throw new ApiError(
@@ -396,6 +398,13 @@ export const addTraining = (b: {
   when_label: string;
 }) => request<Training>("POST", "/api/me/trainings", b);
 export const deleteTraining = (id: number) => request<void>("DELETE", `/api/me/trainings/${id}`);
+export const uploadTrainingFiles = (id: number, files: File[]) => {
+  const form = new FormData();
+  for (const f of files) form.append("files", f);
+  return request<TrainingFileList>("POST", `/api/me/trainings/${id}/files`, form);
+};
+export const deleteTrainingFile = (id: number, fileId: string) =>
+  request<void>("DELETE", `/api/me/trainings/${id}/files/${fileId}`);
 export const getLibrary = () => request<Library>("GET", "/api/library/sources");
 export const browsePassages = (id: string, offset = 0) =>
   request<PassagePage>("GET", `/api/library/sources/${id}/passages?offset=${offset}&limit=10`);

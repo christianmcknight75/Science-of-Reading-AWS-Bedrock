@@ -131,6 +131,8 @@ class FakeConn:
         if "INSERT INTO daily_model_calls" in sql:
             self.model_calls += 1
             return Cursor([{"calls": self.model_calls}])
+        if "FROM teacher_passages" in sql or "FROM (SELECT tp.*" in sql:
+            return Cursor([])  # no uploaded training files
         if "FROM teacher_settings" in sql:
             return Cursor([])
         if "FROM myths" in sql:
@@ -146,6 +148,9 @@ class FakeConn:
 class FakeEmbedder:
     def embed_query(self, text: str) -> list[float]:
         return [0.0] * 384
+
+    def embed_documents(self, texts: list[str]) -> list[list[float]]:
+        return [[0.0] * 384 for _ in texts]
 
 
 class NameRedactor:

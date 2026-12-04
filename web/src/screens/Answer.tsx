@@ -200,17 +200,24 @@ function Feedback({ queryId }: { queryId: number | null }) {
 
 export function AnswerBody({ a, q }: { a: AskResult; q: string }) {
   const totalMin = a.idea_for_class.reduce((n, s) => n + s.minutes, 0);
+  const research = useMemo(() => a.research_says.filter((c) => !c.from_training), [a]);
+  const fromTraining = useMemo(() => a.research_says.filter((c) => c.from_training), [a]);
   const speech = useMemo(
     () =>
       [
         `How sure: ${a.evidence_label}.`,
-        ...(a.research_says.length ? a.research_says.map((c) => c.text) : [a.short_answer]),
+        ...(research.length
+          ? research.map((c) => c.text)
+          : fromTraining.length
+            ? []
+            : [a.short_answer]),
+        ...(fromTraining.length ? ["From your training.", ...fromTraining.map((c) => c.text)] : []),
         a.idea_for_class.length ? "Idea for your class." : "",
         ...a.idea_for_class.map((s, i) => `Step ${i + 1}. ${s.text}`),
       ]
         .filter(Boolean)
         .join(" "),
-    [a],
+    [a, research, fromTraining],
   );
   return (
     <SourcesScope sources={a.sources} example={!!a.example}>
@@ -240,14 +247,41 @@ export function AnswerBody({ a, q }: { a: AskResult; q: string }) {
               <EvidenceLabel label={a.evidence_label} mixed={a.mixed} />
             </div>
             {a.research_says.length > 0 ? (
-              <p className="mt-4 font-heading text-lg font-semibold leading-relaxed tracking-[-0.01em]">
-                {a.research_says.map((c, i) => (
-                  <span key={c.text}>
-                    {i > 0 && " "}
-                    {c.text} <Citations ns={c.citations} />
-                  </span>
-                ))}
-              </p>
+              <>
+                {research.length > 0 && (
+                  <p className="mt-4 font-heading text-lg font-semibold leading-relaxed tracking-[-0.01em]">
+                    {research.map((c, i) => (
+                      <span key={c.text}>
+                        {i > 0 && " "}
+                        {c.text} <Citations ns={c.citations} />
+                      </span>
+                    ))}
+                  </p>
+                )}
+                {fromTraining.length > 0 && (
+                  <div
+                    className="mt-4 rounded-row bg-ok-bg p-4"
+                    role="group"
+                    aria-labelledby="from-your-training"
+                  >
+                    <h3 id="from-your-training" className="m-0">
+                      <Badge tone="ok">From your training</Badge>
+                    </h3>
+                    <p className="mt-2 text-ink">
+                      {fromTraining.map((c, i) => (
+                        <span key={c.text}>
+                          {i > 0 && " "}
+                          {c.text} <Citations ns={c.citations} />
+                        </span>
+                      ))}
+                    </p>
+                    <p className="mt-1 text-sm text-muted">
+                      This comes from your own file, not from research, so it does not change how
+                      sure we are.
+                    </p>
+                  </div>
+                )}
+              </>
             ) : (
               <p className="mt-4 font-heading text-lg font-bold leading-snug tracking-[-0.01em] sm:text-xl">
                 {a.short_answer}

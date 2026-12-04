@@ -32,6 +32,7 @@ from .qa import router as qa_router
 from .redact import get_redactor
 from .school_templates import router as templates_router
 from .speech import router as speech_router
+from .training_files import router as training_files_router
 
 
 @asynccontextmanager
@@ -62,6 +63,7 @@ app.include_router(check_mine_router)
 app.include_router(plans_router)
 app.include_router(me_router)
 app.include_router(learning_router)
+app.include_router(training_files_router)
 app.include_router(behaviors_router)
 app.include_router(activities_router)
 app.include_router(templates_router)

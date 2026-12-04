@@ -15,7 +15,9 @@ import * as mockMore from "./mockMore";
 
 const impl = IS_MOCK ? mock : real;
 const auth = IS_MOCK ? mockAuth : real;
-export const ask = impl.ask;
+export const ask: typeof real.ask = IS_MOCK
+  ? async (req) => mockMore.withOwnTraining(await mock.ask(req), req.question)
+  : real.ask;
 
 /** Stream the answer with live progress events. In example mode the stages are simulated. */
 export const askStream: (
@@ -33,7 +35,7 @@ export const askStream: (
       await pause(350);
       onProgress("checking", "Checking every claim against its source");
       await pause(150);
-      return mock.ask(req);
+      return mockMore.withOwnTraining(await mock.ask(req), req.question);
     }
   : real.askStream;
 export const makeStory = IS_MOCK
@@ -98,6 +100,8 @@ export const listSavedAnswers = more.listSavedAnswers;
 export const listTrainings = more.listTrainings;
 export const addTraining = more.addTraining;
 export const deleteTraining = more.deleteTraining;
+export const uploadTrainingFiles = more.uploadTrainingFiles;
+export const deleteTrainingFile = more.deleteTrainingFile;
 export const getLibrary = more.getLibrary;
 export const browsePassages = more.browsePassages;
 export { HELPER_COLORS } from "./mockMore";

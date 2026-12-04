@@ -8,6 +8,9 @@ WORKDIR /app
 COPY api/pyproject.toml api/uv.lock* ./
 RUN uv sync --no-dev --no-install-project --frozen
 COPY api/app ./app
+# The training-file upload cuts text with the same chunker the research ingest uses
+COPY ingest/sor_ingest/__init__.py ./ingest/sor_ingest/__init__.py
+COPY ingest/sor_ingest/chunking.py ./ingest/sor_ingest/chunking.py
 COPY api/seed ./seed
 COPY api/alembic.ini ./alembic.ini
 COPY api/migrations ./migrations

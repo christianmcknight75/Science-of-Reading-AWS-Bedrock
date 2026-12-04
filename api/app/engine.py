@@ -18,7 +18,7 @@ import psycopg
 from . import modelconfig, myths, retrieval
 from .config import Settings
 from .embedding import QueryEmbedder
-from .evidence import CitedPassage, EvidenceResult, evidence_result
+from .evidence import NOT_SURE, CitedPassage, EvidenceResult, evidence_result
 from .llm import LLM, LLMCredentialError, LLMError
 from .norms import is_norm_question, passages_satisfy_norms_gate
 from .prompt import ANSWER_TOOL, SYSTEM, build_answer_prompt
@@ -27,6 +27,7 @@ from .router import route
 from .schemas import (
     DISCLAIMER,
     OFFER,
+    YOUR_TRAINING,
     AnswerResponse,
     AskRequest,
     Claim,
@@ -55,6 +56,7 @@ class Engine:
     settings: Settings
     clock: Callable[[], float] = time.perf_counter
     style: str = "straight"  # the teacher's answer style: wording only (style.py)
+    owner: str | None = None  # who is asking: their own training files may be searched too
 
     def ask(
         self,
@@ -111,7 +113,7 @@ class Engine:
             recent_years=s.recent_years,
             grade=req.grade,
         )
-        ids = [p.passage_id for p in found]
+        ids = [p.passage_id for p in found]  # library ids only: the log never holds her files
         if not found:
             return (
                 _non_answer(
@@ -120,11 +122,13 @@ class Engine:
                 ),
                 ids,
             )
+        research_found = found
+        found = research_found + self._own_training(redacted, meta)
 
         # Norms gate: questions asking for a specific norm or quantitative target need a passage
         # that explicitly states a number for that grade; general passages are not enough.
         if s.norms_gate_enabled and is_norm_question(redacted):
-            if not passages_satisfy_norms_gate(found):
+            if not passages_satisfy_norms_gate(research_found):
                 meta["norms_gate"] = "blocked"
                 return (
                     _non_answer(
@@ -205,6 +209,10 @@ class Engine:
         if dropped:
             meta["steps_dropped"] = dropped  # counts and reasons; never shown to the teacher
         return self._assemble(redacted, result.kept, steps, retrieved, result, meta), ids
+
+    def _own_training(self, question: str, meta: dict[str, Any]) -> list[Passage]:
+        """Up to 3 passages from the asking teacher's own training files (research still leads)."""
+        return own_training(self, question, meta)
 
     def _generate(
         self,
@@ -320,11 +328,34 @@ class Engine:
             "qa",
             redacted,
             ids,
-            r.short_answer or r.message,
+            logged_answer(r),
             r.evidence_label,
             ms,
             {"kind": r.kind, **meta},
         )
+
+
+def own_training(engine: Engine, question: str, meta: dict[str, Any]) -> list[Passage]:
+    if not engine.owner:
+        return []
+    mine = retrieval.search_teacher(
+        engine.conn,
+        engine.owner,
+        question,
+        engine.embedder.embed_query(question),
+        min_similarity=engine.settings.min_similarity,
+    )
+    if mine:
+        meta["your_training_passages"] = len(mine)  # a count only, never her text
+    return mine
+
+
+def logged_answer(r: AnswerResponse) -> str:
+    """What goes in query_log: never wording that came from a teacher's own training files."""
+    if not any(c.from_training for c in r.research_says):
+        return r.short_answer or r.message
+    kept = [c for c in r.research_says if not c.from_training]
+    return " ".join(c.text for c in kept) or "(answer rested on the teacher's own training files)"
 
 
 _INSUFFICIENT = (
@@ -359,7 +390,12 @@ def cite(kept: list[Claim], retrieved: dict[str, Passage], contradicted_ids: lis
             numbers.setdefault(pid, len(numbers) + 1)
     research = [
         ResearchClaim(
-            text=c.text, citations=[numbers[pid] for pid in c.passage_ids], quote_only=c.quote_only
+            text=c.text,
+            citations=[numbers[pid] for pid in c.passage_ids],
+            quote_only=c.quote_only,
+            from_training=all(
+                pid in retrieved and retrieved[pid].kind == YOUR_TRAINING for pid in c.passage_ids
+            ),
         )
         for c in kept
     ]
@@ -369,10 +405,23 @@ def cite(kept: list[Claim], retrieved: dict[str, Passage], contradicted_ids: lis
             if c.quote and pid in retrieved and quote_in(c.quote, retrieved[pid].text):
                 quotes[pid] = c.quote
     cited_ids = {pid for c in kept for pid in c.passage_ids}
+    # The teacher's own training files never count as evidence: they cannot raise the label.
     evidence = evidence_result(
-        [_cited(retrieved[pid], contradicts=False) for pid in cited_ids]
-        + [_cited(retrieved[pid], contradicts=True) for pid in contradicted_ids]
+        [
+            _cited(retrieved[pid], contradicts=False)
+            for pid in cited_ids
+            if retrieved[pid].kind != YOUR_TRAINING
+        ]
+        + [
+            _cited(retrieved[pid], contradicts=True)
+            for pid in contradicted_ids
+            if retrieved[pid].kind != YOUR_TRAINING
+        ]
     )
+    if evidence.label == NO_RESEARCH and cited_ids:
+        evidence = EvidenceResult(
+            NOT_SURE
+        )  # only her training backs it: never above "Not sure yet"
     return Cited(numbers, research, quotes, evidence)
 
 
@@ -436,4 +485,7 @@ def _source_out(n: int, p: Passage, quote: str | None) -> SourceOut:
         quote_only=p.quote_only,
         attribution=p.attribution if p.quote_only else None,
         url=p.source_url,
+        kind="your_training" if p.kind == YOUR_TRAINING else "research",
+        training_title=p.training_title,
+        file_name=p.file_name,
     )
