@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import * as Dialog from "@radix-ui/react-dialog";
 import { useAuth } from "../app/auth";
 import { useHelper } from "../app/helper";
 import { Link, navigate } from "../app/router";
@@ -65,6 +66,9 @@ export function UserMenu() {
   const { name, server, voice, update } = useHelper();
   const { settings, set } = useSettings();
   const [open, setOpen] = useState(false);
+  const [renaming, setRenaming] = useState(false);
+  const [newName, setNewName] = useState("");
+  const [renameError, setRenameError] = useState("");
   const root = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
 
@@ -134,13 +138,18 @@ export function UserMenu() {
                 {name}
               </span>
             </span>
-            <Link
-              to="/settings"
-              onClick={() => setOpen(false)}
+            <button
+              type="button"
+              onClick={() => {
+                setNewName(name);
+                setRenameError("");
+                setOpen(false);
+                setRenaming(true);
+              }}
               className="inline-flex min-h-target items-center text-sm font-semibold text-primary underline"
             >
               Rename
-            </Link>
+            </button>
           </div>
           <p className="mt-3 text-xs font-bold uppercase tracking-wide text-muted">
             Reading and display
@@ -193,6 +202,14 @@ export function UserMenu() {
           </Row>
           <div className="mt-2 flex flex-col border-t border-line pt-2">
             <Link
+              to="/settings"
+              onClick={() => setOpen(false)}
+              className="inline-flex min-h-target items-center gap-2.5 text-[15px]"
+            >
+              <Icon name="sliders" className="h-4 w-4 text-muted" />
+              Accessibility: text size, fonts, contrast, motion
+            </Link>
+            <Link
               to="/setup"
               onClick={() => setOpen(false)}
               className="inline-flex min-h-target items-center gap-2.5 text-[15px]"
@@ -227,6 +244,62 @@ export function UserMenu() {
           </p>
         </div>
       )}
+      <Dialog.Root open={renaming} onOpenChange={setRenaming}>
+        <Dialog.Portal>
+          <Dialog.Overlay className="rh-overlay no-print fixed inset-0 z-40 bg-ink/40" />
+          <Dialog.Content className="fixed left-1/2 top-1/2 z-50 w-[min(90vw,480px)] -translate-x-1/2 -translate-y-1/2 rounded-card bg-surface p-6 shadow-xl">
+            <Dialog.Title className="font-heading text-xl font-bold">
+              Rename your helper
+            </Dialog.Title>
+            <Dialog.Description className="mt-2 text-muted">
+              Choose a name for your reading helper.
+            </Dialog.Description>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                try {
+                  await update({ helper_name: newName.trim() });
+                  setRenaming(false);
+                } catch {
+                  setRenameError("Could not save the name. Please try again.");
+                }
+              }}
+              className="mt-4 flex flex-col gap-3"
+            >
+              <label htmlFor="rename-helper" className="font-semibold">
+                Helper name
+              </label>
+              <input
+                id="rename-helper"
+                value={newName}
+                onChange={(e) => setNewName(e.target.value)}
+                maxLength={20}
+                required
+                className="min-h-target rounded-row border border-control bg-surface px-3"
+              />
+              {renameError && (
+                <p role="alert" className="text-danger">
+                  {renameError}
+                </p>
+              )}
+              <div className="flex justify-end gap-2">
+                <Dialog.Close asChild>
+                  <button type="button" className="min-h-target rounded-row px-4">
+                    Cancel
+                  </button>
+                </Dialog.Close>
+                <button
+                  type="submit"
+                  disabled={!newName.trim()}
+                  className="min-h-target rounded-row bg-ink px-4 font-semibold text-white"
+                >
+                  Save name
+                </button>
+              </div>
+            </form>
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
     </div>
   );
 }

@@ -8,6 +8,25 @@ import {
   slow,
 } from "./helpers";
 
+test("remove a class from the sidebar after confirmation", async ({ page }) => {
+  await fast(page);
+  await page.goto("/#/classes/1");
+  const nav = page.getByRole("navigation", { name: "Main" });
+  const remove = nav.getByRole("button", { name: /Remove class/ }).first();
+  await remove.focus();
+  const label = await remove.getAttribute("aria-label");
+  await remove.click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByText(/Saved plans and answers stay in your library/)).toBeVisible();
+  await dialog.getByRole("button", { name: "Keep it" }).click();
+  await expect(nav.getByRole("button", { name: label! })).toHaveCount(1);
+  await nav.getByRole("button", { name: label! }).focus();
+  await nav.getByRole("button", { name: label! }).click();
+  await dialog.getByRole("button", { name: "Remove class" }).click();
+  await expect(nav.getByRole("button", { name: label! })).toHaveCount(0);
+  await expect(page).not.toHaveURL(/#\/classes\/1$/);
+});
+
 // The 2026-11-29 redesign: guided picker, one "My learning" item, helper colour, voice flag off,
 // class board, set-up, your activity, check what I wrote. Keyboard-only where it matters.
 
@@ -50,6 +69,36 @@ test("voice input is hidden (not disabled) while the flag is off", async ({ page
   await page.goto("/#/");
   await page.getByRole("button", { name: /Demo Teacher/ }).click();
   await expect(page.getByText("Talk instead of typing")).toHaveCount(0);
+});
+
+test("rename opens helper dialog and accessibility has its own settings link", async ({ page }) => {
+  await fast(page);
+  await page.goto("/#/");
+  await page.getByRole("button", { name: /Demo Teacher/ }).click();
+  await page.getByRole("button", { name: "Rename" }).click();
+  const dialog = page.getByRole("dialog", { name: "Rename your helper" });
+  await dialog.getByLabel("Helper name").fill("Sunny");
+  await dialog.getByRole("button", { name: "Save name" }).click();
+  await expect(dialog).toHaveCount(0);
+  await page.getByRole("button", { name: /Demo Teacher/ }).click();
+  await expect(page.getByTestId("helper-name")).toHaveText("Sunny");
+  await page
+    .getByRole("link", { name: "Accessibility: text size, fonts, contrast, motion" })
+    .click();
+  await expect(page).toHaveURL(/#\/settings$/);
+});
+
+test("planning suggestions accept another topic without putting it in the URL", async ({
+  page,
+}) => {
+  await fast(page);
+  await page.goto("/#/");
+  await page.getByRole("button", { name: "Planning a lesson" }).click();
+  await page.getByRole("button", { name: "Another topic…" }).click();
+  await page.getByLabel("Your topic").fill("vowel teams");
+  await page.getByRole("button", { name: "How do I plan a vowel teams lesson?" }).click();
+  await expect(page).toHaveURL(/#\/ask\?r=/);
+  expect(page.url()).not.toContain("vowel");
 });
 
 test("one My learning item in the sidebar; three tabs with their own URLs; back button works", async ({
@@ -330,6 +379,19 @@ test("school template: the results picker retains the uploaded template", async 
   await expect(editor).toHaveValue(activities.join("\n"));
   await expect(editor).toHaveAttribute("maxlength", "3550");
   await expectNoSeriousViolations(page);
+});
+
+test("school template accepts PDF files", async ({ page }) => {
+  await fast(page);
+  await page.goto("/#/plans");
+  await expect(page.locator("#school-file")).toHaveAttribute("accept", /\.pdf/);
+  await page.locator("#school-file").setInputFiles({
+    name: "sample.pdf",
+    mimeType: "application/pdf",
+    buffer: Buffer.from("example"),
+  });
+  await expect(page.getByText("sample", { exact: true })).toBeVisible();
+  await expect(page.getByText(/original file not kept/)).toBeVisible();
 });
 
 test("reading behaviors: who it is about, ranked results with labels, follow-ups", async ({

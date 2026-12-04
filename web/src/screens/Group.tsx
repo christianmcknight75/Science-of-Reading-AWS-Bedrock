@@ -140,7 +140,7 @@ export default function Group({ id }: { id: number }) {
           {group.focus_skills.map((k) => (
             <li
               key={k}
-              className="rounded-full bg-surface px-3 py-1 text-sm font-semibold text-info"
+              className="inline-flex min-h-10 max-w-full items-center rounded-full bg-surface px-3 py-2 text-sm font-semibold leading-tight text-info"
             >
               {name(group.grade, k).split(" (")[0]}
             </li>
