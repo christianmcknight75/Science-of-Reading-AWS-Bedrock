@@ -169,8 +169,8 @@ def test_library_and_saved_answers_carry_the_original_publication_link(
         {"n": 1, "passage_id": f"{sid}_p001", "title": "t", "source_type": "study"}
         for sid in ("src_9200", "src_9201")
     ]
-    sid = add_answer(db, A, "Old answer", "1", sources=sources)
-    saved = session.as_(A).get(f"/api/saved-items/{sid}").json()
+    item_id = add_answer(db, A, "Old answer", "1", sources=sources)
+    saved = session.as_(A).get(f"/api/saved-items/{item_id}").json()
     assert [s["url"] for s in saved["payload"]["sources"]] == [
         "https://doi.org/10.0000/example",
         None,
