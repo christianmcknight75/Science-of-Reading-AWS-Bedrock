@@ -26,7 +26,7 @@ export function PageHero({
           </PageTitle>
           {children && <div className="mt-3 text-base">{children}</div>}
         </div>
-        {actions && <div className="flex flex-wrap items-center gap-3">{actions}</div>}
+        {actions && <div className="flex shrink-0 flex-wrap items-center gap-3">{actions}</div>}
       </div>
       {aside && (
         <div

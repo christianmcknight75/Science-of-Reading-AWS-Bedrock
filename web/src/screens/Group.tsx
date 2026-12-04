@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   getGroup,
   getGroupNext,
@@ -61,6 +61,7 @@ export default function Group({ id }: { id: number }) {
   const { byGrade, name } = useTopics();
   const [tab, setTab] = useState<(typeof TABS)[number][0]>("all");
   const [error, setError] = useState<string | null>(null);
+  const skillDebounce = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   if (g.loading)
     return (
@@ -92,21 +93,24 @@ export default function Group({ id }: { id: number }) {
       setError(apiMessage(e));
     }
   }
-  async function setSkill(key: string, st: SkillStatus) {
+  function setSkill(key: string, st: SkillStatus) {
     setError(null);
     const merged = new Map(status);
     merged.set(key, st);
-    try {
-      await putGroupSkills(
-        id,
-        [...merged].map(([skill_key, status]) => ({ skill_key, status })),
-      );
-      g.retry();
-      next.retry();
-      groupsChanged();
-    } catch (e) {
-      setError(apiMessage(e));
-    }
+    if (skillDebounce.current) clearTimeout(skillDebounce.current);
+    skillDebounce.current = setTimeout(async () => {
+      try {
+        await putGroupSkills(
+          id,
+          [...merged].map(([skill_key, s]) => ({ skill_key, status: s })),
+        );
+        g.retry();
+        next.retry();
+        groupsChanged();
+      } catch (e) {
+        setError(apiMessage(e));
+      }
+    }, 400);
   }
   const n = next.data;
   return (

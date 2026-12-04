@@ -82,3 +82,35 @@ def test_a_check_is_counted_as_checked(session: Session, db: Any) -> None:
     session.as_(A).post("/api/lesson-plans/check-mine", json={"text": GOOD})
     row = db.execute("SELECT kind, how FROM activity_events WHERE owner = %s", (A,)).fetchone()
     assert row == {"kind": "plan", "how": "checked"}
+
+
+def test_partner_reading_counts_as_independent_practice(session: Session) -> None:
+    plan = """Objective: Students will read 8 of 10 CVC words accurately.
+Standard: RF.1.3
+I do: I model reading hat and cat.
+We do: We sort words together as a group.
+Partners read a decodable book.
+Formative: Listen to each pair read two words aloud.
+Early finishers write one sentence using a word from the sort.
+"""
+    r = session.as_(A).post("/api/lesson-plans/check-mine", json={"text": plan})
+    assert r.status_code == 200, r.text
+    items = {i["id"]: i["status"] for i in r.json()["checklist"]["items"]}
+    assert items.get("release") == "pass", f"Expected release=pass, got {items}"
+
+
+def test_three_cueing_language_is_flagged(session: Session) -> None:
+    plan = """Objective: Students will read 8 of 10 words accurately.
+Standard: RF.1.3
+I do: Model sounding out the word.
+We do: We read together and use the picture clue when stuck.
+You do: Try the word and use the picture clue if you need help.
+Formative: Listen to each student read.
+Early finishers read the next page.
+"""
+    r = session.as_(A).post("/api/lesson-plans/check-mine", json={"text": plan})
+    assert r.status_code == 200, r.text
+    ids = [i["id"] for i in r.json()["checklist"]["items"]]
+    assert "three_cueing" in ids, f"Expected three_cueing item, got {ids}"
+    item = next(i for i in r.json()["checklist"]["items"] if i["id"] == "three_cueing")
+    assert item["status"] == "warning"

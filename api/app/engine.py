@@ -435,4 +435,5 @@ def _source_out(n: int, p: Passage, quote: str | None) -> SourceOut:
         quote=quote,
         quote_only=p.quote_only,
         attribution=p.attribution if p.quote_only else None,
+        url=p.source_url,
     )

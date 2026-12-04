@@ -310,7 +310,7 @@ export function AnswerBody({ a, q }: { a: AskResult; q: string }) {
                 </LinkButton>
                 <LinkButton
                   to="/activities"
-                  query={{ on: q.slice(0, 80) }}
+                  query={{ on: q.slice(0, 40).replace(/\s\S*$/, "") }}
                   icon="book"
                   className="!bg-white/15 !text-white hover:!bg-white/25"
                 >

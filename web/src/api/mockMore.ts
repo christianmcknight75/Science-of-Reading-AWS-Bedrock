@@ -781,6 +781,7 @@ export async function deleteTraining(id: number): Promise<void> {
 const LIB = [
   {
     source_id: "example_ies_k3",
+    url: "https://ies.ed.gov/ncee/wwc/PracticeGuide/21",
     title: "Foundational Skills to Support Reading for Understanding in K–3rd Grade",
     publisher: "IES What Works Clearinghouse",
     year: 2016,
@@ -790,6 +791,7 @@ const LIB = [
   },
   {
     source_id: "example_nrp",
+    url: "https://www.nichd.nih.gov/publications/pubs/nrp/smallbook",
     title: "Report of the National Reading Panel: Teaching Children to Read",
     publisher: "NICHD",
     year: 2000,
@@ -799,6 +801,7 @@ const LIB = [
   },
   {
     source_id: "example_rti",
+    url: "https://ies.ed.gov/ncee/wwc/practiceguide/3",
     title: "Assisting Students Struggling with Reading (RTI)",
     publisher: "IES What Works Clearinghouse",
     year: 2009,

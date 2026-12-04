@@ -60,6 +60,7 @@ def test_happy_path_follows_the_answer_format(monkeypatch: pytest.MonkeyPatch) -
     assert r.idea_for_class[0].minutes == 5  # kept apart from "research says"
     assert r.sources[0].passage_text == P1_TEXT and r.sources[0].quote == QUOTE
     assert r.sources[0].page == "20"
+    assert r.sources[0].url == "https://ies.ed.gov/ncee/wwc/PracticeGuide/21"
     assert r.disclaimer and r.content_last_updated == "2026-11-19"
 
 

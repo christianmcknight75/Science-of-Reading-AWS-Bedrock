@@ -43,19 +43,32 @@ def library_import(s3_uri: str) -> int:
     return 0
 
 
-def create_admin(email: str, name: str, district: str, cognito_sub: str | None = None) -> int:
-    """Adds (or re-activates) an administrator row. Set the password with `set-password`."""
+def create_user(
+    email: str, name: str, district: str, role: str = "admin", cognito_sub: str | None = None
+) -> int:
+    """Adds (or re-activates) an account. Set the password with `set-password`.
+
+    An existing account keeps its role, so running this for a teacher can never demote or
+    promote anyone; the admin form of the command still makes the person an admin."""
+    if role not in ("teacher", "admin"):
+        print("role must be teacher or admin", file=sys.stderr)
+        return 2
     with psycopg.connect(get_settings().database_url, row_factory=dict_row) as conn:
         row = conn.execute(
             """INSERT INTO users (name, email, district, role, status, cognito_sub)
-               VALUES (%s, %s, %s, 'admin', 'active', %s)
-               ON CONFLICT (email) DO UPDATE SET role = 'admin', status = 'active',
+               VALUES (%s, %s, %s, %s, 'active', %s)
+               ON CONFLICT (email) DO UPDATE SET status = 'active',
+                 role = CASE WHEN EXCLUDED.role = 'admin' THEN 'admin' ELSE users.role END,
                  cognito_sub = COALESCE(EXCLUDED.cognito_sub, users.cognito_sub)
-               RETURNING user_id::text AS user_id""",
-            (name.strip(), _norm_email(email), district.strip(), cognito_sub),
+               RETURNING user_id::text AS user_id, role""",
+            (name.strip(), _norm_email(email), district.strip(), role, cognito_sub),
         ).fetchone()
-    print(f"admin ready: user_id={row['user_id'] if row else '?'}")
+    print(f"{row['role'] if row else role} ready: user_id={row['user_id'] if row else '?'}")
     return 0
+
+
+def create_admin(email: str, name: str, district: str, cognito_sub: str | None = None) -> int:
+    return create_user(email, name, district, "admin", cognito_sub)
 
 
 def set_password(email: str, password_hash: str, must_change: bool) -> int:
@@ -88,6 +101,10 @@ def main(argv: list[str] | None = None) -> int:
     for flag in ("--email", "--name", "--district"):
         ca.add_argument(flag, required=True)
     ca.add_argument("--cognito-sub", default=None)
+    cu = sub.add_parser("create-user")
+    for flag in ("--email", "--name", "--district"):
+        cu.add_argument(flag, required=True)
+    cu.add_argument("--role", choices=("teacher", "admin"), default="teacher")
     sp = sub.add_parser("set-password")
     sp.add_argument("--email", required=True)
     sp.add_argument("--password-hash", required=True)
@@ -97,6 +114,8 @@ def main(argv: list[str] | None = None) -> int:
         return library_import(a.s3_uri)
     if a.cmd == "set-password":
         return set_password(a.email, a.password_hash, not a.keep_password)
+    if a.cmd == "create-user":
+        return create_user(a.email, a.name, a.district, a.role)
     return create_admin(a.email, a.name, a.district, a.cognito_sub)
 
 

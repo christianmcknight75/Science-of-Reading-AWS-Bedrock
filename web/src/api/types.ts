@@ -31,6 +31,7 @@ export interface SourceOut {
   quote: string | null; // exact span used; always inside passage_text
   quote_only?: boolean;
   attribution?: string | null; // full credit, set for quote-only sources
+  url?: string | null; // the original publication (DOI or official publisher page)
 }
 
 export interface StepOut {
@@ -99,6 +100,7 @@ export interface DecodableCheckRequest {
 }
 export interface Story extends Marked, Meta {
   title: string;
+  story_text?: string; // original text with punctuation preserved
   words: string[]; // in reading order
   checks: WordCheck[]; // same length and order as words: the server's marks
   all_decodable: boolean;
@@ -626,6 +628,7 @@ export interface LibrarySource {
   source_type: string;
   status: "current" | "foundational";
   passages: number;
+  url?: string | null;
 }
 export interface Library {
   total: number;

@@ -516,6 +516,7 @@ def put_skills(gid: int, body: SkillsUpdate, user: User, conn: Conn, red: Red) -
         raise HTTPException(422, str(exc)) from exc
     if any(not k for k in keys) or len(set(keys)) != len(keys):
         raise HTTPException(422, "Each skill needs a different, non-empty name.")
+    conn.execute("SELECT id FROM groups WHERE id = %s FOR UPDATE", (gid,))
     conn.execute("DELETE FROM group_skills WHERE group_id = %s", (gid,))
     for k, s in zip(keys, body.skills, strict=True):
         conn.execute(
@@ -601,6 +602,25 @@ def _sources_match_library(conn: psycopg.Connection[dict[str, Any]], sources: li
     return all(real.get(s.passage_id) == s.passage_text for s in sources)
 
 
+def fill_source_urls(conn: psycopg.Connection[dict[str, Any]], sources: Any) -> None:
+    """Answers and plans saved before sources carried a link get it filled in from the library."""
+    if not isinstance(sources, list):
+        return
+    missing = [
+        s for s in sources if isinstance(s, dict) and not s.get("url") and s.get("passage_id")
+    ]
+    if not missing:
+        return
+    rows = conn.execute(
+        "SELECT p.passage_id, s.url FROM passages p JOIN sources s USING (source_id) "
+        "WHERE p.passage_id = ANY(%s)",
+        ([s["passage_id"] for s in missing],),
+    ).fetchall()
+    urls = {r["passage_id"]: r["url"] for r in rows}
+    for s in missing:
+        s["url"] = urls.get(s["passage_id"])
+
+
 @router.post("/saved-items", response_model=SavedOut, status_code=201)
 def create_saved(body: SavedIn, user: User, conn: Conn, red: Red) -> SavedOut:
     try:
@@ -628,10 +648,13 @@ def get_saved(sid: int, user: User, conn: Conn) -> SavedOut:
     ).fetchone()
     if row is None:
         raise HTTPException(404, "I could not find that item.")
+    payload = row["payload"]
+    if isinstance(payload, dict):
+        fill_source_urls(conn, payload.get("sources"))
     return SavedOut(
         id=row["id"],
         kind=row["kind"],
         title=row["title"],
-        payload=row["payload"],
+        payload=payload,
         created_at=_iso(row["created_at"]),
     )

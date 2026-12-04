@@ -35,7 +35,7 @@ WITH base AS (
   SELECT rp.passage_id, rp.source_id, rp.source_title, rp.source_type, rp.evidence_role,
          rp.evidence_rating, rp.year, rp.section, rp.page_label, rp.page_end_label, rp.text,
          rp.tsv, rp.embedding, rp.quote_only, rp.source_attribution,
-         s.randomized, s.sample_size, s.has_comparison_group
+         s.randomized, s.sample_size, s.has_comparison_group, s.url AS source_url
   FROM retrievable_passages rp JOIN sources s USING (source_id)
   WHERE (%(grade)s::text IS NULL OR rp.grade IS NULL OR rp.grade = %(grade)s::text)
     AND (%(topic)s::text IS NULL OR %(topic)s::text = ANY(s.topics))
@@ -47,7 +47,8 @@ WITH base AS (
 _COLS = (
     "passage_id, source_id, source_title, source_type, evidence_role, evidence_rating, year, "
     "section, page_label, page_end_label, text, quote_only, source_attribution, randomized, "
-    "sample_size, has_comparison_group, 1 - (embedding <=> %(vec)s::vector) AS similarity"
+    "sample_size, has_comparison_group, source_url, "
+    "1 - (embedding <=> %(vec)s::vector) AS similarity"
 )
 # The pieces below are constants (no user input); values are passed as bound parameters.
 _VECTOR_SQL = (
@@ -89,6 +90,7 @@ def _passage(row: dict[str, Any]) -> Passage:
         has_comparison_group=row["has_comparison_group"],
         quote_only=bool(row.get("quote_only")),
         attribution=row.get("source_attribution"),
+        source_url=row.get("source_url"),
     )
 
 
@@ -163,7 +165,8 @@ def fetch(
         """SELECT rp.passage_id, rp.source_id, rp.source_title, rp.source_type, rp.evidence_role,
                   rp.evidence_rating, rp.year, rp.section, rp.page_label, rp.page_end_label,
                   rp.text, rp.quote_only, rp.source_attribution,
-                  s.randomized, s.sample_size, s.has_comparison_group, 1.0 AS similarity
+                  s.randomized, s.sample_size, s.has_comparison_group, s.url AS source_url,
+                  1.0 AS similarity
            FROM retrievable_passages rp JOIN sources s USING (source_id)
            WHERE rp.passage_id = ANY(%s) AND (%s OR NOT rp.quote_only)""",
         (passage_ids, include_quote_only),

@@ -53,10 +53,11 @@ def test_weekly_counts_topics_standards_and_gaps(session: Session, db: Any) -> N
     assert sum(w["count"] for w in q["weeks"]) == 5
     assert [w["label"] for w in q["weeks"]][:3] == ["Nov 1", "Nov 2–8", "Nov 9–15"]
     assert q["summary"].startswith("5 questions asked this month. By week:")
-    assert d["plans"]["total"] == 2 and "1 of the 2 were checked" in d["plans"]["note"]
+    assert d["plans"]["total"] == 1  # only saved/drafted plans; check-mine is noted separately
+    assert "1 time" in d["plans"]["note"]  # check-mine count is shown as a note
     assert d["activities"]["total"] == 1
     assert d["top_topics"] == [{"label": "Vowel teams", "count": 5}]
-    assert d["standards"] == [{"code": "RF.2.3b", "plans": 2}]
+    assert d["standards"] == [{"code": "RF.2.3b", "plans": 1}]  # only drafted plan's standard
     assert d["nothing_yet"] == ["Vocabulary", "Comprehension"]
     assert set(d["nothing_yet"]) <= set(AREAS)
 

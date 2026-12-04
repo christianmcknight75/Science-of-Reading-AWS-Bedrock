@@ -49,6 +49,7 @@ type Key = "wwcR2" | "wwcR3" | "wwcR4" | "nrp" | "rti" | "uk" | "hiebert";
 const BANK: Record<Key, Omit<SourceOut, "n">> = {
   hiebert: {
     passage_id: "example_src_0096_a",
+    url: "https://doi.org/10.1002/trtr.2303",
     title: "Enhancing Opportunities for Decoding and Knowledge Building through Beginning Texts",
     year: 2024,
     source_type: "practice_article",
@@ -64,6 +65,7 @@ const BANK: Record<Key, Omit<SourceOut, "n">> = {
   },
   wwcR2: {
     passage_id: "example_src_0011_a",
+    url: "https://ies.ed.gov/ncee/wwc/PracticeGuide/21",
     title:
       "Foundational Skills to Support Reading for Understanding in Kindergarten Through 3rd Grade",
     year: 2016,
@@ -101,6 +103,7 @@ const BANK: Record<Key, Omit<SourceOut, "n">> = {
   },
   nrp: {
     passage_id: "example_nrp_a",
+    url: "https://www.nichd.nih.gov/publications/pubs/nrp/smallbook",
     title: "Report of the National Reading Panel: Teaching Children to Read",
     year: 2000,
     source_type: "foundational",
@@ -112,6 +115,7 @@ const BANK: Record<Key, Omit<SourceOut, "n">> = {
   },
   rti: {
     passage_id: "example_rti_a",
+    url: "https://ies.ed.gov/ncee/wwc/practiceguide/3",
     title:
       "Assisting Students Struggling with Reading: Response to Intervention and Multi-Tier Intervention in the Primary Grades",
     year: 2009,

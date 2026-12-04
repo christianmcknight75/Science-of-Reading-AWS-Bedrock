@@ -16,6 +16,7 @@ import { EvidenceLabel } from "../components/EvidenceLabel";
 import { Field, TextInput, inputClass } from "../components/Field";
 import { Icon } from "../components/Icon";
 import { LibraryUpdated } from "../components/LibraryUpdated";
+import { SourceTitle } from "../components/Sources";
 import { Badge, Button, Card, ErrorMessage } from "../components/ui";
 import { useAsync } from "../lib/useAsync";
 import { apiMessage } from "../lib/apiMessage";
@@ -333,9 +334,7 @@ function Passages({ source }: { source: LibrarySource }) {
       <ol className="flex flex-col gap-3">
         {shown.map((p) => (
           <li key={p.passage_id} className="rounded-row bg-bg p-3 text-sm">
-            <p className="font-semibold text-muted">
-              {[p.section, p.page ? `page ${p.page}` : null].filter(Boolean).join(", ")}
-            </p>
+            <p className="font-semibold text-muted">{p.section}</p>
             <p className="mt-1">{p.text}</p>
           </li>
         ))}
@@ -383,7 +382,9 @@ function Library() {
                 <Card as="article">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <h3 className="font-heading text-lg font-bold">{s.title}</h3>
+                      <h3 className="font-heading text-lg font-bold">
+                        <SourceTitle title={s.title} url={s.url} />
+                      </h3>
                       <p className="text-sm text-muted">
                         {[
                           s.publisher,
