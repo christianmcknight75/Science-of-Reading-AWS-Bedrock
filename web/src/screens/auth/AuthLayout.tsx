@@ -70,7 +70,7 @@ export function AuthLayout({
             <Logo size={38} />
             <span className="flex flex-col leading-tight">
               <span className="font-heading text-lg font-extrabold tracking-[-0.02em]">
-                Reading Helper
+                Owl-Ed
               </span>
               <span className="text-xs text-muted">Grades K–3</span>
             </span>
@@ -87,7 +87,7 @@ export function AuthLayout({
         </div>
       </div>
       <aside
-        aria-label="About Reading Helper"
+        aria-label="About Owl-Ed"
         className="relative flex flex-col justify-center gap-6 overflow-hidden bg-sky px-8 py-12 sm:px-14"
       >
         <p className="max-w-md font-heading text-[clamp(1.6rem,2.6vw,2.2rem)] font-bold leading-tight text-ink">

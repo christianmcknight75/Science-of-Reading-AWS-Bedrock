@@ -114,7 +114,7 @@ export default function SignIn() {
           Don&apos;t have an account?
         </h2>
         <p className="mt-1">
-          Reading Helper is available by invitation. Ask your district to request access.
+          Owl-Ed is available by invitation. Ask your district to request access.
         </p>
         <Link
           to="/request-access"

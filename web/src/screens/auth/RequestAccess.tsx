@@ -73,7 +73,7 @@ export default function RequestAccess() {
         <Link to="/signin" className="flex min-h-target items-center gap-2.5 text-ink">
           <Logo size={38} />
           <span className="font-heading text-lg font-extrabold tracking-[-0.02em]">
-            Reading Helper
+            Owl-Ed
           </span>
         </Link>
         <p className="text-sm">
@@ -94,7 +94,7 @@ export default function RequestAccess() {
         Request access
       </PageTitle>
       <p className="text-lg text-muted">
-        Reading Helper is available by invitation. Ask your district to request access. Tell us
+        Owl-Ed is available by invitation. Ask your district to request access. Tell us
         where you teach and an administrator at your district will review it. You’ll get an email
         with a link to set your password.
       </p>
@@ -195,7 +195,7 @@ export default function RequestAccess() {
               className="mt-1 h-5 w-5 accent-[var(--color-primary)]"
             />
             <span>
-              I understand Reading Helper gives advisory drafts for my review, and does not replace
+              I understand Owl-Ed gives advisory drafts for my review, and does not replace
               district guidance or my literacy coach.
             </span>
           </label>
