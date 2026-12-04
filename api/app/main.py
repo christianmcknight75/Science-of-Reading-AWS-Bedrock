@@ -20,6 +20,7 @@ from .auth import validate_startup
 from .behaviors import router as behaviors_router
 from .check_mine import router as check_mine_router
 from .config import get_settings
+from .embedding import get_query_embedder
 from .features_api import router as features_router
 from .grades import router as grades_router
 from .groups import router as groups_router
@@ -28,6 +29,7 @@ from .library import router as library_router
 from .me import router as me_router
 from .plans import router as plans_router
 from .qa import router as qa_router
+from .redact import get_redactor
 from .school_templates import router as templates_router
 from .speech import router as speech_router
 
@@ -36,6 +38,9 @@ from .speech import router as speech_router
 async def _lifespan(_app: FastAPI) -> AsyncIterator[None]:
     # On AWS this refuses to start without the sign-in key from Secrets Manager (no dev fallback).
     validate_startup(get_settings())
+    # Pre-load the embedding model and PII redactor so the first request is fast.
+    get_query_embedder()
+    get_redactor()
     yield
 
 

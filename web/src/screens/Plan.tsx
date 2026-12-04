@@ -137,7 +137,7 @@ function StepCard({
               </div>
             )}
             <div className="mt-3 flex flex-wrap items-center gap-2">
-              <Badge tone="plain">Our suggestion</Badge>
+              <Badge tone="plain">Idea for your class</Badge>
               {!locked && (
                 <button
                   type="button"
@@ -506,7 +506,7 @@ export default function Plan({ id }: { id: number }) {
             )}
           </div>
           <p className="px-1 text-sm text-muted">
-            Steps marked “Our suggestion” are ideas, not research findings.
+            Steps marked “Idea for your class” are ideas, not research findings.
           </p>
         </div>
 

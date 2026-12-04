@@ -222,7 +222,15 @@ export default function MakeStory() {
                     )}
                   </div>
                 </div>
-                <div className="mt-5">
+                {data.story_text && (
+                  <p className="mt-5 font-body text-2xl leading-[1.75] max-w-[34ch]">
+                    {data.story_text}
+                  </p>
+                )}
+                <div className="mt-4">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-muted">
+                    Word-by-word check
+                  </p>
                   <StoryText
                     words={data.words}
                     known={known}

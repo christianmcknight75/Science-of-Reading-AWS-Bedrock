@@ -1,5 +1,5 @@
 import { useRef, useState, type FormEvent } from "react";
-import { ApiError, IS_MOCK, acceptInvite } from "../../api";
+import { ApiError, acceptInvite } from "../../api";
 import { Link, navigate, PageTitle } from "../../app/router";
 import { useAuth } from "../../app/auth";
 import { ErrorSummary, TextInput } from "../../components/Field";
@@ -38,78 +38,22 @@ export function RequestReceived() {
 }
 
 export function ForgotPassword() {
-  const [email, setEmail] = useState("");
-  const [errors, setErrors] = useState<{ id: string; message: string }[]>([]);
-  const summary = useRef<HTMLDivElement>(null);
-  function submit(e: FormEvent) {
-    e.preventDefault();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-      setErrors([{ id: "email", message: "Enter your school email address" }]);
-      queueMicrotask(() => summary.current?.focus());
-      return;
-    }
-    navigate("/forgot-sent");
-  }
   return (
     <AuthLayout
       mascot="pointing"
       eyebrow="Password help"
       title={<PageTitle title="Forgot password">Forgot your password?</PageTitle>}
-      intro={<p>Enter your school email address and we&apos;ll tell you how to get back in.</p>}
+      intro={<p>Passwords are managed by your school administrator.</p>}
     >
-      <Card aria-labelledby="forgot-form" className="rh-rise">
-        <h2 id="forgot-form" className="sr-only">
-          Password help form
+      <Card aria-labelledby="forgot-info" className="rh-rise">
+        <h2 id="forgot-info" className="font-heading text-lg font-semibold">
+          Ask your administrator
         </h2>
-        <form onSubmit={submit} noValidate className="flex flex-col gap-4">
-          <ErrorSummary errors={errors} innerRef={summary} />
-          <TextInput
-            id="email"
-            label="School email address"
-            type="email"
-            autoComplete="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            error={errors[0]?.message}
-          />
-          <div className="flex flex-wrap items-center gap-3">
-            <Button type="submit" variant="primary">
-              Continue
-            </Button>
-            <Link to="/signin" className={linkCls}>
-              Back to sign in
-            </Link>
-          </div>
-        </form>
-      </Card>
-    </AuthLayout>
-  );
-}
-
-export function ForgotSent() {
-  return (
-    <AuthLayout
-      eyebrow="Check your email"
-      title={<PageTitle title="Check your email">Check your email</PageTitle>}
-      intro={
-        <p>
-          If there is an account for that address, we&apos;ve sent instructions for choosing a new
-          password. We say this either way, so nobody can use this page to find out who has an
-          account.
+        <p className="mt-2">
+          To reset your password, ask your school administrator. They can create a new invite code
+          for you to set a new password.
         </p>
-      }
-    >
-      <Card aria-labelledby="forgot-next" className="rh-rise">
-        <h2 id="forgot-next" className="font-heading text-lg font-semibold">
-          Nothing arrived?
-        </h2>
-        <p className="mt-1">
-          Check your spam folder, or ask your administrator for a new invite code.{" "}
-          {IS_MOCK
-            ? "(Example mode: no email is sent.)"
-            : "(Password reset by email is not switched on yet: your administrator can help.)"}
-        </p>
-        <Link to="/signin" className={`${linkCls} mt-2`}>
+        <Link to="/signin" className={`${linkCls} mt-3`}>
           Back to sign in
         </Link>
       </Card>

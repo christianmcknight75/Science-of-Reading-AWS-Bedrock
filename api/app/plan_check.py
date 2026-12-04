@@ -36,6 +36,21 @@ _EARLY = re.compile(
     r"when (they are |students are )?done|challenge|extra|enrich",
     re.I,
 )
+# Three-cueing / multi-cueing cues to flag: guessing from pictures or first letters is contrary
+# to structured literacy (National Reading Panel 2000; Shanahan, 2017).
+_THREE_CUE = re.compile(
+    r"\b(look at the picture|use the picture|picture clue|use context|use the first letter|"
+    r"first letter cue|skip (and|then) come back|guess from|three.cu[ei]|multi.cu[ei]|"
+    r"meaning cue|syntax cue|semantic cue|does it make sense.*look|look.*does it make sense|"
+    r"msc|msv)\b",
+    re.I,
+)
+THREE_CUE_FIX = (
+    "This plan mentions cueing from pictures or context. Research on structured literacy "
+    "(e.g., the National Reading Panel) shows that teaching students to decode by sounding out "
+    "words is more effective than cueing from pictures, first letters or meaning. Consider "
+    "replacing picture or context cues with explicit phonics prompts."
+)
 STAGES = (
     ("model", "modeling"),
     ("guided", "guided practice"),
@@ -183,4 +198,16 @@ def check_plan(tpl: lt.Template, content: dict[str, Any], standard_code: str | N
             else "Add a line for students who finish early, like reading the story to a partner.",
         )
     )
+
+    all_text = " ".join(texts.values())
+    if _THREE_CUE.search(all_text):
+        items.append(
+            CheckItem(
+                id="three_cueing",
+                label="Three-cueing / multi-cueing strategy",
+                status="warning",
+                fix=THREE_CUE_FIX,
+            )
+        )
+
     return CheckResult(items=items)

@@ -76,6 +76,23 @@ def test_presidio_leaves_a_plain_teaching_question_alone() -> None:
     assert PresidioRedactor().redact(q) == q
 
 
+def test_presidio_does_not_flag_class_name_as_pii() -> None:
+    r = PresidioRedactor()
+    assert r.redact("Grade 1 Homeroom") == "Grade 1 Homeroom"
+
+
+def test_presidio_does_not_flag_lesson_plan_vocab_as_pii() -> None:
+    r = PresidioRedactor()
+    text = (
+        "Objective: Students will read short-a CVC words with 80% accuracy. "
+        "Standard: RF.1.3 — Phonics and Word Recognition. "
+        "WARM-UP: Review the decodable text from Monday."
+    )
+    out = r.redact(text)
+    for word in ("Objective", "Students", "CVC", "Standard", "Phonics", "WARM-UP", "decodable"):
+        assert word in out, f"'{word}' was incorrectly removed"
+
+
 @pytest.mark.parametrize(
     "question",
     [

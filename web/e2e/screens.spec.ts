@@ -334,7 +334,7 @@ test("Plan a lesson from a group: built from, research vs suggestion, check, edi
   await expect(page.getByRole("heading", { level: 1 })).toContainText("vowel teams ai and ay");
   await expect(page.getByText(/Built from Grade 2 Homeroom/)).toBeVisible();
   await expect(page.getByText("Research says").first()).toBeVisible();
-  await expect(page.getByText("Our suggestion").first()).toBeVisible();
+  await expect(page.getByText("Idea for your class").first()).toBeVisible();
   await expect(page.getByRole("heading", { name: "Lesson design check" })).toBeVisible();
   // edit one step, a name is refused
   await page.getByRole("button", { name: "Edit this step" }).nth(2).click();

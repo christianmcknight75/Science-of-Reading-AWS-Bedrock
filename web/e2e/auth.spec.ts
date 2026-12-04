@@ -15,7 +15,6 @@ const PUBLIC: { name: string; hash: string; h1: string }[] = [
   { name: "Request access", hash: "#/request-access", h1: "Request access" },
   { name: "Request received", hash: "#/request-received", h1: "We've got your request" },
   { name: "Forgot password", hash: "#/forgot-password", h1: "Forgot your password?" },
-  { name: "Check your email", hash: "#/forgot-sent", h1: "Check your email" },
   { name: "Set your password", hash: "#/accept-invite", h1: "Set your password" },
 ];
 for (const s of PUBLIC) {
@@ -116,14 +115,13 @@ test("request access: validates, then confirms; no public sign-up", async ({ pag
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("We've got your request");
 });
 
-test("forgot password gives the same answer for any address", async ({ page }) => {
+test("forgot password tells teachers to ask their administrator and promises no email", async ({
+  page,
+}) => {
   await anon(page);
   await page.goto("/#/forgot-password");
-  await page.getByRole("button", { name: "Continue" }).click();
-  await expect(page.getByRole("alert")).toContainText("Enter your school email address");
-  await page.getByLabel("School email address").fill("anyone@example.org");
-  await page.getByRole("button", { name: "Continue" }).click();
-  await expect(page.getByText(/nobody can use this page to find out/)).toBeVisible();
+  await expect(page.getByText(/ask your (school )?administrator/i).first()).toBeVisible();
+  await expect(page.getByText(/we.ll email|check your email/i)).toHaveCount(0);
 });
 
 test("admin: access requests tab approves with a one-time code and requires a reason to deny", async ({

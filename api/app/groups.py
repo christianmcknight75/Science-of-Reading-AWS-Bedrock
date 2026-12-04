@@ -516,6 +516,7 @@ def put_skills(gid: int, body: SkillsUpdate, user: User, conn: Conn, red: Red) -
         raise HTTPException(422, str(exc)) from exc
     if any(not k for k in keys) or len(set(keys)) != len(keys):
         raise HTTPException(422, "Each skill needs a different, non-empty name.")
+    conn.execute("SELECT id FROM groups WHERE id = %s FOR UPDATE", (gid,))
     conn.execute("DELETE FROM group_skills WHERE group_id = %s", (gid,))
     for k, s in zip(keys, body.skills, strict=True):
         conn.execute(
