@@ -1,7 +1,7 @@
 # Licence checks, 2026-11-29 (the five sources added on that date)
 
 Dated proof for the Source License Checklist ("archive proof"). Raw page copies are kept locally in
-`data/local/license_snapshots/` (not committed: publisher page copies). Checked by Claude from a
+`data/local/license_snapshots/` (not committed: publisher page copies). Checked with a
 script, not by a reviewer; Aidan's approval in the admin queue is still required for every source.
 
 | Source | Page opened | Result |

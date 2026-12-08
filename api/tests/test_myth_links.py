@@ -52,7 +52,7 @@ def test_every_proposed_quote_is_verbatim_in_a_retrievable_passage(db: Any) -> N
     rows = db.execute("SELECT * FROM myth_link_proposals").fetchall()
     assert len(rows) == len(json.loads(myth_links.SEED.read_text())["proposals"])
     assert {r["status"] for r in rows} == {"proposed"} and {r["proposed_by"] for r in rows} == {
-        "claude-draft"
+        "draft"
     }
 
 

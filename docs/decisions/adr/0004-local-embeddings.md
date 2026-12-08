@@ -14,4 +14,4 @@ The Hub's IAM permissions boundary (`StorefrontModelBoundary`) allows only two C
 - BGE-small reads about 512 tokens. Passages above that (the upper end of the 300-500 word target) are truncated for embedding only; the full text is stored, shown and searched by the full-text index. Hybrid search covers the gap.
 - Changing the model again means a migration and re-embedding (`sor-ingest embed`, about 2 minutes on a laptop CPU).
 - The API container must contain the model (or download it at start). See open question 16.
-- Supersedes the embedding line in ADR 0002 and in CLAUDE.md's stack table (which still says Titan; update it).
+- Supersedes the embedding line in ADR 0002 and in the stack table of the project rules (`docs/PROJECT_RULES.md`).

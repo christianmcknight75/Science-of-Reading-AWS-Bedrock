@@ -66,7 +66,7 @@ Plain verbs, sentence case, teacher's point of view. Buttons say what happens ("
 Real `<button>`/`<a>`/`<label>`; visible amber focus ring; targets ≥ 44px; axe-core clean; read-aloud and text-size controls kept; no information by colour alone.
 
 ## What we learned building it (2026-11-28)
-- **Targets are 48px, not 44px**, because CLAUDE.md says so. The mockup's 34px chips are 48px tall in the app. Inline links in running text also need `inline-flex min-h-target`.
+- **Targets are 48px, not 44px**, because the project rules say so. The mockup's 34px chips are 48px tall in the app. Inline links in running text also need `inline-flex min-h-target`.
 - **Focus ring:** amber outline plus a 2px ink edge, so it shows on white, sky and navy.
 - **Buttons:** primary is ink with white text; butter is the one CTA on navy; a pressed chip is a tint with an ink-blue 2px edge and a check mark, never white-on-blue.
 - **Cards** use the inset hairline from the tokens (`rh-card`); the one sky banner is `PageHero`. Never nest a card in a card.

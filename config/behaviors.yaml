@@ -6,7 +6,7 @@
 #   type: engagement — an attention or participation observation; the app asks what the teacher
 #                       noticed and suggests engagement strategies.
 # The idea text is OUR suggestion (never research); research comes from retrieval and the verifier.
-# Draft by Claude; needs SME pass and Kritika's error list (docs/OPEN_QUESTIONS.md 22 and 38).
+# Draft, not SME-reviewed; needs SME pass and Kritika's error list (docs/OPEN_QUESTIONS.md 22 and 38).
 behaviors:
   - id: picture_guess
     type: error

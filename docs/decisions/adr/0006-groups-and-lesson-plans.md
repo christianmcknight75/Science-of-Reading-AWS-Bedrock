@@ -4,7 +4,7 @@ Status: accepted (2026-11-28, Viktoriia's brief). Details and numbers: `docs/dec
 
 ## Context
 Teachers asked to keep work by group and to turn research into a lesson plan they can edit, check and hand in as a Word file.
-Rules that shaped it: no student data (CLAUDE.md 2), no source no claim (1), advisory only (3), no model for anything rule-based.
+Rules that shaped it: no student data (project rule 2), no source no claim (1), advisory only (3), no model for anything rule-based.
 
 ## Decision
 - **Groups describe sets of kids.** A group has a name, grade, colour, focus skills, skill statuses and items with an outcome.

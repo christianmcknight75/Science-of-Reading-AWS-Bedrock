@@ -29,7 +29,7 @@ class Result:
     quotes: list[tuple[str, str]] = field(default_factory=list)  # (quote, passage text) shown
     pii_leaked: bool = False
     myth_expected: list[str] = field(default_factory=list)  # any of these counts
-    source: str = "claude-draft"
+    source: str = "draft"
     myth_detected: list[str] = field(default_factory=list)
     input_tokens: int = 0
     output_tokens: int = 0
@@ -87,7 +87,7 @@ def summarize(results: list[Result], quote_in: Any) -> dict[str, Any]:
 
 
 def gates(s: dict[str, Any]) -> dict[str, bool]:
-    """CLAUDE.md quality gates. A rate of None (nothing to measure) does not pass silently."""
+    """Quality gates from docs/PROJECT_RULES.md. A rate of None (nothing to measure) does not pass silently."""
     return {
         "fabricated citations shown = 0": s["fabricated_citations_shown"] == 0,
         "quote match = 100%": s["quote_match_rate"] == 1.0,

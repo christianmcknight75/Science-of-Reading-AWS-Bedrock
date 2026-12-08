@@ -2,6 +2,7 @@
 
 | Folder / file | What it contains |
 |---|---|
+| [PROJECT_RULES.md](PROJECT_RULES.md) | Project rules, stack, data model, answer format, quality gates |
 | [NEXT_TASK.md](NEXT_TASK.md) | Running launch log; resume here |
 | [OPEN_QUESTIONS.md](OPEN_QUESTIONS.md) | Open technical, content, and policy questions |
 | [architecture/](architecture/) | API contract, Bedrock model notes |

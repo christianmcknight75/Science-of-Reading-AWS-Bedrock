@@ -1,7 +1,7 @@
 # Licence checks, 2026-11-30 (two IES practice guides)
 
 Dated proof for the Source License Checklist ("archive proof"). Raw copies of the pages and PDFs are kept
-locally in `data/local/license_snapshots/` (not committed). Checked by Claude from a script, not by a
+locally in `data/local/license_snapshots/` (not committed). Checked with a script, not by a
 reviewer; approval in the admin queue is still required for both.
 
 | Source | Pages opened (HTTP 200, 2026-11-30) | What it says |
@@ -9,7 +9,7 @@ reviewer; approval in the admin queue is still required for both.
 | `ies_writing_2012`: *Teaching Elementary School Students to Be Effective Writers* (NCEE 2012-4058) | Page https://ies.ed.gov/ncee/wwc/PracticeGuide/17 (title matches; "Released: June 2012 (Revised October 2018)"). Full guide PDF https://ies.ed.gov/ncee/WWC/Docs/PracticeGuide/WWC_Elem_Writing_PG_Dec182018.pdf (118 pages; saved as `ies_writing_2012_guide.pdf`). | The page has no licence line. **PDF p.4: "This report is in the public domain. Although permission to reprint this publication is not necessary, the citation should be: Graham, S., Bollinger, A., Booth Olson, C., D'Aoust, C., MacArthur, C., McCutchen, D., & Olinghouse, N. (2012). Teaching elementary school students to be effective writers: A practice guide (NCEE 2012-4058)."** |
 | `ies_english_learners_2007`: *Effective Literacy and English Language Instruction for English Learners in the Elementary Grades* (NCEE 2007-4011) | Page https://ies.ed.gov/ncee/wwc/PracticeGuide/6 (title matches; "Released: December 2007"). Full guide PDF https://ies.ed.gov/ncee/WWC/Docs/PracticeGuide/20074011.pdf (55 pages; saved as `ies_english_learners_2007_guide.pdf`). | The page has no licence line. **PDF p.4: "This report is in the public domain. While permission to reprint this publication is not necessary, the citation should be: Gersten, R., Baker, S.K., Shanahan, T., Linan-Thompson, S., Collins, P., & Scarcella, R. (2007). ... A Practice Guide (NCEE 2007-4011)."** |
 
-**Recency (CLAUDE.md rule 5).** Both guides are older than ten years, so both are on the foundational
+**Recency (project rule 5).** Both guides are older than ten years, so both are on the foundational
 allow-list (`foundational_allow_list: true`), like the 2009 and 2010 IES guides already in the library.
 The WWC page for the 2007 guide says it "has been updated": in April 2014 the WWC published *Teaching
 Academic Content and Literacy to English Learners* (`ies_english_learners_2014`, already approved). The

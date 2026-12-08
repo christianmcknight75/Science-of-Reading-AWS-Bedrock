@@ -2,7 +2,7 @@
 # Shown to teachers as "typical topics" — a planning aid, not the Mississippi standards.
 # Will be checked against the Mississippi CCR standards file when OPEN_QUESTIONS.md #3 is resolved.
 # `graphemes` (optional) are the sounds a taught topic adds; names must match api/seed/grapheme_scope.json.
-# Draft by Claude; needs SME pass against Mississippi program scope (#27).
+# Draft, not SME-reviewed; needs SME pass against Mississippi program scope (#27).
 label: "Typical topics"
 grades:
   K:

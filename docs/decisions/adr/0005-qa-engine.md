@@ -11,7 +11,7 @@ Pipeline in `api/app/`: `redact` (Presidio + regex) -> `router` (rules, no model
 - **Safety rails**: kill switch `QA_ENABLED` defaults to **false**; per-user rate limit (default 6/min, in memory per instance); `max_tokens` caps; passages are delimited, escaped and declared untrusted; Guardrails attaches when `GUARDRAIL_ID` is set (not created yet; Phase 5).
 - **Logging**: `query_log` gets only the redacted question, retrieved ids, answer text, label, latency and a JSON of verifier results and token counts.
 - **No streaming yet**: the verifier must finish before anything is shown, so the endpoint returns the whole answer. Streaming can later carry progress states, not unverified text.
-- **Evals** (`evals/`): `--mode retrieval` is free and is what `make eval` runs; `--mode fake` tests the plumbing; `--mode live` also runs a plain-Claude baseline and needs both `--live` and `SOR_ALLOW_LIVE_MODEL_CALLS=1`.
+- **Evals** (`evals/`): `--mode retrieval` is free and is what `make eval` runs; `--mode fake` tests the plumbing; `--mode live` also runs a plain model baseline (no retrieval) and needs both `--live` and `SOR_ALLOW_LIVE_MODEL_CALLS=1`.
 
 ## Consequences
 - Nothing has been run against a real model: both allowed models are blocked by the org SCP (open question 15). Prompt quality, label expectations and the similarity threshold are unproven until a live run.

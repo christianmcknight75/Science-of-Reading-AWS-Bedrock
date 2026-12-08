@@ -28,7 +28,7 @@ data/local/
 cdk.out/
 infra/.venv/
 
-# Still private: Claude's local settings, AWS setup notes and the team's reference documents
+# Local tool settings, AWS setup notes and the team's reference documents
 .claude/
 docs/AWS_SETUP_SAFELY.md
 docs/guides/AWS_SETUP_SAFELY.md
