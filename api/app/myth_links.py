@@ -23,7 +23,7 @@ from .config import get_settings
 from .verifier import quote_in
 
 SEED = Path(__file__).resolve().parents[1] / "seed" / "myth_link_proposals.json"
-PROPOSER = "claude-draft"
+PROPOSER = "draft"
 
 
 def load_proposals(conn: psycopg.Connection[dict[str, Any]], path: Path = SEED) -> list[str]:

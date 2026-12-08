@@ -1,4 +1,4 @@
-"""PII redaction before anything is logged or sent to a model (CLAUDE.md rule 2).
+"""PII redaction before anything is logged or sent to a model (project rule 2).
 
 Presidio (spaCy small model) finds names, schools, places, emails, phones and IDs; a few regexes
 add school-name patterns and long digit runs. Recall matters more than precision here: an

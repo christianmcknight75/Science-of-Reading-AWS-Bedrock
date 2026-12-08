@@ -14,4 +14,4 @@ Status: accepted (2026-11-19)
 - Embeddings: **superseded by ADR 0004** (local BGE, 384 dims). Originally Titan V2 at 1024 dims. A deterministic stub is used in tests.
 
 ## Why
-CLAUDE.md rule 4: only licensed sources. A government proof of concept needs the gate to be hard to bypass and easy to explain.
+Project rule 4: only licensed sources. A government proof of concept needs the gate to be hard to bypass and easy to explain.

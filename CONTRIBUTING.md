@@ -40,4 +40,4 @@ No keys, passwords, or `.env` files in git. The repo is public. Use AWS Secrets 
 
 ## Sources
 
-A research source enters the corpus only after the license checklist in `docs/reference/` is approved. No web scraping. See `docs/decisions/DECISIONS.md` and `CLAUDE.md` for the full rules.
+A research source enters the corpus only after the license checklist in `docs/reference/` is approved. No web scraping. See `docs/decisions/DECISIONS.md` and `docs/PROJECT_RULES.md` for the full rules.

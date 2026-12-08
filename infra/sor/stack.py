@@ -131,7 +131,7 @@ class SorStack(cdk.Stack):
             allocated_storage=20,
             storage_encrypted=True,
             storage_encryption_key=db_key,
-            multi_az=False,  # single-AZ for PoC cost savings (noted in CLAUDE.md)
+            multi_az=False,  # single-AZ for PoC cost savings (see docs/PROJECT_RULES.md)
             backup_retention=cdk.Duration.days(7),
             deletion_protection=True,
             removal_policy=cdk.RemovalPolicy.RETAIN,

@@ -52,7 +52,7 @@
   --dur-base: 200ms;
   --dur-slow: 320ms;
   --dur-page: 520ms;
-  /* targets (CLAUDE.md: at least 48px, 64px on the class board) */
+  /* targets (project rules: at least 48px, 64px on the class board) */
   --target-min: 48px;
   --target-classroom: 64px;
 }

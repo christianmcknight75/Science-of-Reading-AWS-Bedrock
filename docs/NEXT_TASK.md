@@ -17,7 +17,7 @@ The app's own sign-in (ADR 0009). Your administrator account is `viktoriia.lavre
 1. Password reset by email and MFA do not exist with this sign-in: an administrator sets a temporary password. Rate-limit counters
    are per task (move them to the database before running more than one task).
 2. Standards: `api/seed/standards/ms_ccr_ela_k3.csv` has only a header row (OQ 3), so lesson-plan standard mapping has no data.
-3. SME review of Claude-drafted content (OQs 5, 21, 22, 23, 26, 27, 31, 38, 45, 46); voice input stays hidden (OQ 36).
+3. SME review of draft content (OQs 5, 21, 22, 23, 26, 27, 31, 38, 45, 46); voice input stays hidden (OQ 36).
 4. Answer latency: the first request after a task start took ~18 s (embedding model and PII filter load). Consider a warm-up call.
 
 ---
@@ -120,7 +120,7 @@ The app's own sign-in (ADR 0009). Your administrator account is `viktoriia.lavre
 - **OPEN_QUESTIONS #15** — Confirm Haiku 5.5 not enabled in us-east-1, or ask Hub to enable it; also confirm Sonnet 4.5 foundation-model retirement date
 - **OPEN_QUESTIONS #3** — Mississippi K–3 ELA standards file still needed
 - **Kritika (OQ #46)** — Review phonics gaps in `grapheme_scope.json` / `grade_topics.yaml` / `behaviors.yaml` before decodable text goes live
-- **Kritika (eval questions)** — 19 questions marked `source: claude-draft` need SME pass
+- **Kritika (eval questions)** — 19 questions marked `source: draft` need SME pass
 - **Aidan** — Tell Aidan about quote-only and government-works decisions (OQ #9, #10): src_0083, 0084, 0096, plus rel_se_plc_foundational_k3, put_reading_first_k3, nsw_cese_effective_reading_2017
 
 ---

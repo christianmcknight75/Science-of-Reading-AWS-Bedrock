@@ -4,7 +4,7 @@ Modes
   retrieval  (default, free)  router + retrieval only. No model call. Checks that no-research
                               and out-of-scope questions are caught and real ones find passages.
   fake                        full pipeline with a scripted stand-in model. Tests the plumbing.
-  live                        full pipeline + plain-Claude baseline on Bedrock. COSTS MONEY.
+  live                        full pipeline + plain model baseline (no retrieval) on Bedrock. COSTS MONEY.
                               Needs --live AND SOR_ALLOW_LIVE_MODEL_CALLS=1, only after approval.
 """
 
@@ -302,7 +302,7 @@ def run_pipeline(
                 quotes=[(x.quote, x.passage_text) for x in resp.sources if x.quote],
                 pii_leaked=leaked,
                 myth_expected=_as_list(q.get("myth_id")),
-                source=q.get("source", "claude-draft"),
+                source=q.get("source", "draft"),
                 myth_detected=meta.get("myths_detected", []),
                 input_tokens=counting.input_tokens,
                 output_tokens=counting.output_tokens,
@@ -312,7 +312,7 @@ def run_pipeline(
 
 
 def run_baseline(qs: list[dict[str, Any]], llm: LLM, model_id: str) -> dict[str, Any]:
-    """Plain Claude, no retrieval, no verifier: what a teacher gets from a generic chatbot."""
+    """Plain model, no retrieval, no verifier: what a teacher gets from a generic chatbot."""
     answered_anyway = uncited = tin = tout = 0
     should_refuse = [q for q in qs if q["behavior"] != "answer"]
     for q in qs:
@@ -356,7 +356,7 @@ def write_report(
     lines = [
         f"# Eval report ({mode}) {stamp}",
         "",
-        "Questions drafted by Claude, **not SME-reviewed**.",
+        "Draft questions, **not SME-reviewed**.",
         "",
         "## Gates",
         "",
@@ -367,7 +367,7 @@ def write_report(
     if baseline:
         lines += [
             "",
-            "## Plain Claude, no retrieval (baseline)",
+            "## Plain model baseline (no retrieval)",
             "",
             "| metric | value |",
             "|---|---|",

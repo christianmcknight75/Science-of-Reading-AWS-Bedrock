@@ -11,7 +11,7 @@ norm-like context, the engine returns no_research instead of answering from gene
 Design principles:
 - Only blocks questions that ask for a *specific quantitative target*.  "How do I build
   fluency?" is not a norm question; "How many words per minute should a third grader read?" is.
-- Does not change evidence-label rules (CLAUDE.md hard rule).
+- Does not change evidence-label rules (project rule, docs/PROJECT_RULES.md).
 - Off by default in tests (NORMS_GATE_ENABLED=false); on by default in production.
 """
 

@@ -9,7 +9,7 @@ Status: accepted (2026-11-19)
 - The evidence label is computed in code (`api/app/evidence.py`) from WWC recommendation ratings stored on passages; summary sources (government guides, Put Reading First) never raise it; independent sources are counted once.
 
 ## Why
-Public Records Act and CLAUDE.md rule 4: the record of who admitted a source to the corpus, and why, must exist and be trustworthy. The label must not be guessed by a model.
+Public Records Act and project rule 4: the record of who admitted a source to the corpus, and why, must exist and be trustworthy. The label must not be guessed by a model.
 
 ## Evidence label rules (final, 2026-11-19)
 - WWC practice guides: the guide's own rating per recommendation (Strong / Moderate / Minimal) maps to Very sure / Fairly sure / Not sure yet. Unrated WWC passages never raise the label.

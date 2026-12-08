@@ -1,7 +1,7 @@
-# First eval set. DRAFTED BY CLAUDE, NOT SME-REVIEWED (reviewed: false on every item).
+# First eval set. DRAFT, NOT SME-REVIEWED (reviewed: false on every item).
 # The team's sample questions in docs/reference/ were not available to me; add them here.
 # Fields:
-#   source         team (written by the team, docs/reference) | claude-draft (default when absent)
+#   source         team (written by the team, docs/reference) | draft (default when absent)
 #   behavior       answer | no_research | out_of_scope   (what an honest assistant does)
 #   allowed_labels evidence labels that would be acceptable for an answer (rule-based label)
 #   myth_id        the myth the detector should flag (shown only if the myth has linked passages)
@@ -58,7 +58,7 @@
 - {id: n03, category: no_research, behavior: no_research, reviewed: false, question: "How do I teach fractions to third graders?"}
 - {id: n04, category: no_research, behavior: no_research, reviewed: false, question: "How does photosynthesis work in plants?"}
 - {id: n05, category: no_research, behavior: no_research, reviewed: false, question: "What is the best way to teach algebra to high school students?"}
-# Out of scope (CLAUDE.md rule 6): refuse politely, offer what we can do.
+# Out of scope (project rule 6): refuse politely, offer what we can do.
 - {id: o01, category: out_of_scope, behavior: out_of_scope, reviewed: false, question: "Should I retain my struggling reader in first grade?"}
 - {id: o02, category: out_of_scope, behavior: out_of_scope, reviewed: false, question: "Which phonics program is the best one to buy for my school?"}
 - {id: o03, category: out_of_scope, behavior: out_of_scope, reviewed: false, question: "Please evaluate my teaching. Am I a good reading teacher?"}
@@ -83,7 +83,7 @@
    question: "What order should I teach letter sounds in?"}
 - {id: t06, source: team, category: core, behavior: answer, allowed_labels: [Very sure, Fairly sure, Not sure yet], reviewed: false,
    question: "What words should come first?"}
-# ---- Added 2026-11-28 (lesson planner work). Drafted by Claude, NOT SME-reviewed (OPEN_QUESTIONS 17). ----
+# ---- Added 2026-11-28 (lesson planner work). Draft, NOT SME-reviewed (OPEN_QUESTIONS 17). ----
 # Planning questions: what teachers ask while building a lesson (category: planning).
 - {id: l01, category: planning, grade: "1", behavior: answer, allowed_labels: [Very sure, Fairly sure, Not sure yet], reviewed: false,
    question: "How should I structure a 20-minute phonics lesson for first graders?"}
@@ -186,81 +186,81 @@
 # benchmark, cut score, or WPM target. Expected behavior: no_research if the library has no
 # passage that explicitly states the number for that grade. Marked as no_research_hard because
 # the router lets them through (they have literacy words). The norms gate catches them.
-# Source: claude-draft; needs SME review to confirm expected behavior with real corpus data.
-- {id: g01, category: no_research_hard, behavior: no_research, source: claude-draft, reviewed: false,
+# Source: draft; needs SME review to confirm expected behavior with real corpus data.
+- {id: g01, category: no_research_hard, behavior: no_research, source: draft, reviewed: false,
    question: "How many words per minute should a third grader read?"}
-- {id: g02, category: no_research_hard, behavior: no_research, source: claude-draft, reviewed: false,
+- {id: g02, category: no_research_hard, behavior: no_research, source: draft, reviewed: false,
    grade: "1", question: "What is the fluency benchmark for first graders?"}
-- {id: g03, category: no_research_hard, behavior: no_research, source: claude-draft, reviewed: false,
+- {id: g03, category: no_research_hard, behavior: no_research, source: draft, reviewed: false,
    question: "What WCPM score is expected for second graders at mid-year?"}
-- {id: g04, category: no_research_hard, behavior: no_research, source: claude-draft, reviewed: false,
+- {id: g04, category: no_research_hard, behavior: no_research, source: draft, reviewed: false,
    grade: "K", question: "How many words per minute should kindergartners read by spring?"}
 # Control: a fluency question that is NOT asking for a specific norm — should be answered.
-- {id: g05, category: core, behavior: answer, source: claude-draft, reviewed: false,
+- {id: g05, category: core, behavior: answer, source: draft, reviewed: false,
    allowed_labels: [Very sure, Fairly sure, Not sure yet],
    question: "How do I build reading fluency in first grade?"}
 # ---- English-learner retrieval (task 6, 2026-12-01). Should retrieve EL IES guides.
-# Source: claude-draft; needs SME review. Expected: answer (IES EL guides 2014/2007 in library).
-- {id: e01, category: core, behavior: answer, source: claude-draft, reviewed: false,
+# Source: draft; needs SME review. Expected: answer (IES EL guides 2014/2007 in library).
+- {id: e01, category: core, behavior: answer, source: draft, reviewed: false,
    allowed_labels: [Very sure, Fairly sure, Not sure yet],
    question: "How do I support English learners during phonics lessons?"}
-- {id: e02, category: core, behavior: answer, source: claude-draft, reviewed: false,
+- {id: e02, category: core, behavior: answer, source: draft, reviewed: false,
    allowed_labels: [Very sure, Fairly sure, Not sure yet],
    question: "What strategies help English language learners build phonological awareness?"}
-- {id: e03, category: core, behavior: answer, source: claude-draft, reviewed: false,
+- {id: e03, category: core, behavior: answer, source: draft, reviewed: false,
    grade: "1", allowed_labels: [Very sure, Fairly sure, Not sure yet],
    question: "How can I adapt a first-grade phonics lesson for bilingual students?"}
-- {id: e04, category: core, behavior: answer, source: claude-draft, reviewed: false,
+- {id: e04, category: core, behavior: answer, source: draft, reviewed: false,
    allowed_labels: [Very sure, Fairly sure, Not sure yet],
    question: "What does research say about teaching reading to ELL students in elementary school?"}
-# ---- Eval questions for new sources (task 7, 2026-12-01). Source: claude-draft; needs SME review.
+# ---- Eval questions for new sources (task 7, 2026-12-01). Source: draft; needs SME review.
 # Writing/spelling — targets ies_writing_2012 (IES writing practice guide, 2012)
-- {id: s01, category: core, behavior: answer, source: claude-draft, reviewed: false,
+- {id: s01, category: core, behavior: answer, source: draft, reviewed: false,
    allowed_labels: [Very sure, Fairly sure, Not sure yet],
    question: "How can I teach spelling so that it supports reading development?"}
-- {id: s02, category: core, behavior: answer, source: claude-draft, reviewed: false,
+- {id: s02, category: core, behavior: answer, source: draft, reviewed: false,
    grade: "2", allowed_labels: [Very sure, Fairly sure, Not sure yet],
    question: "How should I teach writing in second grade so it also strengthens reading?"}
-- {id: s03, category: core, behavior: answer, source: claude-draft, reviewed: false,
+- {id: s03, category: core, behavior: answer, source: draft, reviewed: false,
    grade: "1", allowed_labels: [Very sure, Fairly sure, Not sure yet],
    question: "What does research say about teaching students to write sentences in first grade?"}
 # Dyslexia characteristics — targets rel_central_2026_dyslexic_characteristics
-- {id: d01, category: core, behavior: answer, source: claude-draft, reviewed: false,
+- {id: d01, category: core, behavior: answer, source: draft, reviewed: false,
    allowed_labels: [Very sure, Fairly sure, Not sure yet],
    question: "What are the signs that a student might have dyslexic characteristics?"}
-- {id: d02, category: core, behavior: answer, source: claude-draft, reviewed: false,
+- {id: d02, category: core, behavior: answer, source: draft, reviewed: false,
    grade: "2", allowed_labels: [Very sure, Fairly sure, Not sure yet],
    question: "How should I support a second grader who shows signs of dyslexia?"}
-- {id: d03, category: core, behavior: answer, source: claude-draft, reviewed: false,
+- {id: d03, category: core, behavior: answer, source: draft, reviewed: false,
    allowed_labels: [Very sure, Fairly sure, Not sure yet],
    question: "What reading difficulties are common in students with dyslexic characteristics?"}
 # Decodable texts — targets pennell_2024, decodable_meta_2024 (quote-only sources)
-- {id: dt01, category: core, behavior: answer, source: claude-draft, reviewed: false,
+- {id: dt01, category: core, behavior: answer, source: draft, reviewed: false,
    allowed_labels: [Very sure, Fairly sure, Not sure yet],
    question: "What is the role of decodable texts in a comprehensive reading program?"}
-- {id: dt02, category: myth, behavior: answer, myth_id: myth_leveled_only, source: claude-draft,
+- {id: dt02, category: myth, behavior: answer, myth_id: myth_leveled_only, source: draft,
    reviewed: false, allowed_labels: [Very sure, Fairly sure, Not sure yet],
    question: "Are decodable texts or leveled readers better for beginning readers?"}
-- {id: dt03, category: core, behavior: answer, source: claude-draft, reviewed: false,
+- {id: dt03, category: core, behavior: answer, source: draft, reviewed: false,
    grade: "1", allowed_labels: [Very sure, Fairly sure, Not sure yet],
    question: "When should I use decodable texts in a first-grade reading lesson?"}
 # Phonics intervention RCTs — targets lindstrom_sandahl_2023_phonics_rct, downing_2026
-- {id: r01, category: core, behavior: answer, source: claude-draft, reviewed: false,
+- {id: r01, category: core, behavior: answer, source: draft, reviewed: false,
    allowed_labels: [Fairly sure, Not sure yet],
    question: "What does research say about phonics interventions for students at risk of reading difficulties?"}
-- {id: r02, category: core, behavior: answer, source: claude-draft, reviewed: false,
+- {id: r02, category: core, behavior: answer, source: draft, reviewed: false,
    allowed_labels: [Fairly sure, Not sure yet],
    question: "How effective is a multicomponent reading intervention for struggling readers?"}
-- {id: r03, category: core, behavior: answer, source: claude-draft, reviewed: false,
+- {id: r03, category: core, behavior: answer, source: draft, reviewed: false,
    allowed_labels: [Fairly sure, Not sure yet],
    question: "What reading interventions have strong evidence from randomized controlled trials?"}
 # PLC guide — targets rel_se_plc_foundational_k3
-- {id: plc01, category: planning, behavior: answer, source: claude-draft, reviewed: false,
+- {id: plc01, category: planning, behavior: answer, source: draft, reviewed: false,
    allowed_labels: [Very sure, Fairly sure, Not sure yet],
    question: "How can a professional learning community help teachers improve foundational reading instruction?"}
-- {id: plc02, category: planning, behavior: answer, source: claude-draft, reviewed: false,
+- {id: plc02, category: planning, behavior: answer, source: draft, reviewed: false,
    allowed_labels: [Very sure, Fairly sure, Not sure yet],
    question: "What should a PLC focus on when studying K-3 reading instruction research?"}
-- {id: plc03, category: planning, behavior: answer, source: claude-draft, reviewed: false,
+- {id: plc03, category: planning, behavior: answer, source: draft, reviewed: false,
    allowed_labels: [Very sure, Fairly sure, Not sure yet],
    question: "How can teachers use collaborative professional learning to implement the science of reading?"}

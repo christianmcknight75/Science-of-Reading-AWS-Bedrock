@@ -1,6 +1,6 @@
 """Rule-based router (no model call). Sends out-of-scope questions to an honest refusal.
 
-Out of scope (CLAUDE.md rule 6): promotion/retention and other student-specific decisions,
+Out of scope (project rule 6): promotion/retention and other student-specific decisions,
 product or curriculum endorsement, teacher evaluation. Bedrock Guardrails is a second layer.
 """
 
